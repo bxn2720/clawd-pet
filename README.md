@@ -2,7 +2,7 @@
 
 A small pixel crab that keeps you company while you use Claude Code: on the prompt box in the Claude app, on your Windows desktop, or both.
 
-![Clawd's poses](docs/clawd.png)
+![Clawd's animations](docs/clawd.gif)
 
 *Unofficial fan project. Clawd and Claude belong to Anthropic; this project is not made or endorsed by them.*
 
