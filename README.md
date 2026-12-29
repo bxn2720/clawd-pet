@@ -14,6 +14,12 @@ He stands on your taskbar and gets on with his own life. Most of the time he jus
 
 ![Clawd's 25 animations](docs/clawd.gif)
 
+## Pick his colour
+
+![Clawd in ten colours](docs/colors.gif)
+
+Press the mouse wheel on Clawd and choose one of the ten, or press **+** for any other colour. In Claude, `/clawd blue` or `/clawd #12ab9f` does the same. He wears it in the app and on the desktop.
+
 ## What he does
 
 - **Shows what Claude is doing:** he stretches when you send a prompt, thinks, searches, and opens his laptop when Claude writes code or runs commands. A finished task is confetti.
