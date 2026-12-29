@@ -44,7 +44,13 @@ From a shell:
 claude plugin install clawd --marketplace bxn2720/clawd-pet
 ```
 
-Answer `y` to add the marketplace, then choose a scope. In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `bxn2720/clawd-pet`, then Add plugin.
+Answer `y` to add the marketplace, then choose the user scope: installed once, Clawd is in every chat. A chat that was already open gets him with `/reload-plugins`. In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `bxn2720/clawd-pet`, then Add plugin.
+
+To get a newer version later:
+
+```
+claude plugin update clawd@clawd-pet
+```
 
 ### 2. Clawd on the desktop, for Windows
 
@@ -70,6 +76,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 | `/clawd both` | In both places |
 | `/clawd dance` | An emote; `/clawd ?` lists them all |
 
+Where he lives counts for all chats: choose it in one, and the others follow.
+
 A prompt goes straight into sessions marked "connected", the ones the mod runs in. For any other session Clawd copies it and opens the session, and you paste it.
 
 ## Privacy
@@ -84,4 +92,4 @@ claude plugin test .
 
 ---
 
-**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann `desktop/Clawd.exe` herunterladen und starten. Er spricht automatisch die Sprache von Windows.
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann `desktop/Clawd.exe` herunterladen und starten. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows.
