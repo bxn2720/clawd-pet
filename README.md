@@ -113,6 +113,10 @@ Thanks to everyone who helps with Clawd:
 claude plugin test .
 ```
 
+## License
+
+[MIT](LICENSE) for the code of this project. Clawd and Claude themselves belong to Anthropic.
+
 ---
 
 **Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst.
