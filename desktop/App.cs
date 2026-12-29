@@ -48,6 +48,15 @@ static class Native
 
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint flags);
 
+    [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, IntPtr extra);
+
+    /// The voice typing of Windows, which writes where the cursor stands: Windows key and H.
+    public static void VoiceTyping()
+    {
+        keybd_event(0x5B, 0, 1, IntPtr.Zero); keybd_event(0x48, 0, 0, IntPtr.Zero);
+        keybd_event(0x48, 0, 2, IntPtr.Zero); keybd_event(0x5B, 0, 3, IntPtr.Zero);
+    }
+
     static int State()
     {
         int s;
@@ -126,6 +135,7 @@ class Link
     readonly HashSet<string> done = new HashSet<string>();
     public bool Working, Permission;
     public string Work = "think";
+    public double CodeSince; // the longest at it counts
     public Ask Ask;
     public Action<string> OnEmote = delegate { };
 
@@ -143,6 +153,7 @@ class Link
     {
         bool working = false, permission = false;
         string work = "think";
+        double since = 0;
         Ask ask = null;
         double now = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds;
         foreach (var file in Directory.GetFiles(Path.Combine(Dir, "sessions"), "*.json"))
@@ -161,13 +172,18 @@ class Link
                     if (fresh) OnEmote(Str(d, "emote"));
                 nonces[file] = nonce;
                 if (!fresh) continue;
-                if (true.Equals(Get(d, "working"))) { working = true; work = Str(d, "work"); }
+                if (true.Equals(Get(d, "working"))) 
+                {
+                    working = true; work = Str(d, "work");
+                    double began = Convert.ToDouble(Get(d, "codeSince") ?? 0);
+                    if (began > 0 && (since == 0 || began < since)) since = began;
+                }
                 if (true.Equals(Get(d, "permission"))) permission = true;
                 if (ask == null) ask = Parse(Get(d, "ask") as Dictionary<string, object>);
             }
             catch (Exception) { } // half written: the next look has it whole
         }
-        Working = working; Permission = permission; Work = work; Ask = ask;
+        Working = working; Permission = permission; Work = work; Ask = ask; CodeSince = since;
     }
 
     Ask Parse(Dictionary<string, object> d)
@@ -480,6 +496,21 @@ static class InFull
     }
 }
 
+/// `gleich.txt`: "off" where he and the one in the app shall not do the same while coding.
+static class InStep
+{
+    static string file;
+    public static bool On = true;
+
+    public static void Load(string dir)
+    {
+        file = Path.Combine(dir, "gleich.txt");
+        try { On = !(File.Exists(file) && File.ReadAllText(file).Trim() == "off"); } catch (Exception) { On = true; }
+    }
+
+    public static void Set(bool on) { On = on; File.WriteAllText(file, on ? "on" : "off"); }
+}
+
 /// `farbe.txt`: his colour, as "#D97757"; the app's Clawd and `/clawd blue` share it.
 static class Skin
 {
@@ -510,7 +541,7 @@ static class Muted
     public static readonly string[][] Groups = {
         new[] { "emotes", "flip party wave dance hula happy love train watch hat cocoa sad startle" },
         new[] { "move", "walk crab stretch look yawn sleep" },
-        new[] { "work", "type code pc think search cook carry" } };
+        new[] { "work", "type code pc matrix think search cook carry" } };
     static string file, was = "";
     public static readonly HashSet<string> Off = new HashSet<string>();
     /// Told each time the list is another.
@@ -574,7 +605,7 @@ class PetWindow : Window
     public PetWindow(string dir)
     {
         link = new Link(dir);
-        InFull.Load(dir);
+        InFull.Load(dir); InStep.Load(dir);
         Skin.Load(dir);
         Muted.Load(dir);
         world.Off = Muted.Off;
@@ -727,6 +758,7 @@ class PetWindow : Window
         lookAt = world.InputIdle < 3000 ? 1 : 0;
         world.LookX = lookAt * Math.Max(-1, Math.Min(1, (mouse.X - pet.X * s) / 250));
         world.LookY = lookAt * Math.Max(-1, Math.Min(1, (mouse.Y - footY + 6 * s) / 250));
+        world.Now = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds;
         pet.Step(ms, world);
         Place();
         if (hidden) return;
@@ -739,7 +771,8 @@ class PetWindow : Window
     void Look()
     {
         link.Read();
-        world.Working = link.Working; world.Work = link.Work;
+        world.Working = link.Working; world.Work = link.Work; world.CodeSince = link.CodeSince; world.Own = !InStep.On;
+        Update.Rest(!Busy && (pet.Asleep || world.InputIdle > Pet.SleepAfterInput));
         world.Asking = link.Ask != null;
         world.Permission = link.Permission && !world.Asking;
         if (!link.Permission) permissionSeen = false;

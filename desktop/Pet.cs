@@ -39,6 +39,9 @@ class World
     public bool Working, Permission, Asking, Held, Falling, Music, Video, Stay, Menu;
     public bool Chute;                  // he falls from high up, and his parachute is open
     public string Work = "think";
+    public double Now;                  // the time of day in ms, the same for him in the app
+    public bool Own;                    // he shall not do the same as the one in the app
+    public double CodeSince;            // when Claude began to code in this turn, or 0
     public HashSet<string> Off = new HashSet<string>(); // emotes the person does not want to see
 }
 
@@ -241,6 +244,77 @@ static class Sprite
     }
 }
 
+/// What he does while he codes follows from the time of day alone: so this Clawd and the
+/// one in the app (hooks/beat.js, the same sums) are always in step.
+static class Beat
+{
+    public const double Long = 10 * 60000; // coding for so long, and the green code runs behind him
+    public static readonly string[] Desks = { "pc", "code", "type" };
+
+    /// A number that looks like chance and is the same for the same two numbers.
+    public static uint Hash(long a, long b)
+    {
+        unchecked
+        {
+            uint x = (uint)a * 0x9E3779B1u ^ (uint)b * 0x85EBCA6Bu;
+            x ^= x >> 15; x *= 0x2C1B3C6Du; x ^= x >> 12; x *= 0x297A2D39u;
+            return x ^ x >> 15;
+        }
+    }
+
+    static double Begins(long n) { return n * 100000.0 + Hash(n, 1) % 40001; }
+
+    /// The stretch of one to two and a half minutes that `now` lies in: its number and its end.
+    public static long StretchAt(double now, out double till)
+    {
+        long n = (long)Math.Floor(now / 100000);
+        if (now < Begins(n)) n--;
+        till = Begins(n + 1);
+        return n;
+    }
+
+    /// What he codes at in stretch `n`, of what he `can`: never the same twice running.
+    public static string DeskAt(long n, string[] can)
+    {
+        if (can.Length < 3) return can.Length == 0 ? "" : can[Math.Abs(n % can.Length)];
+        Func<long, int> free = k => (int)(Hash(k, 2) % 3);
+        if (n % 2 == 0) return can[free(n)];
+        var others = new[] { 0, 1, 2 }.Where(i => i != free(n - 1) && i != free(n + 1)).ToArray();
+        return can[others[Hash(n, 2) % others.Length]];
+    }
+
+    /// Digits and a sign, each as rectangles in half pixels, three wide and five high.
+    static readonly int[][][] Glyphs = {
+        new[] { new[] { 0, 0, 1, 5 }, new[] { 2, 0, 1, 5 }, new[] { 1, 0, 1, 1 }, new[] { 1, 4, 1, 1 } },
+        new[] { new[] { 1, 0, 1, 5 }, new[] { 0, 1, 1, 1 } },
+        new[] { new[] { 0, 0, 1, 3 }, new[] { 2, 0, 1, 5 }, new[] { 1, 2, 1, 1 } },
+        new[] { new[] { 0, 0, 3, 1 }, new[] { 2, 1, 1, 4 } },
+        new[] { new[] { 0, 1, 3, 1 }, new[] { 0, 3, 3, 1 } },
+    };
+    static readonly int[] Picks = { 0, 1, 0, 1, 0, 1, 2, 3, 4 };
+    public static readonly string[] Greens = { "#B6FFCB", "#4BE37F", "#2BB45E", "#1C8345", "#125730" };
+
+    /// The green code at `now`, running since `since`: x from his middle, y from the ground.
+    public static void Rain(List<Px> to, double now, double since)
+    {
+        for (int i = 0; i < 9; i++)
+        {
+            double round = 1800 + Hash(i, 6) % 900, off = Hash(i, 7) % (uint)round;
+            long n = (long)Math.Floor((now + off) / round);
+            double from = n * round - off;
+            if (from < since) continue;
+            int head = (int)Math.Floor((now - from) / (90 + Hash(n, 8 + i) % 70));
+            for (int t = 0; t < Greens.Length; t++)
+            {
+                int row = head - t;
+                if (row < 0 || row >= 7) continue;
+                foreach (var g in Glyphs[Picks[Hash(n, 100 + i * 10 + row) % Picks.Length]])
+                    to.Add(new Px(-13.5 + i * 3 + g[0] / 2.0, -21 + row * 3 + g[1] / 2.0, g[2] / 2.0, g[3] / 2.0, Greens[t]));
+            }
+        }
+    }
+}
+
 class Pet
 {
     public const double SleepAfterInput = 2 * 60000;   // mouse and keyboard still
@@ -251,21 +325,23 @@ class Pet
         { "startle", 900 }, { "yawn", 2200 }, { "love", 1500 }, { "look", 2200 }, { "land", 320 },
         { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
         { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
-        { "train", 7400 }, { "watch", 7000 }, { "hello", 3400 }, { "type", 5800 }, { "touch", 900 },
+        { "train", 7400 }, { "watch", 7000 }, { "hello", 3400 }, { "type", 5800 }, { "touch", 900 }, { "matrix", 8000 },
     };
     readonly Random rnd = new Random();
 
     public double T, X;               // his clock in ms, his middle in pixels
     public bool Asleep;
     public string Act = "";
-    double actAt, walkTo, active, blinkAt = 1500, idleAt = 180000, zAt, bitAt;
+    double actAt, walkTo, active, blinkAt = 1500, idleAt = 180000, zAt;
+    long bit;
+    double began; // the time of day when his emote did
     bool byInput, twice, wasBusy;
     int mark, beatMark = -1, side = 1;
     double busyAt, steamAt, danceAt;
     bool toMusic, hadMusic, toFilm, hadFilm;
-    string desk = ""; // what he codes at this time, and until when
+    string desk = ""; // what he codes at this time
     double chuteAt = -1;
-    double deskTill, typeAt, typedAt = -1e9;
+    double typeAt, typedAt = -1e9;
     // What he holds or stands beside this frame: x from his middle, y from the ground.
     readonly List<Px> props = new List<Px>();
     readonly List<Px> behind = new List<Px>(); // the same, but at his back
@@ -273,6 +349,31 @@ class Pet
     Pose pose = new Pose();
     double lift, sx = 1, sy = 1;
     World world = new World();
+
+    /// The time of day, which he shares with the one in the app; apart from him he
+    /// lives by a clock of his own.
+    double Now { get { return world.Now > 0 ? world.Now + (world.Own ? shift : 0) : T; } }
+    double shift;
+
+    /// Another time for a new task, at which it is another desk's turn than the last.
+    void Shift()
+    {
+        double till;
+        string was = desk;
+        for (int i = 0; i < 9; i++)
+        {
+            shift = -Rand(1e8, 1e10);
+            if (Beat.DeskAt(Beat.StretchAt(Now, out till), Beat.Desks) != was) break;
+        }
+    }
+
+    /// Since when the green code runs, or below 0 while it does not.
+    double WetSince()
+    {
+        if (Off("matrix") || world.Held || world.Falling) return -1;
+        if (Act == "matrix") return began;
+        return world.Working && world.CodeSince > 0 && world.Now - world.CodeSince >= Beat.Long ? world.CodeSince + Beat.Long + (world.Own ? shift : 0) : -1;
+    }
 
     double Rand(double a, double b) { return a + rnd.NextDouble() * (b - a); }
     string Pick(string[] l) { return l[rnd.Next(l.Length)]; }
@@ -304,7 +405,7 @@ class Pet
     /// five at most, never at a beat one could foresee.
     void Rest() { idleAt = T + Rand(60000, 300000 - 7400); }
 
-    void Begin(string name) { Act = name; actAt = T; mark = 0; beatMark = -1; }
+    void Begin(string name) { Act = name; actAt = T; began = Now; mark = 0; beatMark = -1; }
 
     bool Going { get { return Act == "walk" || Act == "crab" || Act == "carry"; } }
 
@@ -357,7 +458,7 @@ class Pet
         if (w.Held || w.Falling) { Asleep = false; active = T; if (Act != "") Act = ""; }
         if (busy) Wake();
         if (wasBusy && !busy) { active = T; Rest(); }
-        if (busy && !wasBusy) { busyAt = T; NextDesk(); }
+        if (busy && !wasBusy) { busyAt = T; Shift(); desk = ""; }
         wasBusy = busy;
         // The mouse moves again: that wakes him if its rest had put him to sleep.
         if (Asleep && byInput && w.InputIdle < 1500) Wake();
@@ -586,6 +687,7 @@ class Pet
                 if (tip > 0) pose.Eyes = "happy";
                 return;
             case "type": Typing(ms, Length["type"] - ms); return;
+            case "matrix": Work("code", breath); return;
             case "think": case "code": case "pc": case "search": case "cook": Work(Act, breath); return;
             case "crab": case "carry":
                 double far = walkTo - X, pace = (Act == "crab" ? 0.034 : 0.018) * step;
@@ -634,7 +736,7 @@ class Pet
         }
         else if (world.Working)
         {
-            if (world.Work == "code" && (T >= deskTill || desk == "" || Off(desk))) NextDesk();
+            if (world.Work == "code") Sit();
             string kind = world.Work == "search" ? "search" : world.Work == "code" ? desk : "think";
             // Without what fits he thinks, and without that he just stands there.
             if (kind == "" || Off(kind)) kind = "think";
@@ -671,20 +773,21 @@ class Pet
 
     void Work(string kind, double breath)
     {
-        int tap = (int)(T / 150) % 2;
+        int tap = (int)(Now / 150 % 2);
         if (kind == "search")
         {
-            double sweep = Math.Sin(T / 480);
+            double sweep = Math.Sin(Now / 480);
             pose.Prop = "glass"; pose.GlassX = 1 + sweep; pose.LookX = sweep; pose.LookY = 0;
         }
         else if (kind == "code")
         {
             pose.Prop = "laptop"; pose.Left = new Arm(tap, false); pose.Right = new Arm(1 - tap, false);
-            pose.LookX = (int)(T / 700) % 2 == 1 ? 0.5 : -0.5; pose.LookY = 1;
-            if (T > bitAt)
+            pose.LookX = (int)(Now / 700 % 2) == 1 ? 0.5 : -0.5; pose.LookY = 1;
+            long now = (long)(Now / 550);
+            if (now != bit)
             {
-                bitAt = T + Rand(350, 800);
-                parts.Add(new Part { Kind = "bit", X = X + Rand(-5, 5), Y = 9, Vy = 7, Life = 1100, W = Rand(0.8, 2.4), Color = Pick(Confetti) });
+                bit = now;
+                parts.Add(new Part { Kind = "bit", X = X + Beat.Hash(bit, 3) % 101 / 10.0 - 5, Y = 9, Vy = 7, Life = 1100, W = 0.8 + Beat.Hash(bit, 4) % 17 / 10.0, Color = Confetti[Beat.Hash(bit, 5) % 6] });
             }
         }
         else if (kind == "type")
@@ -692,14 +795,16 @@ class Pet
             // Back from a look into a file he types on; after longer he gets it out again.
             if (T - typedAt > 300) typeAt = T - typedAt > 15000 ? T : T - 1200;
             typedAt = T;
-            Typing(T - typeAt, deskTill - T);
+            double till;
+            Beat.StretchAt(Now, out till);
+            Typing(T - typeAt, till - Now);
         }
         else if (kind == "pc") Computer(tap);
         else if (kind == "cook") Cook();
         else
         {
             pose.Right = new Arm(1, true); pose.LookX = 0.6; pose.LookY = -1; sy = 1 + breath * 0.02;
-            int lit = (int)(T / 380) % 4;
+            int lit = (int)(Now / 380 % 4);
             for (int i = 0; i < 3; i++) props.Add(new Px(5 + i * 2.2, -12.5 - (lit == i ? 0.7 : 0), 1.3, 1.3, lit > i ? "#E8E3DA" : "#8D877E"));
         }
     }
@@ -747,7 +852,7 @@ class Pet
             sy = 1.06; Laptop(1, 0.4);
         }
         else if (ms < 1150 || left > 560 && left < 640) { Bend("tall", 2); sy = 0.97; Laptop(1, 0); }
-        else if (left >= 640) { Bend("open", (int)(ms / 75) % 3); sy = 0.92; Laptop(1, 0); }
+        else if (left >= 640) { Bend("open", (int)(Now / 75 % 3)); sy = 0.92; Laptop(1, 0); }
         else if (left > 450)
         {
             Hold(new Arm(1, false));
@@ -765,15 +870,14 @@ class Pet
 
     void Bend(string eyes, int tap) { pose.Lean = true; pose.Turn = side; pose.Eyes = eyes; pose.Tap = tap; }
 
-    /// The PC, the laptop before him or the one at his side: by chance, but never the same
-    /// twice running, and in a long task another one after a minute or two.
-    void NextDesk()
+    /// The PC, the laptop before him or the one at his side: whose turn it is by the clock.
+    void Sit()
     {
-        string other = Wanted(new[] { "pc", "code", "type" }.Where(d => d != desk).ToArray());
-        // The only one he has left he keeps.
-        desk = other != "" ? other : desk != "" && !Off(desk) ? desk : "";
-        deskTill = T + Rand(60000, 150000);
-        if (other != "") typedAt = -1e9;
+        double till;
+        string turn = Beat.DeskAt(Beat.StretchAt(Now, out till), Beat.Desks.Where(d => !Off(d)).ToArray());
+        if (turn == desk) return;
+        desk = turn;
+        typedAt = -1e9;
     }
 
     void Computer(int tap)
@@ -787,11 +891,11 @@ class Pet
         Put(5, -1, 5, 1, "#E3E6EA");
         // Lines of code, growing one by one.
         double[] widths = { 5, 3, 6, 4, 2, 5, 7 };
-        int line = (int)(T / 900);
+        long line = (long)(Now / 900);
         for (int i = 0; i < 3; i++)
         {
-            int n = line + i;
-            double w = i == 2 ? widths[n % 7] * (T % 900) / 900 : widths[n % 7];
+            long n = line + i;
+            double w = i == 2 ? widths[n % 7] * (Now % 900) / 900 : widths[n % 7];
             props.Add(new Px(side > 0 ? 11 + n % 2 : -18 + n % 2, -9 + i * 2, Math.Max(0.3, w), 0.9, Confetti[n % 5]));
         }
     }
@@ -964,7 +1068,10 @@ class Pet
     /// This frame in pixels: x from his middle, y down from the ground he stands on.
     public List<Px> Frame()
     {
-        var list = new List<Px>(behind);
+        var list = new List<Px>();
+        double wet = WetSince();
+        if (wet >= 0) Beat.Rain(list, Now, wet);
+        list.AddRange(behind);
         foreach (var r in Sprite.Draw(pose))
             list.Add(new Px((r.X - Sprite.Mid) * sx, -lift - (Sprite.Ground - r.Y) * sy, r.W * sx, r.H * sy, r.Color));
         list.AddRange(props);

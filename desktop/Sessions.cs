@@ -105,6 +105,28 @@ class Sessions
         catch (Exception) { return false; }
     }
 
+    /// What Claude does there: "working", "ask" while it waits for the person, "idle", "" when it is gone.
+    public string Doing(Session s)
+    {
+        if (!IsLive(s)) return "";
+        try
+        {
+            var d = Load(Path.Combine(pet, "sessions", s.Log + ".json"));
+            return Get(d, "ask") != null || true.Equals(Get(d, "permission")) ? "ask" : true.Equals(Get(d, "working")) ? "working" : "idle";
+        }
+        catch (Exception) { return "working"; } // being written just now
+    }
+
+    /// The last thing Claude said to these very words, or null while there is none.
+    public string AnswerTo(Session s, string words)
+    {
+        Func<string, string> bare = t => Regex.Replace(Clean(t), @"\s+", " ");
+        var said = Last(s, 400);
+        int at = said.FindLastIndex(m => m.You && bare(m.Text) == bare(words));
+        var answer = at < 0 ? null : said.Skip(at + 1).LastOrDefault(m => !m.You);
+        return answer == null ? null : answer.Text;
+    }
+
     /// The last things said, oldest first.
     public List<Said> Last(Session s, int most)
     {

@@ -6,6 +6,10 @@ export type Show = {
   nonce: number
   activity: number
   work: Work
+  /** When Claude began to code in this turn, or 0. */
+  codeSince?: number
+  /** True where he shall not do the same as the one on the desktop while coding. */
+  isOwn?: boolean
   /** True where the person wants him on the desktop alone. */
   isAway?: boolean
   /** His colour as "#D97757"; none is his own orange. */

@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
+import { deskAt, stretchAt } from '../hooks/beat.js'
 import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, emoteOf, plain, wordsIn } from '../hooks/texts'
 
 const QUESTIONS = [
@@ -57,10 +58,10 @@ test('the desktop hears of work and of a task done', async ($, on) => {
   await $.turn.start({ text: 'x', turnId: 't' })
   await $.tool.call({ tool: 'Bash', command: 'ls' })
   await clock.advance(10)
-  expect(JSON.parse(files.get(FILE)!)).toMatchObject({ working: true, work: 'code', emote: 'stretch', nonce: 1 })
+  expect(JSON.parse(files.get(FILE)!)).toMatchObject({ working: true, work: 'code', codeSince: 1_000_000, emote: 'stretch', nonce: 1 })
   await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, turnId: 't', reason: 'answer' })
   await clock.advance(10)
-  expect(JSON.parse(files.get(FILE)!)).toMatchObject({ working: false, emote: 'party', nonce: 2 })
+  expect(JSON.parse(files.get(FILE)!)).toMatchObject({ working: false, codeSince: 0, emote: 'party', nonce: 2 })
 })
 
 test('the command reaches what only the desktop can do', async ($, on) => {
@@ -231,11 +232,17 @@ test('what is switched off on the desktop never comes in the app', async ($, on)
     files.set(OFF, list)
     await clock.advance(1500)
   }
-  expect(await kinds(40)).toEqual(['code', 'pc', 'type'])
+  // Whose turn it is the clock says; in its last moments he is changing over.
+  const byTheClock = async (can: string[]) => {
+    const { n, till } = stretchAt(Date.now())
+    const seen = await kinds(3)
+    if (till - Date.now() > 1500) expect(seen).toEqual([deskAt(n, can)])
+  }
+  await byTheClock(['pc', 'code', 'type'])
   await off('code')
-  expect(await kinds(30)).toEqual(['pc', 'type'])
+  await byTheClock(['pc', 'type'])
   await off('code pc')
-  expect(await kinds(6)).toEqual(['type'])
+  await byTheClock(['type'])
   await off('code pc type')
   expect(await kinds(6)).toEqual(['think'])
   await off('code pc type think')

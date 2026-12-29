@@ -1,5 +1,7 @@
 // Clawd, drawn as pixels out of coloured Boxes: he lives on top of the message box.
 
+import { DESKS, GLYPHS, LONG, deskAt, hash, rain, stretchAt } from './beat.js'
+
 const PX = 0.8 // columns one pixel takes
 const TICK = 66 // ms per frame
 
@@ -226,6 +228,7 @@ const LENGTH = {
   love: 1500,
   look: 2200,
   stretch: 2000,
+  matrix: 8000,
 }
 
 const rand = (a, b) => a + Math.random() * (b - a)
@@ -244,13 +247,15 @@ function born(props) {
     things: [],
     kind: '',
     desk: '',
-    deskTill: 0,
+    rain: [],
     typeAt: 0,
     typedAt: -1e9,
     side: 1,
     seen: props.nonce ?? 0,
     pinged: props.activity ?? 0,
     t: 0,
+    now: Date.now(),
+    shift: 0,
     cx: null,
     // In a session that has just begun he says hello.
     act: props.nonce || isOff(props, 'wave') ? null : { name: 'wave', at: 0, marks: {} },
@@ -322,25 +327,37 @@ function isFree(s, cx, world) {
   )
 }
 
-const DESKS = ['pc', 'code', 'type']
-/** The PC, the laptop before him or the one at his side: by chance and never the same twice
-    running, where there is room, and in a long task another one after a minute or two. */
-function nextDesk(s, world) {
-  const room = { pc: 21, code: 0, type: 10 }
+/** Goes to `desk`, where there is room: for the PC he steps aside from text in its way,
+    and only where all is full of it he stays. */
+function sit(s, world, desk) {
+  s.desk = desk
+  s.typedAt = -1e9
   s.side = s.cx + 21 > world.width ? -1 : 1
-  const fits = name =>
-    (s.side < 0 ? s.cx - room[name] >= 0 : s.cx + room[name] <= world.width) &&
-    (name !== 'pc' || isFree(s, s.cx + s.side * 14, world))
-  const can = DESKS.filter(name => !isOff(s.props, name) && fits(name))
-  const others = can.filter(name => name !== s.desk)
-  if (others.length > 0) s.typedAt = -1e9
-  s.desk = pick(others) ?? can[0] ?? ''
-  s.deskTill = s.t + (s.desk === '' ? 3000 : rand(60_000, 150_000))
+  if (desk !== 'pc') return
+  const sides = cx => [1, -1].filter(side => (side > 0 ? cx + 21 <= world.width : cx >= 21))
+  const free = cx => isFree(s, cx, world) && sides(cx).some(side => isFree(s, cx + side * 14, world))
+  const spots = [s.cx]
+  for (let cx = world.width - 11; cx >= 11; cx -= 3) spots.push(cx)
+  const to = spots.find(free) ?? spots.find(cx => sides(cx).length > 0) ?? s.cx
+  s.side = sides(to).find(side => isFree(s, to + side * 14, world)) ?? sides(to)[0] ?? -1
+  if (Math.abs(to - s.cx) > 2 && !isOff(s.props, 'walk')) start(s, 'walk', { to })
+  else s.cx = to
+}
+
+/** Since when the green code runs, or 0 while it does not. */
+function wetSince(s) {
+  const p = s.props
+  if (isOff(p, 'matrix')) return 0
+  if (s.act?.name === 'matrix') return (s.act.marks.since ??= s.now)
+  const since = p.codeSince + LONG + (p.isOwn ? s.shift : 0)
+  return p.isWorking && p.codeSince > 0 && s.now >= since ? since : 0
 }
 
 function step(s, world) {
   const dt = TICK / 1000
   s.t += TICK
+  // Apart from the one on the desktop he lives by a clock of his own.
+  s.now = Date.now() + (s.props.isOwn ? s.shift : 0)
   const p = s.props
   const home = world.width - 11
   if (s.cx === null) s.cx = home
@@ -376,7 +393,13 @@ function step(s, world) {
     s.asleep = false
     s.active = s.t
   }
-  if (p.isWorking && !s.worked) nextDesk(s, world)
+  if (p.isWorking && !s.worked) {
+    for (let i = 0; i < 9; i++) {
+      s.shift = -Math.floor(rand(1e8, 1e10))
+      if (deskAt(stretchAt(Date.now() + s.shift).n, DESKS) !== s.desk) break
+    }
+    s.desk = ''
+  }
   s.worked = p.isWorking
 
   // Asleep after a while of nothing: a yawn first, then the cap.
@@ -416,6 +439,15 @@ function step(s, world) {
 
   animate(s, world)
 
+  // Behind him, but never over what is written there.
+  const since = wetSince(s)
+  s.rain = since === 0 ? [] : rain(world.still ? since + 9000 : s.now, since).filter(([x, y]) => {
+    const x0 = (s.cx + x) * PX
+    const y0 = world.rows + (y * PX) / world.ratio
+    if (x0 < 0 || y0 < 0 || x0 + 1.5 * PX > world.width * PX) return false
+    return !world.beneath.some(b => b.x < x0 + 1.5 * PX && b.x + b.columns > x0 && b.y < y0 + (2.5 * PX) / world.ratio && b.y + b.rows > y0)
+  })
+
   for (const q of s.parts) {
     q.age += TICK
     q.vy -= q.g * dt
@@ -441,12 +473,23 @@ function computer(s, pose, tap) {
   put(s, 5, -1, 5, 1, '#E3E6EA')
   // Lines of code, growing one by one.
   const widths = [5, 3, 6, 4, 2, 5, 7]
-  const line = Math.floor(s.t / 900)
+  const line = Math.floor(s.now / 900)
   for (let i = 0; i < 3; i++) {
     const n = line + i
-    const w = i === 2 ? (widths[n % 7] * (s.t % 900)) / 900 : widths[n % 7]
+    const w = i === 2 ? (widths[n % 7] * (s.now % 900)) / 900 : widths[n % 7]
     s.things.push([s.side > 0 ? 11 + (n % 2) : -18 + (n % 2), -9 + i * 2, Math.max(0.3, w), 0.9, CONFETTI[n % 5]])
   }
+}
+
+function atLaptop(s, pose, tap) {
+  pose.prop = 'laptop'
+  pose.left = { dy: tap }
+  pose.right = { dy: 1 - tap }
+  pose.look = { x: Math.floor(s.now / 700) % 2 ? 0.5 : -0.5, y: 1 }
+  const bit = Math.floor(s.now / 550)
+  if (bit === s.bit) return
+  s.bit = bit
+  emit(s, 'bit', { x: s.cx + (hash(bit, 3) % 101) / 10 - 5, y: 9, vy: 7, life: 1100, w: 0.8 + (hash(bit, 4) % 17) / 10, color: CONFETTI[hash(bit, 5) % 6] })
 }
 
 const METAL = '#9C9C98'
@@ -493,7 +536,7 @@ function typing(s, pose, ms, left) {
     laptop(1, 0)
     return 0.97
   } else if (left >= 640) {
-    bend('open', Math.floor(ms / 75) % 3)
+    bend('open', Math.floor(s.now / 75) % 3)
     laptop(1, 0)
     return 0.92
   } else if (left > 450) {
@@ -651,6 +694,9 @@ function animate(s, world) {
         pose.look = { x: ms < 1000 ? -1 : 1, y: 0 }
         if (Math.abs(ms - 1000) < 90) pose.eyes = 'closed'
         break
+      case 'matrix':
+        atLaptop(s, pose, Math.floor(s.now / 150) % 2)
+        break
       case 'walk': {
         const way = act.to - s.cx
         const dir = Math.sign(way)
@@ -676,15 +722,21 @@ function animate(s, world) {
       emit(s, 'z', { x: s.cx + 6, y: 10, vx: 2.2, vy: 4, life: 3200, scale: 0.45, grow: 0.15, color: '#AFC3F0' })
     }
   } else if (p.isWorking) {
-    const tap = Math.floor(s.t / 150) % 2
-    if (p.work === 'code' && (s.t >= s.deskTill || (s.desk !== '' && isOff(p, s.desk)))) nextDesk(s, world)
+    const tap = Math.floor(s.now / 150) % 2
+    const stretch = stretchAt(s.now)
+    if (p.work === 'code') {
+      const turn = deskAt(stretch.n, DESKS.filter(name => !isOff(p, name)))
+      // The PC needs its room; the narrowest box has none.
+      const desk = turn === 'pc' && world.width < 32 ? (isOff(p, 'code') ? '' : 'code') : turn
+      if (desk !== s.desk) sit(s, world, desk)
+    }
     let kind = p.work === 'search' ? 'search' : p.work === 'code' ? s.desk : 'think'
     // Without what fits he thinks, and without that he just stands there.
     if (kind === '' || isOff(p, kind)) kind = 'think'
     if (isOff(p, kind)) kind = ''
     s.kind = kind
     if (kind === 'search') {
-      const sweep = Math.sin(s.t / 480)
+      const sweep = Math.sin(s.now / 480)
       pose.prop = 'glass'
       pose.glass = { x: 1 + sweep, y: 1 }
       pose.right = { dy: 0 }
@@ -695,16 +747,9 @@ function animate(s, world) {
       // Back from a look into a file he types on; after longer he gets it out again.
       if (s.t - s.typedAt > 300) s.typeAt = s.t - s.typedAt > 15_000 ? s.t : s.t - 1200
       s.typedAt = s.t
-      sy = typing(s, pose, s.t - s.typeAt, s.deskTill - s.t)
+      sy = typing(s, pose, s.t - s.typeAt, stretch.till - s.now)
     } else if (kind === 'code') {
-      pose.prop = 'laptop'
-      pose.left = { dy: tap }
-      pose.right = { dy: 1 - tap }
-      pose.look = { x: Math.floor(s.t / 700) % 2 ? 0.5 : -0.5, y: 1 }
-      if (!s.bitAt || s.t > s.bitAt) {
-        s.bitAt = s.t + rand(350, 800)
-        emit(s, 'bit', { x: s.cx + rand(-5, 5), y: 9, vy: 7, life: 1100, w: rand(0.8, 2.4), color: pick(CONFETTI) })
-      }
+      atLaptop(s, pose, tap)
     } else {
       if (kind === 'think') {
         pose.right = { up: true, dy: 1 }
@@ -725,6 +770,9 @@ function animate(s, world) {
 /** This frame as rectangles in pixels, `y` counted down from the region's top. */
 function frame(s, height) {
   const list = []
+  for (const [x, y, glyph, color] of s.rain) {
+    for (const [i, j, w, h] of GLYPHS[glyph]) list.push([s.cx + x + i / 2, height + y + j / 2, w / 2, h / 2, color])
+  }
   const { cells, extras } = sprite(s.pose)
   const place = ([x, y, w, h, color]) => {
     list.push([
@@ -741,7 +789,7 @@ function frame(s, height) {
   for (const [x, y, w, h, color] of s.things) list.push([s.cx + x, height + y, w, h, color])
 
   if (s.kind === 'think') {
-    const lit = Math.floor(s.t / 380) % 4
+    const lit = Math.floor(s.now / 380) % 4
     for (let i = 0; i < 3; i++) {
       list.push([s.cx + 5 + i * 2.2, height - 12.5 - (lit === i ? 0.7 : 0), 1.3, 1.3, lit > i ? '#E8E3DA' : '#8D877E'])
     }

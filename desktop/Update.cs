@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: AssemblyVersion("0.5.2")]
+[assembly: AssemblyVersion("0.5.3")]
 [assembly: AssemblyTitle("Clawd")]
 [assembly: AssemblyProduct("Clawd")]
 
@@ -20,6 +20,10 @@ static class Update
     static int looking;
     static Timer timer;
     static volatile string ready;
+    static readonly Stopwatch clock = Stopwatch.StartNew();
+    static long lookedAt = long.MinValue / 2; // not yet
+    static bool wasResting;
+    const int Nap = 10 * 60 * 1000; // falling asleep again and again he does not ask each time
 
     static string Me { get { return Process.GetCurrentProcess().MainModule.FileName; } }
     static string Choice { get { return Path.Combine(dir, "update.txt"); } }
@@ -38,10 +42,40 @@ static class Update
         }
     }
 
-    public static void Set(bool on)
+    static string Pace { get { return Path.Combine(dir, "updatezeit.txt"); } }
+
+    /// `updatezeit.txt`: every how many hours he looks, 0 for only while he sleeps.
+    public static int Hours
     {
-        File.WriteAllText(Choice, on ? "on" : "off");
-        if (on && timer != null) timer.Change(0, Every);
+        get
+        {
+            int h;
+            try { return File.Exists(Pace) && int.TryParse(File.ReadAllText(Pace).Trim(), out h) && h >= 0 && h <= 168 ? h : 6; }
+            catch (Exception) { return 6; }
+        }
+    }
+
+    static int Period { get { int h = Hours; return h == 0 ? Timeout.Infinite : Every / 6 * h; } }
+
+    /// Every `hours`, 0 for only while he sleeps, below 0 for never.
+    public static void Set(int hours)
+    {
+        File.WriteAllText(Choice, hours < 0 ? "off" : "on");
+        if (hours >= 0) File.WriteAllText(Pace, hours.ToString());
+        if (hours >= 0 && timer != null) timer.Change(0, Period);
+    }
+
+    /// Told again and again whether he rests: as he falls asleep he looks, and in a long
+    /// sleep once an hour.
+    public static void Rest(bool resting)
+    {
+        bool began = resting && !wasResting;
+        wasResting = resting;
+        if (!resting || timer == null) return;
+        long at = Interlocked.Read(ref lookedAt), now = clock.ElapsedMilliseconds;
+        if (now - at < (began ? Nap : Every / 6)) { if (began) wasResting = now - at >= Nap; return; }
+        Interlocked.Exchange(ref lookedAt, now);
+        ThreadPool.QueueUserWorkItem(delegate { Look(); });
     }
 
     public static void Load(string to) { dir = to; }
@@ -51,12 +85,13 @@ static class Update
         // Built from its source: whoever does that updates the source.
         if (File.Exists(Path.Combine(Path.GetDirectoryName(Me), "Pet.cs"))) return;
         ThreadPool.QueueUserWorkItem(delegate { Clean(); });
-        timer = new Timer(delegate { Look(); }, null, First, Every);
+        timer = new Timer(delegate { Look(); }, null, Hours == 0 ? Timeout.Infinite : First, Period);
     }
 
     static void Look()
     {
         if (!On || ready != null || Interlocked.Exchange(ref looking, 1) == 1) return;
+        Interlocked.Exchange(ref lookedAt, clock.ElapsedMilliseconds);
         try
         {
             // .NET does not offer today's TLS by itself here.

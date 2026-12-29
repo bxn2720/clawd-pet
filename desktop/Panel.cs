@@ -19,6 +19,10 @@ class Panel : Window
     readonly ScrollViewer scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 400 };
     public Action<string> Launch = link => Process.Start(link);
     public Action OnSent = delegate { };
+    public Action Dictate = Native.VoiceTyping;
+    public Func<IEar> Ear = () => new WindowsEar();
+    public Func<IMouth> Mouth = () => new WindowsMouth();
+    Talk talk;
     List<Session> recent = new List<Session>();
     bool byProject;
     int view; // counts the views, so that what loads late for an old one is dropped
@@ -42,6 +46,7 @@ class Panel : Window
         foreach (int x in new[] { -1, 1 }) foreach (int y in new[] { -1, 1 }) all.Children.Add(Edge(x, y));
         Content = all;
         top.SizeChanged += delegate { Stretch(); }; foot.SizeChanged += delegate { Stretch(); }; SizeChanged += delegate { Stretch(); };
+        IsVisibleChanged += delegate { if (!IsVisible) Hush(); };
         PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Hide(); e.Handled = true; } };
     }
 
@@ -92,7 +97,7 @@ class Panel : Window
         {
             // Small screens keep room for the switches below the list.
             scroll.Height = double.NaN;
-            scroll.MaxHeight = Math.Max(160, Math.Min(400, room.Height / zoom - 520));
+            scroll.MaxHeight = Math.Max(160, Math.Min(400, room.Height / zoom - 696));
             Height = double.NaN; SizeToContent = SizeToContent.Height;
         }
         else
@@ -168,7 +173,7 @@ class Panel : Window
         });
     }
 
-    void Clear() { view++; top.Children.Clear(); list.Children.Clear(); foot.Children.Clear(); scroll.ScrollToTop(); }
+    void Clear() { Hush(); view++; top.Children.Clear(); list.Children.Clear(); foot.Children.Clear(); scroll.ScrollToTop(); }
 
     void Head(string title, Action back)
     {
@@ -309,7 +314,23 @@ class Panel : Window
         Switch(L.T("fullscreen"), L.T("front"), L.T("behind"), InFull.Front, on => InFull.Set(on, InFull.Asks));
         Switch(L.T("askfull"), L.T("yes"), L.T("no"), InFull.Asks, on => InFull.Set(InFull.Front, on));
         Switch(L.T("autostart"), L.T("on"), L.T("off"), Autostart.On, Autostart.Set);
-        Switch(L.T("autoupdate") + "  (" + Update.Mine.ToString(3) + ")", L.T("on"), L.T("off"), Update.On, Update.Set);
+        Switch(L.T("instep"), L.T("on"), L.T("off"), InStep.On, InStep.Set);
+        Updates();
+    }
+
+    /// How often he looks for a newer version of himself.
+    void Updates()
+    {
+        int now = Update.On ? Update.Hours : -1;
+        var name = Ui.Label(L.T("autoupdate") + "  (" + Update.Mine.ToString(3) + ")" + (now > 0 ? "  \u00b7  " + L.T("alsoasleep") : ""), Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 10, 0, 4);
+        foot.Children.Add(name);
+        var row = new WrapPanel();
+        foreach (int one in new[] { 1, 6, 24, 0, -1 })
+        {
+            int h = one;
+            row.Children.Add(Chip(h > 0 ? L.T("hours", h) : L.T(h == 0 ? "onlyasleep" : "off"), h == now, delegate { Update.Set(h); ShowList(); }));
+        }
+        foot.Children.Add(row);
     }
 
     /// All of it larger or smaller; the number brings back the usual size.
@@ -417,32 +438,90 @@ class Panel : Window
                 else if (++tries > 20) { wait.Stop(); sessions.TakeBack(s); if (mine == view && IsVisible) Paste(s, text); }
             };
             wait.Start();
-        });
+        }, s);
         foot.Children.Add(open);
     }
 
     /// For a session the mod does not run in: it opens, the prompt waits in the clipboard.
     void Paste(Session s, string text) { Clipboard.SetText(text); Launch(Sessions.LinkTo(s)); Hide(); }
 
-    void Box(string title, string button, Action<string, Action<string>> send)
+    /// Nobody listens or speaks behind a page that is left or a window that is closed.
+    void Hush() { var t = talk; talk = null; if (t != null) t.Stop(); }
+
+    /// The talk of this page: `box` shows the words, `note` what happens, `help` a way out.
+    Talk Speak(Session s, TextBox box, TextBlock note, Border help, Action<bool> lit)
+    {
+        var t = new Talk(Ear(), Mouth()) {
+            Show = words => { box.Text = words; box.CaretIndex = words.Length; },
+            Note = words => { note.Text = words; },
+            Doing = () => sessions.Doing(s), Answer = words => sessions.AnswerTo(s, words),
+            Send = words => sessions.Send(s, words), Fetched = () => sessions.Fetched(s), TakeBack = () => sessions.TakeBack(s),
+        };
+        t.Over = why => {
+            lit(false);
+            note.Text = L.T(why == "" ? "talkend" : why == "live" ? "needlive" : why == "setting" ? "needspeech" : why == "mic" ? "needmic" : "nospeech");
+            if (why == "setting" || why == "mic") help.Child = Chip(L.T("opensetting"), false, delegate { Launch(why == "mic" ? "ms-settings:privacy-microphone" : "ms-settings:privacy-speech"); });
+        };
+        return t;
+    }
+
+    /// A button in the box, drawn as in the Claude app.
+    static Border Tool(string id, string tip, string shape, Action press)
+    {
+        var drawn = new System.Windows.Shapes.Path { Data = Geometry.Parse(shape), Stroke = Ui.Ink, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Width = 18, Height = 18 };
+        var b = new Border { Tag = id, ToolTip = tip, Child = drawn, Width = 30, Height = 30, CornerRadius = new CornerRadius(8), Background = Brushes.Transparent, Cursor = Cursors.Hand };
+        b.MouseEnter += delegate { if (b.Background != Ui.Accent) b.Background = Ui.Lift; };
+        b.MouseLeave += delegate { if (b.Background != Ui.Accent) b.Background = Brushes.Transparent; };
+        b.MouseLeftButtonUp += (s, e) => { e.Handled = true; press(); };
+        return b;
+    }
+
+    void Box(string title, string button, Action<string, Action<string>> send, Session with = null)
     {
         var name = Ui.Label(title, Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 12, 0, 4);
         foot.Children.Add(name);
         var box = new TextBox { Background = Ui.Well, Foreground = Ui.Ink, CaretBrush = Ui.Ink, BorderBrush = Ui.Line, Padding = new Thickness(8, 6, 8, 6), FontSize = 14, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, MinHeight = 58, MaxHeight = 140, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var note = Ui.Label("", Ui.Dim, 12.5, false);
+        var help = new Border { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
         Action go = delegate {
             string text = box.Text.Trim();
             if (text == "") return;
+            if (talk != null && talk.On) { talk.Submit(text); return; }
             try { send(text, t => { note.Text = t; box.Clear(); }); } catch (Exception e) { note.Text = L.T("failed", e.Message); }
         };
         // Enter sends, Shift+Enter starts a new line.
         box.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0) { e.Handled = true; go(); } };
-        foot.Children.Add(box);
+        var field = new Grid();
+        field.Children.Add(box);
+        var icons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 20, 6) };
+        if (with != null)
+        {
+            Border wave = null;
+            wave = Tool("talk", L.T("talk"), "M1,8 L1,10 M5,5 L5,13 M9,1.5 L9,16.5 M13,5 L13,13 M17,8 L17,10", delegate {
+                help.Child = null;
+                if (talk != null && talk.On) { talk.Stop(); return; }
+                if (!sessions.IsLive(with)) { note.Text = L.T("needlive"); return; }
+                wave.Background = Ui.Accent;
+                talk = Speak(with, box, note, help, on => { wave.Background = on ? Ui.Accent : Brushes.Transparent; });
+                talk.Start(box.Text);
+            });
+            icons.Children.Add(wave);
+        }
+        icons.Children.Add(Tool("mic", L.T("dictate"), "M9,1 A3,3 0 0 1 12,4 L12,8 A3,3 0 0 1 6,8 L6,4 A3,3 0 0 1 9,1 Z M3,8 A6,6 0 0 0 15,8 M9,14 L9,17 M6,17 L12,17", delegate {
+            // Two at one microphone get in each other's way.
+            if (talk != null && talk.On) talk.Stop();
+            Activate(); box.Focus(); Keyboard.Focus(box);
+            Dispatcher.BeginInvoke(new Action(delegate { Dictate(); }), DispatcherPriority.Input);
+        }));
+        box.Padding = new Thickness(8, 6, with != null ? 72 : 42, 6);
+        field.Children.Add(icons);
+        foot.Children.Add(field);
         var line = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         var press = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(8), Child = Ui.Press(button, go, Brushes.White, new Thickness(14, 6, 14, 6)) };
         DockPanel.SetDock(press, Dock.Right);
         line.Children.Add(press); line.Children.Add(note);
         foot.Children.Add(line);
+        foot.Children.Add(help);
         Dispatcher.BeginInvoke(new Action(delegate { box.Focus(); }), DispatcherPriority.Input);
     }
 

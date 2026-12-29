@@ -18,6 +18,16 @@ const play = ($: EngineInterface, emote: string) =>
   update($, show, s => ({ ...s, emote, nonce: s.nonce + 1 }))
 const doing = ($: EngineInterface, work: Work) =>
   update($, show, s => (s.work === work ? s : { ...s, work }))
+/** Since when he codes in this turn, once he does; both Clawds count from there. */
+const coding = async ($: EngineInterface) => {
+  const before = (await read($, show)).codeSince ?? 0
+  const codeSince = before > 0 ? before : await $.clock.now()
+  if (before === 0) await update($, show, s => ({ ...s, codeSince }))
+
+  return codeSince
+}
+/** The turn is over, or a new one begins. */
+const rested = ($: EngineInterface) => update($, show, s => ((s.codeSince ?? 0) === 0 ? s : { ...s, codeSince: 0 }))
 
 
 // ---- the line to Clawd on the desktop: he reads one small file for each
@@ -26,12 +36,13 @@ const doing = ($: EngineInterface, work: Work) =>
 type Told = {
   working: boolean
   work: Work
+  codeSince: number
   permission: boolean
   emote: string
   nonce: number
   ask: { id: string; questions: readonly unknown[] } | null
 }
-const told: Told = { working: false, work: 'think', permission: false, emote: '', nonce: 0, ask: null }
+const told: Told = { working: false, work: 'think', codeSince: 0, permission: false, emote: '', nonce: 0, ask: null }
 let root: string | undefined
 let file: string | undefined
 let writing: Promise<unknown> = Promise.resolve()
@@ -114,13 +125,15 @@ const place = async ($: EngineInterface) => {
     const isAway = (await $.fs.exists(path)) && (await $.fs.read(path)).trim() === 'desktop'
     const dye = `${root}/farbe.txt`
     const left = (await $.fs.exists(dye)) ? (await $.fs.read(dye)).trim().toUpperCase() : ORANGE
+    const step = `${root}/gleich.txt`
+    const isOwn = (await $.fs.exists(step)) && (await $.fs.read(step)).trim() === 'off'
     const list = `${root}/aus.txt`
     const muted = (await $.fs.exists(list)) ? (await $.fs.read(list)).trim() : ''
     await update($, show, s => {
       const off = /^[a-z ]*$/.test(muted) ? muted : (s.off ?? '')
       const color = /^#[0-9A-F]{6}$/.test(left) ? left : (s.color ?? ORANGE)
 
-      return (s.isAway ?? false) === isAway && (s.color ?? ORANGE) === color && (s.off ?? '') === off ? s : { ...s, isAway, color, off }
+      return (s.isAway ?? false) === isAway && (s.isOwn ?? false) === isOwn && (s.color ?? ORANGE) === color && (s.off ?? '') === off ? s : { ...s, isAway, isOwn, color, off }
     })
   } catch {
     // Half written: the next look has it whole.
@@ -172,6 +185,12 @@ const hear = async ($: EngineInterface) => {
 }
 
 let moodAt = 0
+/** Sent by a program or another session. Whatever else there is counts as the person: the
+ *  Claude app calls them "human", the terminal "composer", and a new name must not deafen him. */
+const FOREIGN = new Set(['task-notification', 'scheduled-trigger', 'peer', 'peer-send-message', 'projects-relay', 'channel', 'coordinator', 'observer', 'observer-activity', 'auto-continuation'])
+const isForeign = (origin: { kind: string; asUser?: boolean } | undefined) =>
+  origin !== undefined && (origin.kind === 'plugin' ? origin.asUser !== true : FOREIGN.has(origin.kind))
+
 /** Praise or blame came a moment ago, and he still shows it. */
 const isMoved = async ($: EngineInterface) => moodAt > 0 && (await $.clock.now()) - moodAt < 4500
 
@@ -255,9 +274,7 @@ export const register: Register = (on, options) => {
   // Praise makes him happy, blame makes him cry. The words are looked up on this
   // PC and the prompt goes on as it came: no token is spent on it.
   on('prompt.submit', async ($, e, next) => {
-    const { origin } = e
-    const isTyped = ['composer', 'bridge', 'sdk', 'unclassified'].includes(origin?.kind ?? 'composer') || (origin.kind === 'plugin' && 'asUser' in origin && origin.asUser === true)
-    if (isTyped && e.command === undefined && e.isMeta !== true) {
+    if (!isForeign(e.origin) && e.command === undefined && e.isMeta !== true) {
       try {
         const mood = moodOf(e.text)
         if (mood !== undefined) {
@@ -282,12 +299,13 @@ export const register: Register = (on, options) => {
     if (e.agentId === undefined) {
       tools = 0
       await doing($, 'think')
+      await rested($)
       // A prompt was sent: a short stretch first, then the three dots.
       // After praise or blame he shows how he feels instead.
       if (e.text.trim() !== '' && !(await isMoved($))) {
         await play($, 'stretch')
-        tell($, { working: true, work: 'think', emote: 'stretch', nonce: told.nonce + 1 })
-      } else tell($, { working: true, work: 'think' })
+        tell($, { working: true, work: 'think', codeSince: 0, emote: 'stretch', nonce: told.nonce + 1 })
+      } else tell($, { working: true, work: 'think', codeSince: 0 })
     }
 
     return next(e)
@@ -299,7 +317,8 @@ export const register: Register = (on, options) => {
     const tool = String(e.tool)
     const work = CODES.test(tool) ? 'code' : SEARCHES.test(tool) ? 'search' : told.work
     await doing($, work)
-    if (told.work !== work) tell($, { work })
+    const codeSince = work === 'code' ? await coding($) : told.codeSince
+    if (told.work !== work || told.codeSince !== codeSince) tell($, { work, codeSince })
 
     return next(e)
   })
@@ -359,7 +378,8 @@ export const register: Register = (on, options) => {
       // A quick answer does not dry his tears at once.
       const isStill = e.reason === 'answer' && (await isMoved($))
       if (!isStill) await play($, emote)
-      tell($, { ...(isStill ? {} : { emote, nonce: told.nonce + 1 }), working: false, permission: false, ask: null })
+      await rested($)
+      tell($, { codeSince: 0, ...(isStill ? {} : { emote, nonce: told.nonce + 1 }), working: false, permission: false, ask: null })
     }
 
     return next(e)
@@ -375,7 +395,7 @@ export const register: Register = (on, options) => {
     if (columns < 20 || rows < 6) {
       return next(e)
     }
-    const { emote, nonce, activity, work, isAway, color, off } = await read($, show)
+    const { emote, nonce, activity, work, codeSince, isAway, isOwn, color, off } = await read($, show)
     if (isAway) {
       return next(e)
     }
@@ -394,6 +414,8 @@ export const register: Register = (on, options) => {
               nonce,
               activity,
               work,
+              codeSince: codeSince ?? 0,
+              isOwn: isOwn ?? false,
               skin: skin(color),
               off: off ?? '',
               isWorking: e.props.isWorking,

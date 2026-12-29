@@ -44,6 +44,7 @@ export const EMOTES: Record<string, string> = {
   sleep: 'schlafen sleep dormir dormir dormi dormir slapen spać uyu',
   sad: 'traurig sad triste triste triste triste verdrietig smutny üzgün',
   love: 'herz love corazón cœur cuore coração hart serce kalp',
+  matrix: 'matrix matrix matrix matrix matrix matrix matrix matrix matrix',
   startle: 'schreck startle susto sursaut spavento susto schrik strach irkil',
 }
 /** The same for what only Clawd on the desktop can do. */

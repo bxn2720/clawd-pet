@@ -214,3 +214,21 @@ test('blame makes him cry, praise makes him glad, and Claude reads not a word mo
   expect(seen[0].text).toBe('du hast was falsch gemacht')
   expect(seen.every(e => e.context === undefined)).toBe(true)
 })
+
+test('he listens to the person, whatever the app calls them, and to nobody else', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const { told } = setting(on)
+  const hears = async (origin: unknown) => {
+    const before = told().nonce ?? 0
+    await $.prompt.submit({ text: 'das ist falsch', origin } as never)
+    await clock.advance(5000)
+
+    return (told().nonce ?? 0) > before
+  }
+  // What a test hands in as the sender reaches the hook, or this test proves nothing.
+  expect(await hears({ kind: 'peer' })).toBe(false)
+  for (const kind of ['human', 'composer', 'bridge', 'sdk', 'unclassified', 'something-new']) expect(`${kind} ${await hears({ kind })}`).toBe(`${kind} true`)
+  for (const kind of ['task-notification', 'scheduled-trigger', 'coordinator', 'channel']) expect(`${kind} ${await hears({ kind })}`).toBe(`${kind} false`)
+  expect(await hears({ kind: 'plugin', name: 'clawd', asUser: true })).toBe(true)
+  expect(await hears({ kind: 'plugin', name: 'other' })).toBe(false)
+})
