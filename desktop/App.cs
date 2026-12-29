@@ -479,6 +479,7 @@ class PetWindow : Window
         world.Music = Music.Playing;
         world.Video = Music.Video;
         world.Stay = panel.IsVisible;
+        world.Menu = ContextMenu.IsOpen; // he does not walk away from under it
         // He watches the mouse, until it has been lying still for a bit.
         lookAt = world.InputIdle < 3000 ? 1 : 0;
         world.LookX = lookAt * Math.Max(-1, Math.Min(1, (mouse.X - pet.X * s) / 250));
@@ -515,7 +516,7 @@ class PetWindow : Window
             else if (!Busy && !world.Video && (wasSent || now - goneAt > 60000)) pet.Play("wave");
             Visibility = away ? Visibility.Hidden : Visibility.Visible;
         }
-        if (!hidden && Native.FullScreen()) Native.OnTop(this);
+        if (!hidden && !ContextMenu.IsOpen && Native.FullScreen()) Native.OnTop(this);
         // The first time you see him he says hello.
         if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
         // While you look through your sessions, the question waits; he shows its mark.
@@ -549,6 +550,10 @@ class PetWindow : Window
     ContextMenu Menu()
     {
         var m = new ContextMenu();
+        // Always above him, never on him, wherever on him the click was.
+        m.Placement = PlacementMode.Custom;
+        m.CustomPopupPlacementCallback = (menu, him, offset) => new[] {
+            new CustomPopupPlacement(new Point((him.Width - menu.Width) / 2, him.Height * (1 - 15.0 / PetView.H) - menu.Height), PopupPrimaryAxis.Horizontal) };
         Action<ItemsControl, string, Action> add = (to, name, run) => {
             var i = new MenuItem { Header = name };
             i.Click += delegate { run(); };

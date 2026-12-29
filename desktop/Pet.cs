@@ -34,7 +34,7 @@ class World
     public double InputIdle;            // ms since mouse or keyboard were last used
     public double MinX = -1e6, MaxX = 1e6; // how far he may walk, in pixels
     public double LookX, LookY;         // where the mouse is from him, -1..1
-    public bool Working, Permission, Asking, Held, Falling, Music, Video, Stay;
+    public bool Working, Permission, Asking, Held, Falling, Music, Video, Stay, Menu;
     public string Work = "think";
 }
 
@@ -332,7 +332,7 @@ class Pet
             if (Act == "yawn") Asleep = true;
             Act = "";
         }
-        if ((w.Asking || w.Permission) && Going) Act = "";
+        if ((w.Asking || w.Permission || w.Menu) && Going) Act = "";
         // He dances to music and never without, but for you asking him to.
         if (free && w.Music && !still && Act == "" && !Asleep && T > danceAt)
         {
@@ -341,7 +341,7 @@ class Pet
             danceAt = T + Length[Act] + (rnd.Next(3) == 0 ? Rand(2000, 5000) : 0);
         }
         if (free && film && Act == "" && !Asleep) { Begin("watch"); toFilm = true; }
-        if (free && !w.Music && Act == "" && !Asleep && T > idleAt)
+        if (free && !w.Menu && !w.Music && Act == "" && !Asleep && T > idleAt)
         {
             Rest();
             // No laptop and no computer: those he keeps for when Claude works.
