@@ -34,10 +34,33 @@ function grid() {
   return { cells, fill }
 }
 
+/** Bent over the laptop beside him, seen from the side. */
+function leaning(pose, fill, extras) {
+  const top = GROUND - 8
+  const right = pose.turn > 0
+  fill(BL, top, 8, 6, BODY)
+  fill(right ? BL : BL + 6, top, 2, 6, SHADE)
+  ;[0, 2, 5, 7].forEach((c, i) => {
+    const color = i === (right ? 0 : 3) ? NEAR : BODY
+    fill(BL + c, top + 6, 1, 1, color)
+    extras.push([BL + c + (right ? -0.5 : 0.5), top + 7, 1, 1, color])
+  })
+  for (const x of right ? [3, 7] : [0, 4]) extras.push([BL + x, top + 1.5, 1, pose.eyes === 'tall' ? 1.6 : 1, EYE])
+  const front = right ? BL + 8 : BL - 2
+  const by = n => (right ? front : front + n)
+  if (pose.tap === 0) extras.push([by(0.1), top + 3, 1.9, 2.4, BODY])
+  else if (pose.tap === 1) extras.push([by(0.5), top + 2.6, 1.5, 2.2, BODY], [front, top + 5, 2, 1.8, NEAR])
+  else extras.push([by(0.1), top + 2.6, 1.9, 2.7, NEAR], [by(0.5), top + 4.6, 1.5, 2.1, BODY])
+}
+
 /** The pose as pixels, and what is finer than a pixel (the eyes) as extras. */
 function sprite(pose) {
   const { cells, fill } = grid()
   const extras = []
+  if (pose.lean) {
+    leaning(pose, fill, extras)
+    return { cells, extras }
+  }
   const sink = pose.sink ?? 0
   const top = GROUND - 8 + sink
   const turn = pose.turn ?? 0
@@ -89,7 +112,8 @@ function sprite(pose) {
     ex.forEach(x => fill(x, ey, 1, 1, EYE))
   } else {
     ex.forEach((x, i) => {
-      if (pose.eyes === 'closed') extras.push([x - 0.1, ey + 0.65, 1.2, 0.35, EYE])
+      if (pose.wink === (i === 0 ? -1 : 1)) extras.push([x - 0.25, ey + 0.4, 1.5, 0.5, EYE])
+      else if (pose.eyes === 'closed') extras.push([x - 0.1, ey + 0.65, 1.2, 0.35, EYE])
       else if (pose.eyes === 'half') extras.push([x + lx, ey + 0.5, 1, 0.6, EYE])
       else if (pose.eyes === 'wide') extras.push([x - 0.15, ey - 0.3, 1.3, 1.5, EYE])
       else if (pose.eyes === 'happy') {
@@ -209,15 +233,27 @@ const rand = (a, b) => a + Math.random() * (b - a)
 const rest = () => rand(60_000, 295_000)
 const pick = list => list[Math.floor(Math.random() * list.length)]
 
+/** Whether the person switched this emote off, in the desktop's window. */
+const isOff = (props, name) => ` ${props.off ?? ''} `.includes(` ${name === 'sleep' ? 'yawn' : name} `)
+/** One of these by chance, but none that is switched off. */
+const wanted = (props, names) => pick(names.filter(name => !isOff(props, name)))
+
 function born(props) {
   return {
     props,
+    things: [],
+    kind: '',
+    desk: '',
+    deskTill: 0,
+    typeAt: 0,
+    typedAt: -1e9,
+    side: 1,
     seen: props.nonce ?? 0,
     pinged: props.activity ?? 0,
     t: 0,
     cx: null,
     // In a session that has just begun he says hello.
-    act: props.nonce ? null : { name: 'wave', at: 0, marks: {} },
+    act: props.nonce || isOff(props, 'wave') ? null : { name: 'wave', at: 0, marks: {} },
     asleep: false,
     active: 0,
     blinkAt: 1500,
@@ -243,7 +279,7 @@ function wake(s, gently) {
   if (!s.asleep) return
   s.asleep = false
   s.idleAt = s.t + rest()
-  if (!gently) start(s, 'startle')
+  if (!gently && !isOff(s.props, 'startle')) start(s, 'startle')
 }
 
 /** True once per emote, the first frame past `ms`. */
@@ -286,6 +322,22 @@ function isFree(s, cx, world) {
   )
 }
 
+const DESKS = ['pc', 'code', 'type']
+/** The PC, the laptop before him or the one at his side: by chance and never the same twice
+    running, where there is room, and in a long task another one after a minute or two. */
+function nextDesk(s, world) {
+  const room = { pc: 21, code: 0, type: 10 }
+  s.side = s.cx + 21 > world.width ? -1 : 1
+  const fits = name =>
+    (s.side < 0 ? s.cx - room[name] >= 0 : s.cx + room[name] <= world.width) &&
+    (name !== 'pc' || isFree(s, s.cx + s.side * 14, world))
+  const can = DESKS.filter(name => !isOff(s.props, name) && fits(name))
+  const others = can.filter(name => name !== s.desk)
+  if (others.length > 0) s.typedAt = -1e9
+  s.desk = pick(others) ?? can[0] ?? ''
+  s.deskTill = s.t + (s.desk === '' ? 3000 : rand(60_000, 150_000))
+}
+
 function step(s, world) {
   const dt = TICK / 1000
   s.t += TICK
@@ -307,7 +359,9 @@ function step(s, world) {
   if (p.nonce !== s.seen) {
     s.seen = p.nonce
     s.active = s.t
-    if (p.emote === 'sleep') {
+    if (isOff(p, p.emote)) {
+      s.asleep = false
+    } else if (p.emote === 'sleep') {
       s.act = null
       s.asleep = true
     } else {
@@ -317,9 +371,17 @@ function step(s, world) {
     s.idleAt = s.t + rest()
   }
 
+  if (s.act && isOff(p, s.act.name)) s.act = null
+  if (s.asleep && isOff(p, 'yawn')) {
+    s.asleep = false
+    s.active = s.t
+  }
+  if (p.isWorking && !s.worked) nextDesk(s, world)
+  s.worked = p.isWorking
+
   // Asleep after a while of nothing: a yawn first, then the cap.
   const isQuiet = !p.isWorking
-  if (isQuiet && !s.asleep && s.act?.name !== 'yawn' && s.t - s.active > p.sleepAfter) {
+  if (isQuiet && !isOff(p, 'yawn') && !s.asleep && s.act?.name !== 'yawn' && s.t - s.active > p.sleepAfter) {
     start(s, 'yawn')
   }
 
@@ -335,7 +397,8 @@ function step(s, world) {
       if (!isFree(s, s.cx, world)) {
         for (let cx = home; cx >= 11; cx -= 3) {
           if (isFree(s, cx, world)) {
-            if (Math.abs(cx - s.cx) > 2) start(s, 'walk', { to: cx })
+            // Out of the way of text he goes also where he may not walk about.
+            if (Math.abs(cx - s.cx) > 2) isOff(p, 'walk') ? (s.cx = cx) : start(s, 'walk', { to: cx })
             break
           }
         }
@@ -343,11 +406,11 @@ function step(s, world) {
     }
     if (!s.act && s.t > s.idleAt && world.focused && !world.still) {
       s.idleAt = s.t + rest()
-      const next = pick(['look', 'look', 'look', 'stretch', 'stretch', 'walk', 'wave', 'flip'])
+      const next = wanted(p, ['look', 'look', 'look', 'stretch', 'stretch', 'walk', 'wave', 'flip'])
       if (next === 'walk') {
         const to = Math.min(home, Math.max(11, s.cx + pick([-1, 1]) * rand(12, 34)))
         if (Math.abs(to - s.cx) > 6 && isFree(s, to, world)) start(s, 'walk', { to })
-      } else start(s, next)
+      } else if (next) start(s, next)
     }
   }
 
@@ -364,6 +427,82 @@ function step(s, world) {
   s.parts = s.parts.filter(q => q.age < q.life && q.y > 0)
 }
 
+/** Something beside him: `x` from his middle, `y` from the ground, mirrored with his side. */
+const put = (s, x, y, w, h, color) => s.things.push([s.side < 0 ? -x - w : x, y, w, h, color])
+const hold = (s, pose, arm) => (pose[s.side > 0 ? 'right' : 'left'] = arm)
+
+function computer(s, pose, tap) {
+  hold(s, pose, { dy: 1 + tap })
+  pose.look = { x: s.side, y: 0 }
+  put(s, 9, -11, 11, 8, '#C5CAD1')
+  put(s, 10, -10, 9, 6, '#1E2430')
+  put(s, 13, -3, 3, 2, '#8C939D')
+  put(s, 11, -1, 7, 1, '#8C939D')
+  put(s, 5, -1, 5, 1, '#E3E6EA')
+  // Lines of code, growing one by one.
+  const widths = [5, 3, 6, 4, 2, 5, 7]
+  const line = Math.floor(s.t / 900)
+  for (let i = 0; i < 3; i++) {
+    const n = line + i
+    const w = i === 2 ? (widths[n % 7] * (s.t % 900)) / 900 : widths[n % 7]
+    s.things.push([s.side > 0 ? 11 + (n % 2) : -18 + (n % 2), -9 + i * 2, Math.max(0.3, w), 0.9, CONFETTI[n % 5]])
+  }
+}
+
+const METAL = '#9C9C98'
+/** A wink, the laptop comes out from behind him, and off he types; `left` ms before the
+    end he puts it away again. Answers how tall he is. */
+function typing(s, pose, ms, left) {
+  const metal = (...at) => put(s, ...at, METAL)
+  const laptop = (open, up) => {
+    metal(4.9, -0.6 - up, 2.6, 0.6)
+    for (let i = 0; i < 6; i++) metal(7.2 + 0.45 * i, -1 - up - 0.5 * i * open, 0.6, 0.7)
+  }
+  const behind = () => {
+    hold(s, pose, { dy: 1 })
+    pose[s.side > 0 ? 'left' : 'right'] = { dy: -1 }
+    return 0.94
+  }
+  const bend = (eyes, tap) => Object.assign(pose, { lean: true, turn: s.side, eyes, tap })
+  pose.look = { x: 0, y: 0 }
+  if (ms < 430) {
+    if (ms < 100) return 1
+    pose.wink = -s.side
+    return behind()
+  }
+  if (ms < 720) {
+    hold(s, pose, { up: true })
+    metal(4.7, -9.6, 3, 0.6)
+    metal(7.2, -12.2, 0.5, 3)
+  } else if (ms < 820) {
+    hold(s, pose, { dy: 1 })
+    metal(5.2, -4.8, 2.6, 0.7)
+    metal(7.2, -5.6, 1.4, 1.2)
+    metal(7.9, -6.3, 1, 1)
+  } else if (ms < 890) {
+    hold(s, pose, { dy: 2 })
+    laptop(1, 0)
+  } else if (ms < 980) laptop(0.45, 0)
+  else if (ms < 1060) {
+    pose.left = { up: true, dy: -1 }
+    pose.right = { up: true, dy: -1 }
+    laptop(1, 0.4)
+    return 1.06
+  } else if (ms < 1150 || (left > 560 && left < 640)) {
+    bend('tall', 2)
+    laptop(1, 0)
+    return 0.97
+  } else if (left >= 640) {
+    bend('open', Math.floor(ms / 75) % 3)
+    laptop(1, 0)
+    return 0.92
+  } else if (left > 450) {
+    hold(s, pose, { dy: 1 })
+    for (let i = 0; i < 5; i++) metal(5.4 + 0.6 * i, -5.4 + 0.45 * i, 1, 1.9 - 0.3 * i)
+  } else if (left > 180) return behind()
+  return 1
+}
+
 /** Sets this frame's pose, height and stretch from what he is doing. */
 function animate(s, world) {
   const p = s.props
@@ -371,6 +510,8 @@ function animate(s, world) {
   let lift = 0
   let sx = 1
   let sy = 1
+  s.things = []
+  s.kind = ''
   const breath = Math.sin(s.t / 520)
   const high = Math.max(4, Math.min(16, world.height - 13))
 
@@ -412,7 +553,10 @@ function animate(s, world) {
     // Less motion asked for: one still pose for each thing he does.
     pose.eyes = act?.name === 'sad' ? 'sad' : act ? 'happy' : 'open'
     if (s.asleep) Object.assign(pose, { eyes: 'closed', cap: true, sink: 2 })
-    else if (p.isWorking && !act) pose.prop = 'laptop'
+    else if (p.isWorking && !act) {
+      if (!isOff(p, 'code')) pose.prop = 'laptop'
+      if (p.work === 'think' && !isOff(p, 'think')) s.kind = 'think'
+    }
     if (act?.name === 'walk') {
       s.cx = act.to
       s.act = null
@@ -426,9 +570,9 @@ function animate(s, world) {
       case 'party':
         if (once(s, 'a', 60)) confetti(s, 30)
         if (once(s, 'b', 1500)) confetti(s, 24)
-        if (ms < 1250) flip(ms)
+        if (ms < 1250 && !isOff(p, 'flip')) flip(ms)
         else {
-          hop(ms - 1250, 4.5)
+          hop(Math.abs(ms - 1250), 4.5)
           pose.eyes = 'happy'
           const wag = Math.floor(ms / 140) % 2
           pose.left = { up: true, dy: -wag }
@@ -533,13 +677,26 @@ function animate(s, world) {
     }
   } else if (p.isWorking) {
     const tap = Math.floor(s.t / 150) % 2
-    if (p.work === 'search') {
+    if (p.work === 'code' && (s.t >= s.deskTill || (s.desk !== '' && isOff(p, s.desk)))) nextDesk(s, world)
+    let kind = p.work === 'search' ? 'search' : p.work === 'code' ? s.desk : 'think'
+    // Without what fits he thinks, and without that he just stands there.
+    if (kind === '' || isOff(p, kind)) kind = 'think'
+    if (isOff(p, kind)) kind = ''
+    s.kind = kind
+    if (kind === 'search') {
       const sweep = Math.sin(s.t / 480)
       pose.prop = 'glass'
       pose.glass = { x: 1 + sweep, y: 1 }
       pose.right = { dy: 0 }
       pose.look = { x: sweep, y: 0 }
-    } else if (p.work === 'code') {
+    } else if (kind === 'pc') {
+      computer(s, pose, tap)
+    } else if (kind === 'type') {
+      // Back from a look into a file he types on; after longer he gets it out again.
+      if (s.t - s.typedAt > 300) s.typeAt = s.t - s.typedAt > 15_000 ? s.t : s.t - 1200
+      s.typedAt = s.t
+      sy = typing(s, pose, s.t - s.typeAt, s.deskTill - s.t)
+    } else if (kind === 'code') {
       pose.prop = 'laptop'
       pose.left = { dy: tap }
       pose.right = { dy: 1 - tap }
@@ -549,8 +706,10 @@ function animate(s, world) {
         emit(s, 'bit', { x: s.cx + rand(-5, 5), y: 9, vy: 7, life: 1100, w: rand(0.8, 2.4), color: pick(CONFETTI) })
       }
     } else {
-      pose.right = { up: true, dy: 1 }
-      pose.look = { x: 0.6, y: -1 }
+      if (kind === 'think') {
+        pose.right = { up: true, dy: 1 }
+        pose.look = { x: 0.6, y: -1 }
+      }
       sy = 1 + breath * 0.02
     }
   } else {
@@ -579,8 +738,9 @@ function frame(s, height) {
   // A hair of overlap, so no seam shows between two rectangles.
   rects(cells, s.pose.angle ? 2 : 1).forEach(([x, y, w, h, color]) => place([x, y, w + 0.04, h + (y + h >= GROUND ? 0 : 0.04), color]))
   extras.forEach(place)
+  for (const [x, y, w, h, color] of s.things) list.push([s.cx + x, height + y, w, h, color])
 
-  if (s.props.isWorking && s.props.work === 'think' && !s.act && !s.asleep) {
+  if (s.kind === 'think') {
     const lit = Math.floor(s.t / 380) % 4
     for (let i = 0; i < 3; i++) {
       list.push([s.cx + 5 + i * 2.2, height - 12.5 - (lit === i ? 0.7 : 0), 1.3, 1.3, lit > i ? '#E8E3DA' : '#8D877E'])
@@ -633,11 +793,12 @@ export default function Clawd(props, surface) {
       if (e.type === 'down') {
         const slept = s.asleep
         wake(s)
-        if (!slept) start(s, s.props.isWorking ? 'happy' : 'flip')
+        const does = s.props.isWorking || isOff(s.props, 'flip') ? 'happy' : 'flip'
+        if (!slept && !isOff(s.props, does)) start(s, does)
       } else if (e.type === 'enter') {
         const slept = s.asleep
         wake(s)
-        if (!slept && !s.act && !s.props.isWorking) start(s, 'love')
+        if (!slept && !s.act && !s.props.isWorking && !isOff(s.props, 'love')) start(s, 'love')
       } else if (e.type === 'move') {
         const x = (e.fine?.x ?? e.x + 0.5) / PX
         s.look = { x: Math.max(-1, Math.min(1, (x - s.cx) / 5)), y: 0 }

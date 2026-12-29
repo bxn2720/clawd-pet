@@ -444,6 +444,53 @@ static class Skin
     static void Dye(string to) { Now = to.ToUpperInvariant(); Sprite.Dye(Now); }
 }
 
+/// `aus.txt`: the emotes the person does not want to see, here and in the app.
+static class Muted
+{
+    public static readonly string[][] Groups = {
+        new[] { "emotes", "flip party wave dance hula happy love train watch hat cocoa sad startle" },
+        new[] { "move", "walk crab stretch look yawn sleep" },
+        new[] { "work", "type code pc think search cook carry" } };
+    static string file, was = "";
+    public static readonly HashSet<string> Off = new HashSet<string>();
+    /// Told each time the list is another.
+    public static Action Changed = delegate { };
+
+    public static bool Is(string id) { return Off.Contains(id == "sleep" ? "yawn" : id); }
+
+    public static void Load(string dir) { file = Path.Combine(dir, "aus.txt"); was = ""; Off.Clear(); Look(); }
+
+    public static void Look()
+    {
+        try
+        {
+            string now = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+            if (now == was) return;
+            was = now;
+            var known = Groups.SelectMany(g => g[1].Split(' '));
+            Off.Clear();
+            Off.UnionWith(now.Split(' ').Where(known.Contains));
+            Changed();
+        }
+        catch (Exception) { }
+    }
+
+    public static void Set(string id, bool off)
+    {
+        if (off) Off.Add(id); else Off.Remove(id);
+        Save();
+    }
+
+    public static void Clear() { Off.Clear(); Save(); }
+
+    static void Save()
+    {
+        was = string.Join(" ", Off.OrderBy(o => o, StringComparer.Ordinal));
+        File.WriteAllText(file, was);
+        Changed();
+    }
+}
+
 class PetWindow : Window
 {
     readonly Pet pet = new Pet();
@@ -457,6 +504,8 @@ class PetWindow : Window
     double last, footY = double.NaN, fall, dpi = 1, lookAt, loveAt = -1e9;
     bool pressed, held, hidden, permissionSeen, wasSent;
     int inTheWay;
+    bool high; // let go of from high up
+    double air; // ms since
     double goneAt;
     Point grip;
     Point? stand;
@@ -466,6 +515,9 @@ class PetWindow : Window
         link = new Link(dir);
         InFull.Load(dir);
         Skin.Load(dir);
+        Muted.Load(dir);
+        world.Off = Muted.Off;
+        Muted.Changed = delegate { ContextMenu = Menu(); };
         link.OnEmote = pet.Play;
         sizeFile = Path.Combine(dir, "groesse.txt");
         double size;
@@ -479,6 +531,9 @@ class PetWindow : Window
         Resize(view.Scale);
 
         panel = new Panel(Sessions.OfThisPc(dir));
+        panel.Remember(dir);
+        panel.Room = Here;
+        panel.Moved = delegate { PlaceAbove(panel); };
         panel.OnSent = delegate { pet.Play("happy"); };
 
         bubble.OnAnswer = a => { link.Answer(bubble.Key, a); HideBubble(); pet.Play("happy"); };
@@ -507,17 +562,17 @@ class PetWindow : Window
         };
         MouseMove += delegate { if (pressed && !held && (Mouse_() - grip).Length > 6) held = true; };
         MouseLeftButtonUp += delegate {
-            if (pressed && !held) { if (pet.Asleep) pet.Wake(); else pet.Play("flip"); }
+            if (pressed && !held) { if (pet.Asleep) pet.Wake(); else pet.Play(Muted.Is("flip") ? "happy" : "flip"); }
             pressed = false; ReleaseMouseCapture();
         };
-        LostMouseCapture += delegate { if (held) { held = false; fall = 0; world.Falling = true; } pressed = false; };
+        LostMouseCapture += delegate { if (held) { held = false; LetGo(); } pressed = false; };
         ContextMenuOpening += delegate { Native.SetForegroundWindow(new WindowInteropHelper(this).Handle); };
 
         var tick = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) };
         tick.Tick += delegate {
             Tick();
             // Quick while he moves, unhurried while he only breathes or types.
-            var pace = TimeSpan.FromMilliseconds(held || world.Falling || pet.Act != "" && pet.Act != "watch" ? 40 : pet.Asleep ? 120 : 80);
+            var pace = TimeSpan.FromMilliseconds(world.Chute ? 20 : held || world.Falling || pet.Act != "" && pet.Act != "watch" ? 40 : pet.Asleep ? 120 : 80);
             if (tick.Interval != pace) tick.Interval = pace;
         };
         tick.Start();
@@ -549,6 +604,16 @@ class PetWindow : Window
         Top = Math.Round(footY - Height);
     }
 
+    /// Let go of: from more than half the height of the screen he takes his parachute.
+    void LetGo()
+    {
+        var area = Here();
+        fall = air = 0;
+        world.Falling = true;
+        world.Chute = false;
+        high = area.Bottom - footY > area.Height / 2;
+    }
+
     void Tick()
     {
         double now = clock.Elapsed.TotalMilliseconds, ms = Math.Min(100, now - last);
@@ -558,6 +623,7 @@ class PetWindow : Window
         if (held) { pet.X = mouse.X / s; footY = mouse.Y + 4 * s; }
         var area = Here();
         world.Held = held;
+        if (held) world.Chute = false;
         if (held) { world.MinX = -1e6; world.MaxX = 1e6; }
         else
         {
@@ -565,11 +631,15 @@ class PetWindow : Window
             if (footY < area.Bottom - 0.5)
             {
                 world.Falling = true;
-                fall += 2600 * ms / 1000;
+                air += ms;
+                // A short fright first, then it opens and brakes him; no screen takes him longer than some seconds.
+                if (high && air > 250) world.Chute = true;
+                if (world.Chute) fall += (Math.Max(160, area.Height / 4.5) - fall) * Math.Min(1, ms / 130);
+                else fall += 2600 * ms / 1000;
                 footY = Math.Min(area.Bottom, footY + fall * ms / 1000);
             }
             else footY = area.Bottom;
-            if (world.Falling && footY >= area.Bottom) { world.Falling = false; if (fall > 300) pet.Play("land"); fall = 0; }
+            if (world.Falling && footY >= area.Bottom) { world.Falling = false; if (world.Chute) pet.Play("touch"); else if (fall > 300) pet.Play("land"); fall = 0; high = world.Chute = false; }
         }
         world.InputIdle = Native.InputIdle();
         world.Music = Music.Playing;
@@ -599,6 +669,7 @@ class PetWindow : Window
 
         Whereabouts.Look();
         Skin.Look();
+        Muted.Look();
         bool covered = Native.Covered(HisScreen());
         bool calls = world.Asking || world.Permission && !permissionSeen;
         bool away = Whereabouts.Now == "app" || Native.InTheWay() || covered && !InFull.Front && !(InFull.Asks && calls);
@@ -619,7 +690,7 @@ class PetWindow : Window
         // The first time you see him he says hello.
         if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
         // A newer Clawd takes over where this one stands, once nobody needs him.
-        if (Update.Ready && !Busy && !held && !pressed && !covered && !panel.IsVisible && !bubble.IsVisible && !ContextMenu.IsOpen
+        if (Update.Ready && !Busy && !held && !world.Falling && !pressed && !covered && !panel.IsVisible && !bubble.IsVisible && !ContextMenu.IsOpen
             && Update.Swap(string.Format(CultureInfo.InvariantCulture, "{0:0} {1:0}", pet.X * view.Scale, footY))) { App.Quit(); return; }
         // While you look through your sessions, the question waits; he shows its mark.
         string want = hidden || held || panel.IsVisible || covered && !InFull.Asks ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : "";
@@ -661,6 +732,13 @@ class PetWindow : Window
     ContextMenu Menu()
     {
         var m = new ContextMenu();
+        // Its background is always light, but the writing followed the design of Windows:
+        // with white system text nobody could read it. So both are said here.
+        Brush ink = Ui.B("#212121"), paper = Ui.B("#F0F0F0");
+        m.Foreground = ink; m.Background = paper;
+        foreach (var key in new object[] { SystemColors.MenuTextBrushKey, SystemColors.ControlTextBrushKey, SystemColors.WindowTextBrushKey, SystemColors.HighlightTextBrushKey }) m.Resources[key] = ink;
+        foreach (var key in new object[] { SystemColors.MenuBrushKey, SystemColors.ControlBrushKey, SystemColors.WindowBrushKey }) m.Resources[key] = paper;
+        m.Resources[SystemColors.HighlightBrushKey] = Ui.B("#CFE4F7");
         // Always above him, never on him, wherever on him the click was.
         m.Placement = PlacementMode.Custom;
         m.CustomPopupPlacementCallback = (menu, him, offset) => new[] {
@@ -671,14 +749,13 @@ class PetWindow : Window
             to.Items.Add(i);
         };
         Action<string, string> group = (name, ids) => {
-            var list = ids.Split(' ');
+            var list = ids.Split(' ').Where(id => !Muted.Is(id)).ToArray();
+            if (list.Length == 0) return;
             var g = new MenuItem { Header = L.T(name) };
             foreach (var one in list) { string id = one; add(g, L.T(id), delegate { pet.Play(id); }); }
             m.Items.Add(g);
         };
-        group("emotes", "flip party wave dance hula happy love train watch hat cocoa sad startle");
-        group("move", "walk crab stretch look yawn sleep");
-        group("work", "type code pc think search cook carry");
+        foreach (var one in Muted.Groups) group(one[0], one[1]);
         m.Items.Add(new Separator());
         add(m, L.T("menusessions"), delegate { panel.Open(); PlaceAbove(panel); });
         var sizes = new MenuItem { Header = L.T("size") };

@@ -28,22 +28,133 @@ class Panel : Window
         this.sessions = sessions;
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize;
-        SizeToContent = SizeToContent.Height; Width = 460; Title = "Clawd";
+        SizeToContent = SizeToContent.Height; Width = Usual; Title = "Clawd";
         FontFamily = new FontFamily("Segoe UI"); FontSize = 14; Foreground = Ui.Ink;
         scroll.Content = list;
         var body = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
         body.Children.Add(top); body.Children.Add(scroll); body.Children.Add(foot);
-        Content = new Border { Background = Ui.Card, BorderBrush = Ui.Accent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(14), Child = body };
+        body.LayoutTransform = scale;
+        page.Content = body;
+        var all = new Grid();
+        all.Children.Add(new Border { Background = Ui.Card, BorderBrush = Ui.Accent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(14), Child = page });
+        // Edges first, the corners over them.
+        foreach (int x in new[] { -1, 0, 1 }) foreach (int y in new[] { -1, 0, 1 }) if (x == 0 != (y == 0)) all.Children.Add(Edge(x, y));
+        foreach (int x in new[] { -1, 1 }) foreach (int y in new[] { -1, 1 }) all.Children.Add(Edge(x, y));
+        Content = all;
+        top.SizeChanged += delegate { Stretch(); }; foot.SizeChanged += delegate { Stretch(); }; SizeChanged += delegate { Stretch(); };
         PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Hide(); e.Handled = true; } };
     }
 
     public void Open()
     {
-        // Small screens keep room for the switches below the list.
-        scroll.MaxHeight = Math.Max(160, Math.Min(400, SystemParameters.WorkArea.Height - 440));
+        Fit();
         Show();
         Activate();
         ShowList();
+    }
+
+    // ---- his window as large as the person wants it: `fenster.txt` holds the width, the
+    // height (0 as high as what is in it) and the zoom; the first two as they are at 100 %.
+
+    const double Usual = 460, Narrow = 340, Low = 240;
+    readonly ScaleTransform scale = new ScaleTransform(1, 1);
+    readonly ScrollViewer page = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+    string sizeFile;
+    double wide = Usual, tall, zoom = 1;
+    public Func<Rect> Room = () => SystemParameters.WorkArea; // of the screen he is on
+    public Action Moved = delegate { };
+
+    public void Remember(string dir)
+    {
+        sizeFile = System.IO.Path.Combine(dir, "fenster.txt");
+        try
+        {
+            var n = System.IO.File.ReadAllText(sizeFile).Split(' ').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            if (n.Length != 3 || n.Any(v => double.IsNaN(v) || double.IsInfinity(v))) return;
+            wide = Math.Max(Narrow, Math.Min(4000, n[0])); tall = n[1] <= 0 ? 0 : Math.Max(Low, Math.Min(4000, n[1])); zoom = Math.Max(0.7, Math.Min(1.8, n[2]));
+        }
+        catch (Exception) { } // none yet, or not readable: as usual
+    }
+
+    void Keep()
+    {
+        if (sizeFile != null) System.IO.File.WriteAllText(sizeFile, string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0} {1:0} {2:0.0}", wide, tall, zoom));
+    }
+
+    /// Gives the window its size, never more than his screen has.
+    void Fit()
+    {
+        var room = Room();
+        scale.ScaleX = scale.ScaleY = zoom;
+        Width = Math.Min(wide * zoom, room.Width - 16);
+        MaxHeight = room.Height - 16;
+        if (tall == 0)
+        {
+            // Small screens keep room for the switches below the list.
+            scroll.Height = double.NaN;
+            scroll.MaxHeight = Math.Max(160, Math.Min(400, room.Height / zoom - 520));
+            Height = double.NaN; SizeToContent = SizeToContent.Height;
+        }
+        else
+        {
+            scroll.MaxHeight = double.PositiveInfinity;
+            SizeToContent = SizeToContent.Manual;
+            Height = Math.Min(tall * zoom, MaxHeight);
+            Stretch();
+        }
+    }
+
+    /// In a height of the person's own the list takes what the rest leaves; in a very low
+    /// one the whole page scrolls.
+    void Stretch()
+    {
+        if (tall == 0) return;
+        double left = Math.Max(90, (Height - 3) / zoom - 31 - top.ActualHeight - foot.ActualHeight);
+        if (double.IsNaN(scroll.Height) || Math.Abs(scroll.Height - left) > 0.5) scroll.Height = left;
+    }
+
+    void Zoom(double by)
+    {
+        if (by == 0) { zoom = 1; wide = Usual; tall = 0; } else zoom = Math.Max(0.7, Math.Min(1.8, Math.Round(zoom + by, 1)));
+        Keep(); Fit(); ShowList();
+    }
+
+    /// An edge or a corner to pull at: `x` and `y` say which way it lies.
+    Border Edge(int x, int y)
+    {
+        double thick = x != 0 && y != 0 ? 14 : 6;
+        var e = new Border { Background = Brushes.Transparent, Tag = "edge" + x + y,
+            Cursor = y == 0 ? Cursors.SizeWE : x == 0 ? Cursors.SizeNS : x == y ? Cursors.SizeNWSE : Cursors.SizeNESW,
+            HorizontalAlignment = x < 0 ? HorizontalAlignment.Left : x > 0 ? HorizontalAlignment.Right : HorizontalAlignment.Stretch,
+            VerticalAlignment = y < 0 ? VerticalAlignment.Top : y > 0 ? VerticalAlignment.Bottom : VerticalAlignment.Stretch };
+        if (x != 0) e.Width = thick;
+        if (y != 0) e.Height = thick;
+        Point from = new Point(); double w = 0, h = 0, both = 1;
+        e.MouseLeftButtonDown += (s, m) => {
+            from = OnScreen(m); w = ActualWidth; h = ActualHeight;
+            // Where he stands in its middle both sides move, at the edge of the screen one.
+            var room = Room();
+            both = Left > room.Left + 9 && Left + ActualWidth < room.Right - 9 ? 2 : 1;
+            e.CaptureMouse(); m.Handled = true;
+        };
+        e.MouseMove += (s, m) => { if (e.IsMouseCaptured) { var d = OnScreen(m) - from; Pull(x == 0 ? 0 : w + x * d.X * both, y == 0 ? 0 : h + y * d.Y); } };
+        e.MouseLeftButtonUp += delegate { if (e.IsMouseCaptured) { e.ReleaseMouseCapture(); Keep(); } };
+        return e;
+    }
+
+    Point OnScreen(MouseEventArgs m)
+    {
+        var from = PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
+        return from.Transform(PointToScreen(m.GetPosition(this)));
+    }
+
+    /// Pulled to this width and height; 0 leaves one as it is.
+    void Pull(double w, double h)
+    {
+        var room = Room();
+        if (w > 0) wide = Math.Max(Narrow, Math.Min(w, room.Width - 16) / zoom);
+        if (h > 0) tall = Math.Max(Low, Math.Min(h, room.Height - 16) / zoom);
+        Fit(); UpdateLayout(); Moved();
     }
 
     /// Runs `find` off the window's thread and hands what it found to `show`.
@@ -75,7 +186,9 @@ class Panel : Window
         Tabs();
         Places();
         Colors();
+        Emotes();
         Switches();
+        Size();
         if (recent.Count == 0) list.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false)); else Fill();
         Later(() => sessions.Recent(15), found => { recent = found ?? new List<Session>(); Fill(); });
     }
@@ -101,6 +214,48 @@ class Panel : Window
         place(L.T("both"), "both"); place(L.T("apponly"), "app"); place(L.T("deskonly"), "desktop");
         foot.Children.Add(row);
         foot.Children.Add(Ui.Label(L.T("comeback"), Ui.Dim, 12, false));
+    }
+
+    /// Which emotes he may do, on a page of its own.
+    void Emotes()
+    {
+        var line = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        int off = Muted.Off.Count;
+        var go = Chip((off == 0 ? L.T("choose") : L.T("somemuted", off)) + "  \u203A", false, ShowEmotes); go.Margin = new Thickness(0, 0, 6, 6);
+        DockPanel.SetDock(go, Dock.Right);
+        line.Children.Add(go);
+        var name = Ui.Label(L.T("emotes"), Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(0, 0, 10, 6);
+        line.Children.Add(name);
+        foot.Children.Add(line);
+    }
+
+    void ShowEmotes()
+    {
+        Clear();
+        Head(L.T("emotes"), ShowList);
+        list.Children.Add(Ui.Label(L.T("mutehint"), Ui.Dim, 12.5, false));
+        foreach (var g in Muted.Groups)
+        {
+            var name = Ui.Label(L.T(g[0]), Ui.Dim, 12.5, true); name.Margin = new Thickness(0, 12, 0, 6);
+            list.Children.Add(name);
+            var row = new WrapPanel();
+            // To sleep he goes with a yawn: one switch for both.
+            foreach (var one in g[1].Split(' ').Where(n => n != "sleep")) row.Children.Add(Emote(one));
+            list.Children.Add(row);
+        }
+        if (Muted.Off.Count > 0) foot.Children.Add(new Border { Child = Chip(L.T("allon"), false, delegate { Muted.Clear(); ShowEmotes(); }), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) });
+    }
+
+    Border Emote(string id)
+    {
+        bool off = Muted.Is(id);
+        var chip = Chip(L.T(id), !off, delegate { double at = scroll.VerticalOffset; Muted.Set(id, !off); ShowEmotes(); scroll.ScrollToVerticalOffset(at); });
+        if (off)
+        {
+            var text = (TextBlock)((Border)chip.Child).Child;
+            text.TextDecorations = TextDecorations.Strikethrough; text.Foreground = Ui.Dim;
+        }
+        return chip;
     }
 
     /// Ten colours to press, and the last for any other.
@@ -155,6 +310,21 @@ class Panel : Window
         Switch(L.T("askfull"), L.T("yes"), L.T("no"), InFull.Asks, on => InFull.Set(InFull.Front, on));
         Switch(L.T("autostart"), L.T("on"), L.T("off"), Autostart.On, Autostart.Set);
         Switch(L.T("autoupdate") + "  (" + Update.Mine.ToString(3) + ")", L.T("on"), L.T("off"), Update.On, Update.Set);
+    }
+
+    /// All of it larger or smaller; the number brings back the usual size.
+    void Size()
+    {
+        var line = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(Chip("\u2212", false, delegate { Zoom(-0.1); }));
+        row.Children.Add(Chip((zoom * 100).ToString("0") + " %", zoom == 1 && wide == Usual && tall == 0, delegate { Zoom(0); }));
+        row.Children.Add(Chip("+", false, delegate { Zoom(0.1); }));
+        DockPanel.SetDock(row, Dock.Right);
+        line.Children.Add(row);
+        var name = Ui.Label(L.T("winsize"), Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(0, 0, 10, 6);
+        line.Children.Add(name);
+        foot.Children.Add(line);
     }
 
     void Switch(string title, string yes, string no, bool now, Action<bool> set)
@@ -282,7 +452,7 @@ class Panel : Window
 /// The look his windows share.
 static class Ui
 {
-    static Brush B(string c) { var b = (Brush)new BrushConverter().ConvertFromString(c); b.Freeze(); return b; }
+    public static Brush B(string c) { var b = (Brush)new BrushConverter().ConvertFromString(c); b.Freeze(); return b; }
     public static readonly Brush Ink = B("#F0EBE1"), Dim = B("#A8A297"), Card = B("#30302E"), Line = B("#55534E"), Accent = B("#D97757"), Lift = B("#45433F"), Well = B("#262624");
 
     public static TextBlock Label(string t, Brush b, double size, bool bold)

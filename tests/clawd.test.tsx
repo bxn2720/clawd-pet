@@ -9,7 +9,8 @@ const STAGE = {
 } as const
 
 const CAP = '#4F6FBF'
-const LAPTOP = '#C5CAD1'
+// The PC and the laptop before him, or the one at his side: which is chance.
+const LAPTOP = /#C5CAD1|#9C9C98/
 const BODY = '#D97757'
 
 type Ui = { drawn: (s: { in: string }) => Promise<unknown>; advance: (ms: number) => Promise<void> }
@@ -53,9 +54,9 @@ test('a finished task is confetti, a tool is the laptop', async ($, on) => {
   await ui.redraw({ ...STAGE.props, isWorking: true })
   await ui.advance(400)
   // The stretch comes first, whatever Claude does already.
-  expect(await colors(ui)).not.toContain(LAPTOP)
+  expect(await colors(ui)).not.toMatch(LAPTOP)
   await ui.advance(2200)
-  expect(await colors(ui)).toContain(LAPTOP)
+  expect(await colors(ui)).toMatch(LAPTOP)
   const before = await boxes(ui)
   await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, turnId: 't', reason: 'answer' })
   await ui.redraw(STAGE.props)

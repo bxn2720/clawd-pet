@@ -103,7 +103,7 @@ const skin = (color = ORANGE): Record<string, string> => {
 }
 
 let isPlacing = false
-/** Where the person wants him, and in which colour: the desktop's window and `/clawd` write the same files. */
+/** Where the person wants him, in which colour, and what he shall not do: the desktop's window and `/clawd` write the same files. */
 const place = async ($: EngineInterface) => {
   if (isPlacing) return
   isPlacing = true
@@ -113,10 +113,13 @@ const place = async ($: EngineInterface) => {
     const isAway = (await $.fs.exists(path)) && (await $.fs.read(path)).trim() === 'desktop'
     const dye = `${root}/farbe.txt`
     const left = (await $.fs.exists(dye)) ? (await $.fs.read(dye)).trim().toUpperCase() : ORANGE
+    const list = `${root}/aus.txt`
+    const muted = (await $.fs.exists(list)) ? (await $.fs.read(list)).trim() : ''
     await update($, show, s => {
+      const off = /^[a-z ]*$/.test(muted) ? muted : (s.off ?? '')
       const color = /^#[0-9A-F]{6}$/.test(left) ? left : (s.color ?? ORANGE)
 
-      return (s.isAway ?? false) === isAway && (s.color ?? ORANGE) === color ? s : { ...s, isAway, color }
+      return (s.isAway ?? false) === isAway && (s.color ?? ORANGE) === color && (s.off ?? '') === off ? s : { ...s, isAway, color, off }
     })
   } catch {
     // Half written: the next look has it whole.
@@ -191,6 +194,11 @@ export const register: Register = (on, options) => {
       return { text: `Clawd: ${word}` }
     }
     const atDesk = emoteOf(DESK, word)
+    const does = atDesk ?? (word === '' ? 'flip' : emoteOf(EMOTES, word))
+    await place($)
+    if (does !== undefined && ` ${(await read($, show)).off ?? ''} `.includes(` ${does === 'sleep' ? 'yawn' : does} `)) {
+      return { text: `${say.off}: ${word || 'backflip'}` }
+    }
     if (atDesk !== undefined) {
       tell($, { emote: atDesk, nonce: told.nonce + 1 })
 
@@ -311,7 +319,7 @@ export const register: Register = (on, options) => {
     if (columns < 20 || rows < 6) {
       return next(e)
     }
-    const { emote, nonce, activity, work, isAway, color } = await read($, show)
+    const { emote, nonce, activity, work, isAway, color, off } = await read($, show)
     if (isAway) {
       return next(e)
     }
@@ -331,6 +339,7 @@ export const register: Register = (on, options) => {
               activity,
               work,
               skin: skin(color),
+              off: off ?? '',
               isWorking: e.props.isWorking,
               sleepAfter,
               ratio,

@@ -32,6 +32,8 @@ Press the mouse wheel on Clawd and choose one of the ten, or press **+** for any
 - **Says hello** when he starts.
 - **Keeps you company in games:** he stays in view over games in full screen, too. If you would rather have him behind games and films, switch that in his window, and choose whether a question brings him forward there. Otherwise he only hides while you give a presentation, and from games in exclusive full screen, which a window above them would disturb.
 - **Wears your colour:** ten to choose from or any other, in his window or with `/clawd blue` and `/clawd #12ab9f`. The app and the desktop share it.
+- **Leaves out what you do not like:** switch single emotes off in his window, and they no longer appear, neither on the desktop nor in the app. Without the laptop before him, say, he codes at his PC or on the one at his side.
+- **Comes down by parachute** when you drop him from more than half the height of the screen.
 - **Speaks nine languages:** German, English, Spanish, French, Italian, Portuguese, Dutch, Polish and Turkish.
 
 ## Install
@@ -73,8 +75,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 | On the desktop | |
 |---|---|
 | Click | Backflip |
-| Drag | Carry him around |
-| Mouse wheel press | Recent sessions, projects, where Clawd is, his colour, in front of or behind full screen, and whether he starts with the PC and updates himself |
+| Drag | Carry him around, and drop him |
+| Mouse wheel press | Recent sessions, projects, where Clawd is, his colour, his emotes, in front of or behind full screen, and whether he starts with the PC and updates himself. Pull the edges of the window to resize it, or press − and + to make all of it smaller or larger |
 | Right click | Emotes, size, language, quit |
 
 | In Claude | |

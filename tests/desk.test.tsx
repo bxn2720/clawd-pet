@@ -200,3 +200,59 @@ test('no colour word means something else already', () => {
     for (const word of words.split(' ')) for (const list of [EMOTES, DESK, PLACES]) expect(emoteOf(list, word)).toBe(undefined)
   }
 })
+
+test('what is switched off on the desktop never comes in the app', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  on('command.register', () => ({ value: { command: 'clawd' } }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('tool.call', () => ({ result: {} }) as never)
+  const OFF = 'C:/Users/x/.claude/clawd/aus.txt'
+  files.set('C:/Users/x/.claude/clawd/sprache.txt', 'de')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+  await $.tool.call({ tool: 'Bash', command: 'ls' } as never)
+  const stage = {
+    plugin: 'clawd', surface: 'desktop', component: 'BesidePrompt', requestId: 'beside',
+    props: { maxColumns: 10, floatRows: 30, floatColumns: 100, isWorking: true, view: {} },
+  } as const
+  const kinds = async (times: number) => {
+    const seen = new Set<string>()
+    for (let i = 0; i < times; i++) {
+      const ui = await $.ui.mount(stage)
+      await ui.resize({ columns: 80, rows: 14 })
+      await ui.advance(4000)
+      const drawn = JSON.stringify(await ui.drawn({ in: 'clawd' }))
+      seen.add(drawn.includes('#1E2430') ? 'pc' : drawn.includes('#C5CAD1') ? 'code' : drawn.includes('#9C9C98') ? 'type' : /#8D877E|#E8E3DA/.test(drawn) ? 'think' : 'none')
+      await ui.unmount()
+    }
+    return [...seen].sort()
+  }
+  const off = async (list: string) => {
+    files.set(OFF, list)
+    await clock.advance(1500)
+  }
+  expect(await kinds(40)).toEqual(['code', 'pc', 'type'])
+  await off('code')
+  expect(await kinds(30)).toEqual(['pc', 'type'])
+  await off('code pc')
+  expect(await kinds(6)).toEqual(['type'])
+  await off('code pc type')
+  expect(await kinds(6)).toEqual(['think'])
+  await off('code pc type think')
+  expect(await kinds(6)).toEqual(['none'])
+  // Nonsense in the file changes nothing.
+  await off('{"x"')
+  expect(await kinds(6)).toEqual(['none'])
+
+  await off('flip yawn')
+  const run = async (args: string) => ((await $.command.run({ command: 'clawd', args } as never)) as { text: string }).text
+  expect(await run('Backflip')).toContain('Ausgeschaltet')
+  expect(await run('')).toContain('Ausgeschaltet')
+  expect(await run('schlafen')).toContain('Ausgeschaltet')
+  expect(await run('winken')).toBe('Clawd: winken')
+  const ui = await $.ui.mount({ ...stage, props: { ...stage.props, isWorking: false } })
+  await ui.resize({ columns: 80, rows: 14 })
+  await ui.advance(140_000)
+  expect(JSON.stringify(await ui.drawn({ in: 'clawd' }))).not.toContain('#4F6FBF')
+  await ui.unmount()
+})
