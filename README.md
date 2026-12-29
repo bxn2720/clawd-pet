@@ -14,17 +14,35 @@ He stands on your taskbar and gets on with his own life. Most of the time he jus
 
 ![Clawd's 25 animations](docs/clawd.gif)
 
-### Green code
-
-![Clawd at his PC and at his laptops, green digits running down behind him](docs/code.gif)
-
-When Claude has been coding for ten minutes on one task, green code runs down behind him. No patience? `/clawd matrix` shows it at once.
-
 ## Pick his colour
 
 ![Clawd in ten colours](docs/colors.gif)
 
 Press the mouse wheel on Clawd and choose one of the ten, or press **+** for any other colour. In Claude, `/clawd blue` or `/clawd #12ab9f` does the same. He wears it in the app and on the desktop.
+
+## Drop him, he has a parachute
+
+![Clawd is picked up with the mouse, dropped from high up, and floats down under a red and white parachute](docs/parachute.gif)
+
+Pick him up with the mouse and let go. From more than half the height of the screen he opens his parachute, floats down and lands softly.
+
+## His window, as large as you like
+
+![Clawd's window is pulled larger at its corner, then made smaller and larger with the minus and plus buttons](docs/window.gif)
+
+Press the mouse wheel on Clawd to open it: your recent sessions, and all his settings below them. Pull an edge or a corner to resize it, or press **−** and **+** to make everything in it smaller or larger, from 70 % to 180 %. He remembers the size.
+
+## Talk to him
+
+<img src="docs/talk.png" width="460" alt="A session in Clawd's window, with the two voice buttons in the prompt box and Clawd listening">
+
+Two buttons in the prompt box: the microphone writes down what you say, and the waves start a spoken talk. You speak, Claude works, and Clawd reads the answer aloud.
+
+## Updates when you want them
+
+<img src="docs/settings.png" width="454" alt="Settings: start with the PC, code the same in the app and on the desktop, update every 1, 6 or 24 hours, only asleep or off, window size">
+
+The desktop Clawd updates himself. You choose how often he looks for a new version: every hour, every 6 or 24 hours, only while he sleeps, or never. Unless you choose never, he also looks when he falls asleep. Right above it you choose whether he starts with the PC, and whether he codes the same in the app and on the desktop.
 
 ## What he does
 
@@ -127,4 +145,4 @@ claude plugin test .
 
 ---
 
-**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Neu: diktieren oder mit Claude sprechen, und nach zehn Minuten Coden läuft grüner Code hinter ihm.
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Neu: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter.
