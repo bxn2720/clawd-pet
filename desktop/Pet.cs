@@ -1,6 +1,7 @@
 // Clawd himself: his pixels, his poses and what he does when. No window here.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 
@@ -10,7 +11,8 @@ class Pose
 {
     public string Eyes = "open", Prop = "";
     public double LookX, LookY, Angle, Mouth, GlassX;
-    public int Turn, Sink;
+    public int Turn, Sink, Wink, Tap; // Wink: which eye, -1 or 1
+    public bool Lean; // seen from the side, bent over his work, his hands at `Tap`
     public bool Cap;
     public Arm Left = new Arm(0, false), Right = new Arm(0, false);
     public int[] Legs = { 0, 0, 0, 0 };
@@ -68,12 +70,42 @@ static class Sprite
         else Fill(g, x, top + 2 + a.Dy, 2, 2, Body);
     }
 
+    static void DrawLean(string[] g, List<Px> extras, Pose p, int top)
+    {
+        bool right = p.Turn > 0;
+        Fill(g, BL, top, 8, 6, Body);
+        Fill(g, right ? BL : BL + 6, top, 2, 6, Shade);
+        int[] at = { 0, 2, 5, 7 };
+        for (int i = 0; i < 4; i++)
+        {
+            // Feet braced backwards.
+            string c = i == (right ? 0 : 3) ? Near : Body;
+            Fill(g, BL + at[i], top + 6, 1, 1, c);
+            extras.Add(new Px(BL + at[i] + (right ? -0.5 : 0.5), top + 7, 1, 1, c));
+        }
+        double tall = p.Eyes == "tall" ? 1.6 : 1;
+        foreach (int x in right ? new[] { 3, 7 } : new[] { 0, 4 }) extras.Add(new Px(BL + x, top + 1.5, 1, tall, Eye));
+        double front = right ? BL + 8 : BL - 2;
+        if (p.Tap == 0) extras.Add(new Px(right ? front : front + 0.1, top + 3, 1.9, 2.4, Body));
+        else if (p.Tap == 1)
+        {
+            extras.Add(new Px(right ? front : front + 0.5, top + 2.6, 1.5, 2.2, Body));
+            extras.Add(new Px(front, top + 5, 2, 1.8, Near));
+        }
+        else
+        {
+            extras.Add(new Px(right ? front : front + 0.1, top + 2.6, 1.9, 2.7, Near));
+            extras.Add(new Px(right ? front : front + 0.5, top + 4.6, 1.5, 2.1, Body));
+        }
+    }
+
     /// The pose as rectangles in sprite pixels.
     public static List<Px> Draw(Pose p)
     {
         var g = new string[GW * GH];
         var extras = new List<Px>();
         int top = Ground - 8 + p.Sink;
+        if (p.Lean) { DrawLean(g, extras, p, top); var bent = Merge(g, 1); bent.AddRange(extras); return bent; }
         if (p.Turn <= 0) DrawArm(g, -1, p.Left, top);
         if (p.Turn >= 0) DrawArm(g, 1, p.Right, top);
         Fill(g, BL, top, 8, 6, Body);
@@ -104,6 +136,7 @@ static class Sprite
         for (int i = 0; i < 2; i++)
         {
             int x = BL + (i == 0 ? 1 : 6) + p.Turn;
+            if (p.Wink == (i == 0 ? -1 : 1)) { extras.Add(new Px(x - 0.25, ey + 0.4, 1.5, 0.5, Eye)); continue; }
             if (p.Angle != 0) { Fill(g, x, ey, 1, 1, Eye); continue; }
             switch (p.Eyes)
             {
@@ -202,7 +235,7 @@ class Pet
         { "startle", 900 }, { "yawn", 2200 }, { "love", 1500 }, { "look", 2200 }, { "land", 320 },
         { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
         { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
-        { "train", 7400 }, { "watch", 7000 }, { "hello", 3400 },
+        { "train", 7400 }, { "watch", 7000 }, { "hello", 3400 }, { "type", 5800 },
     };
     readonly Random rnd = new Random();
 
@@ -214,7 +247,8 @@ class Pet
     int mark, beatMark = -1, side = 1;
     double busyAt, steamAt, danceAt;
     bool toMusic, hadMusic, toFilm, hadFilm;
-    bool onPc;
+    string desk = ""; // what he codes at this time, and until when
+    double deskTill, typeAt, typedAt = -1e9;
     // What he holds or stands beside this frame: x from his middle, y from the ground.
     readonly List<Px> props = new List<Px>();
     readonly List<Px> behind = new List<Px>(); // the same, but at his back
@@ -296,7 +330,7 @@ class Pet
         if (w.Held || w.Falling) { Asleep = false; active = T; if (Act != "") Act = ""; }
         if (busy) Wake();
         if (wasBusy && !busy) { active = T; Rest(); }
-        if (busy && !wasBusy) { busyAt = T; onPc = rnd.Next(2) == 0; }
+        if (busy && !wasBusy) { busyAt = T; NextDesk(); }
         wasBusy = busy;
         // The mouse moves again: that wakes him if its rest had put him to sleep.
         if (Asleep && byInput && w.InputIdle < 1500) Wake();
@@ -501,6 +535,7 @@ class Pet
                 pose.Right = new Arm(tip > 1 ? -1 : 0, true);
                 if (tip > 0) pose.Eyes = "happy";
                 return;
+            case "type": Typing(ms, Length["type"] - ms); return;
             case "think": case "code": case "pc": case "search": case "cook": Work(Act, breath); return;
             case "crab": case "carry":
                 double far = walkTo - X, pace = (Act == "crab" ? 0.034 : 0.018) * step;
@@ -542,8 +577,8 @@ class Pet
         }
         else if (world.Working)
         {
-            // What takes long goes on the stove.
-            string kind = world.Work == "search" ? "search" : world.Work == "code" ? (onPc ? "pc" : "code") : "think";
+            if (world.Work == "code" && T >= deskTill) NextDesk();
+            string kind = world.Work == "search" ? "search" : world.Work == "code" ? desk : "think";
             Work(kind, breath);
         }
         else sy = 1 + breath * 0.02;
@@ -579,6 +614,13 @@ class Pet
                 parts.Add(new Part { Kind = "bit", X = X + Rand(-5, 5), Y = 9, Vy = 7, Life = 1100, W = Rand(0.8, 2.4), Color = Pick(Confetti) });
             }
         }
+        else if (kind == "type")
+        {
+            // Back from a look into a file he types on; after longer he gets it out again.
+            if (T - typedAt > 300) typeAt = T - typedAt > 15000 ? T : T - 1200;
+            typedAt = T;
+            Typing(T - typeAt, deskTill - T);
+        }
         else if (kind == "pc") Computer(tap);
         else if (kind == "cook") Cook();
         else
@@ -587,6 +629,76 @@ class Pet
             int lit = (int)(T / 380) % 4;
             for (int i = 0; i < 3; i++) props.Add(new Px(5 + i * 2.2, -12.5 - (lit == i ? 0.7 : 0), 1.3, 1.3, lit > i ? "#E8E3DA" : "#8D877E"));
         }
+    }
+
+    const string Metal = "#9C9C98";
+
+    /// His laptop on the ground, seen from the side: `open` 0 is shut, 1 wide open.
+    void Laptop(double open, double up)
+    {
+        Put(4.9, -0.6 - up, 2.6, 0.6, Metal);
+        for (int i = 0; i < 6; i++) Put(7.2 + 0.45 * i, -1 - up - 0.5 * i * open, 0.6, 0.7, Metal);
+    }
+
+    /// A wink, the laptop comes out from behind him, and off he types; `left` ms before
+    /// the end he puts it away again.
+    void Typing(double ms, double left)
+    {
+        pose.LookX = 0; pose.LookY = 0;
+        if (ms < 430)
+        {
+            if (ms < 100) return;
+            Behind(); pose.Wink = -side;
+        }
+        else if (ms < 510)
+        {
+            Hold(new Arm(0, true));
+            Put(4.6, -11, 1, 1, Metal); Put(5.4, -10.4, 1.2, 0.9, Metal); Put(4.8, -9.5, 2.6, 0.6, Metal); Put(6.4, -10.1, 1.6, 1.2, Metal);
+        }
+        else if (ms < 720)
+        {
+            // There it is.
+            Hold(new Arm(0, true));
+            Put(4.7, -9.6, 3, 0.6, Metal); Put(7.2, -12.2, 0.5, 3, Metal);
+        }
+        else if (ms < 820)
+        {
+            Hold(new Arm(1, false));
+            Put(5.2, -4.8, 2.6, 0.7, Metal); Put(7.2, -5.6, 1.4, 1.2, Metal); Put(7.9, -6.3, 1, 1, Metal);
+        }
+        else if (ms < 890) { Hold(new Arm(2, false)); Laptop(1, 0); }
+        else if (ms < 980) Laptop(0.45, 0);
+        else if (ms < 1060)
+        {
+            pose.Left = new Arm(-1, true); pose.Right = new Arm(-1, true);
+            sy = 1.06; Laptop(1, 0.4);
+        }
+        else if (ms < 1150 || left > 560 && left < 640) { Bend("tall", 2); sy = 0.97; Laptop(1, 0); }
+        else if (left >= 640) { Bend("open", (int)(ms / 75) % 3); sy = 0.92; Laptop(1, 0); }
+        else if (left > 450)
+        {
+            Hold(new Arm(1, false));
+            for (int i = 0; i < 5; i++) Put(5.4 + 0.6 * i, -5.4 + 0.45 * i, 1, 1.9 - 0.3 * i, Metal);
+        }
+        else if (left > 180) Behind();
+    }
+
+    void Behind()
+    {
+        sy = 0.94;
+        Hold(new Arm(1, false));
+        if (side > 0) pose.Left = new Arm(-1, false); else pose.Right = new Arm(-1, false);
+    }
+
+    void Bend(string eyes, int tap) { pose.Lean = true; pose.Turn = side; pose.Eyes = eyes; pose.Tap = tap; }
+
+    /// The PC, the laptop before him or the one at his side: by chance, but never the same
+    /// twice running, and in a long task another one after a minute or two.
+    void NextDesk()
+    {
+        desk = Pick(new[] { "pc", "code", "type" }.Where(d => d != desk).ToArray());
+        deskTill = T + Rand(60000, 150000);
+        typedAt = -1e9;
     }
 
     void Computer(int tap)

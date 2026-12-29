@@ -11,6 +11,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows;
+using Microsoft.Win32;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -304,6 +305,59 @@ static class Whereabouts
     public static void Set(string to) { Now = to; File.WriteAllText(file, to); }
 }
 
+/// Whether Windows starts him when you sign in: the entry other programs use too, so
+/// Task Manager and the Windows settings list him, and a "disabled" there counts here.
+static class Autostart
+{
+    public static string Root = @"Software\Microsoft\Windows\CurrentVersion\";
+    const string Name = "Clawd", Runs = "Run", Allowed = @"Explorer\StartupApproved\Run";
+
+    static string Me { get { return Process.GetCurrentProcess().MainModule.FileName; } }
+    static string Command { get { return "\"" + Me + "\" --auto"; } }
+
+    static object Read(string key)
+    {
+        using (var k = Registry.CurrentUser.OpenSubKey(Root + key)) return k == null ? null : k.GetValue(Name);
+    }
+
+    public static bool On
+    {
+        get
+        {
+            try
+            {
+                var off = Read(Allowed) as byte[];
+                return Read(Runs) is string && (off == null || off.Length == 0 || off[0] % 2 == 0);
+            }
+            catch (Exception) { return false; }
+        }
+    }
+
+    public static void Set(bool on)
+    {
+        try
+        {
+            using (var k = Registry.CurrentUser.CreateSubKey(Root + Runs))
+                if (on) k.SetValue(Name, Command); else k.DeleteValue(Name, false);
+            using (var k = Registry.CurrentUser.OpenSubKey(Root + Allowed, true))
+                if (k != null) k.DeleteValue(Name, false);
+        }
+        catch (Exception) { } // not allowed on this PC: the switch stays where it was
+    }
+
+    /// He was moved to another folder: the entry comes along.
+    public static void Follow()
+    {
+        try
+        {
+            string was = Read(Runs) as string;
+            if (was == null || was == Command || File.Exists(was.Split('"').ElementAtOrDefault(1) ?? "")) return;
+            using (var k = Registry.CurrentUser.OpenSubKey(Root + Runs, true)) k.SetValue(Name, Command);
+        }
+        catch (Exception) { }
+    }
+}
+
 class PetWindow : Window
 {
     readonly Pet pet = new Pet();
@@ -517,7 +571,7 @@ class PetWindow : Window
         };
         group("emotes", "flip party wave dance hula happy love train watch hat cocoa sad startle");
         group("move", "walk crab stretch look yawn sleep");
-        group("work", "code pc think search cook carry");
+        group("work", "type code pc think search cook carry");
         m.Items.Add(new Separator());
         add(m, L.T("menusessions"), delegate { panel.Open(); PlaceAbove(panel); });
         var sizes = new MenuItem { Header = L.T("size") };
@@ -600,15 +654,17 @@ class App : Application
         if (args.Length == 2 && args[0] == "--sheet") { Sheet(args[1]); return; }
         if (args.Length == 2 && args[0] == "--icon") { Icon(args[1]); return; }
         if (args.Length == 2 && args[0] == "--music") { Music.Report(args[1]); return; }
-        string dir = args.Length == 2 && args[0] == "--dir" ? args[1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "clawd");
+        bool test = args.Length >= 2 && args[0] == "--dir";
+        string dir = test ? args[1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "clawd");
         Directory.CreateDirectory(dir);
-        // Whoever starts him wants to see him, also while he runs unseen.
+        // Whoever starts him wants to see him, also while he runs unseen. Windows does not.
         Whereabouts.Load(dir);
-        if (Whereabouts.Now == "app") Whereabouts.Set("both");
+        if (Whereabouts.Now == "app" && !args.Contains("--auto")) Whereabouts.Set("both");
         bool first;
-        using (new Mutex(true, args.Length == 2 ? "ClawdTest" : "ClawdDesktop", out first))
+        using (new Mutex(true, test ? "ClawdTest" : "ClawdDesktop", out first))
         {
             if (!first) return;
+            if (!test) Autostart.Follow();
             Music.Watch();
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             L.Load(dir);

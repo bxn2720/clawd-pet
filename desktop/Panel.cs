@@ -72,6 +72,7 @@ class Panel : Window
         Head(L.T("last"), null);
         Tabs();
         Places();
+        Start();
         if (recent.Count == 0) list.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false)); else Fill();
         Later(() => sessions.Recent(15), found => { recent = found ?? new List<Session>(); Fill(); });
     }
@@ -93,13 +94,32 @@ class Panel : Window
         var name = Ui.Label(L.T("place"), Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 14, 0, 4);
         foot.Children.Add(name);
         var row = new WrapPanel();
-        Action<string, string> place = (text, to) => {
-            bool on = Whereabouts.Now == to;
-            row.Children.Add(new Border { Background = on ? Ui.Accent : Ui.Lift, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 6), Child = Ui.Press(text, delegate { Whereabouts.Set(to); ShowList(); }, on ? Brushes.White : Ui.Ink, new Thickness(10, 5, 10, 5)) });
-        };
+        Action<string, string> place = (text, to) => row.Children.Add(Chip(text, Whereabouts.Now == to, delegate { Whereabouts.Set(to); ShowList(); }));
         place(L.T("both"), "both"); place(L.T("apponly"), "app"); place(L.T("deskonly"), "desktop");
         foot.Children.Add(row);
         foot.Children.Add(Ui.Label(L.T("comeback"), Ui.Dim, 12, false));
+    }
+
+    /// Whether he comes by himself when the PC starts.
+    void Start()
+    {
+        var line = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (bool one in new[] { true, false })
+        {
+            bool on = one;
+            row.Children.Add(Chip(L.T(on ? "on" : "off"), Autostart.On == on, delegate { Autostart.Set(on); ShowList(); }));
+        }
+        DockPanel.SetDock(row, Dock.Right);
+        line.Children.Add(row);
+        var name = Ui.Label(L.T("autostart"), Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 5, 0, 0);
+        line.Children.Add(name);
+        foot.Children.Add(line);
+    }
+
+    static Border Chip(string text, bool on, Action press)
+    {
+        return new Border { Background = on ? Ui.Accent : Ui.Lift, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 6), Child = Ui.Press(text, press, on ? Brushes.White : Ui.Ink, new Thickness(10, 5, 10, 5)) };
     }
 
     void Fill()

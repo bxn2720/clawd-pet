@@ -49,6 +49,7 @@ pc|Computer|Computer|Ordenador|Ordinateur|Computer|Computador|Computer|Komputer|
 think|Nachdenken|Think|Pensar|Réfléchir|Pensare|Pensar|Nadenken|Myśleć|Düşün
 search|Suchen|Search|Buscar|Chercher|Cercare|Procurar|Zoeken|Szukać|Ara
 cook|Kochen|Cook|Cocinar|Cuisiner|Cucinare|Cozinhar|Koken|Gotować|Yemek yap
+type|Laptop rausholen|Get the laptop out|Sacar el portátil|Sortir le portable|Tirare fuori il portatile|Pegar o notebook|Laptop pakken|Wyjąć laptopa|Laptopu çıkar
 carry|Datei tragen|Carry a file|Llevar un archivo|Porter un fichier|Portare un file|Carregar um arquivo|Bestand dragen|Nieść plik|Dosya taşı
 menusessions|Sitzungen (Mausrad drücken)|Sessions (press the mouse wheel)|Sesiones (pulsa la rueda del ratón)|Sessions (clic sur la molette)|Sessioni (premi la rotellina)|Sessões (clique na roda do mouse)|Sessies (klik op het muiswiel)|Sesje (kliknij kółkiem myszy)|Oturumlar (fare tekerleğine bas)
 size|Größe|Size|Tamaño|Taille|Dimensione|Tamanho|Grootte|Rozmiar|Boyut
@@ -56,6 +57,9 @@ small|Klein|Small|Pequeño|Petit|Piccolo|Pequeno|Klein|Mały|Küçük
 normal|Normal|Normal|Normal|Normal|Normale|Normal|Normaal|Normalny|Normal
 big|Groß|Large|Grande|Grand|Grande|Grande|Groot|Duży|Büyük
 place|Wo ist Clawd?|Where is Clawd?|¿Dónde está Clawd?|Où est Clawd ?|Dov'è Clawd?|Onde está o Clawd?|Waar is Clawd?|Gdzie jest Clawd?|Clawd nerede?
+autostart|Mit dem PC starten|Start with the PC|Iniciar con el PC|Démarrer avec le PC|Avviare con il PC|Iniciar com o PC|Met de pc opstarten|Uruchamiaj z komputerem|Bilgisayarla birlikte başlat
+on|An|On|Sí|Oui|Sì|Sim|Aan|Tak|Açık
+off|Aus|Off|No|Non|No|Não|Uit|Nie|Kapalı
 both|App und Desktop|App and desktop|App y escritorio|App et bureau|App e desktop|App e área de trabalho|App en bureaublad|Aplikacja i pulpit|Uygulama ve masaüstü
 apponly|Nur in der Claude-App|Only in the Claude app|Solo en la app de Claude|Seulement dans l'app Claude|Solo nell'app Claude|Só no app do Claude|Alleen in de Claude-app|Tylko w aplikacji Claude|Yalnızca Claude uygulamasında
 deskonly|Nur auf dem Desktop|Only on the desktop|Solo en el escritorio|Seulement sur le bureau|Solo sul desktop|Só na área de trabalho|Alleen op het bureaublad|Tylko na pulpicie|Yalnızca masaüstünde

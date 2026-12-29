@@ -55,6 +55,7 @@ export const DESK: Record<string, string> = {
   cook: 'kochen cook cocinar cuisiner cucina cozinhar koken gotuj pişir',
   pc: 'computer computer ordenador ordinateur computer computador computer komputer bilgisayar',
   code: 'laptop laptop portátil portable portatile notebook laptop laptop dizüstü',
+  type: 'tippen type teclear taper digita digitar typen pisz yaz',
   search: 'suchen search buscar chercher cerca procurar zoeken szukaj ara',
   think: 'denken think pensar réfléchir pensa pensar denken myśl düşün',
   carry: 'datei file archivo fichier file arquivo bestand plik dosya',

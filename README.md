@@ -12,12 +12,13 @@ He stands on your taskbar and gets on with his own life. Most of the time he jus
 
 ### Everything he can do
 
-![Clawd's 24 animations](docs/clawd.gif)
+![Clawd's 25 animations](docs/clawd.gif)
 
 ## What he does
 
 - **Shows what Claude is doing:** he stretches when you send a prompt, thinks, searches, and opens his laptop when Claude writes code or runs commands. A finished task is confetti.
 - **Brings you Claude's questions:** a pop-up at Clawd on the desktop, answered right there.
+- **Codes along:** while Claude writes code, he sits at his PC, types on the laptop before him, or gets one out from behind his back with a wink. Which one is chance, and in a long task he changes over.
 - **Watches films with you:** while a film or a video plays, in the browser, Netflix, Apple TV and other players, he sits down in a cinema seat with red and blue glasses and popcorn. He stays for full screen, and keeps his seat while you pause for up to two minutes.
 - **Sleeps** in his nightcap when you are away.
 - **Dances** most of the time while music plays, in Spotify and other players.
@@ -66,7 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 |---|---|
 | Click | Backflip |
 | Drag | Carry him around |
-| Mouse wheel press | Recent sessions, projects, and where Clawd is |
+| Mouse wheel press | Recent sessions, projects, where Clawd is, and whether he starts with the PC |
 | Right click | Emotes, size, language, quit |
 
 | In Claude | |
@@ -82,7 +83,7 @@ A prompt goes straight into sessions marked "connected", the ones the mod runs i
 
 ## Privacy
 
-Clawd has no network code. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`.
+Clawd has no network code. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again.
 
 ## Tests
 
