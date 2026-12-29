@@ -2,8 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Show, Work } from '../types'
-import { ASKING } from './ask'
-import { DESK, EMOTES, LANGUAGES, PLACES, TEXTS, emoteOf, wordsIn } from './texts'
+import { asking } from './ask'
+import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, TEXTS, emoteOf, wordsIn } from './texts'
 import type { Language } from './texts'
 
 const FIRST: Show = { emote: 'wave', nonce: 0, activity: 0, work: 'think' }
@@ -84,8 +84,26 @@ const take = async ($: EngineInterface, id: string): Promise<Record<string, stri
   return left.id === id ? left.answers : undefined
 }
 
+const ORANGE = '#D97757'
+/** What each of his own colours becomes; `Dye` in the desktop's Pet.cs does the same. */
+const skin = (color = ORANGE): Record<string, string> => {
+  const c = parseInt(color.slice(1), 16)
+  const rgb = [c >> 16, (c >> 8) & 255, c & 255] as const
+  const mix = (...by: number[]) =>
+    '#' + rgb.map((n, i) => Math.floor(n * by[i]! + 0.5).toString(16).padStart(2, '0')).join('').toUpperCase()
+  const isDark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 80
+
+  return {
+    [ORANGE]: mix(1, 1, 1),
+    '#B65F43': mix(0.84, 0.8, 0.77),
+    '#CC6B4C': mix(0.94, 0.9, 0.87),
+    '#17130F': isDark ? '#F5F1E8' : '#17130F',
+    '#6E2F22': isDark ? '#B0655A' : mix(0.507, 0.395, 0.39),
+  }
+}
+
 let isPlacing = false
-/** Where the person wants him: the desktop's menu and `/clawd` write the same file. */
+/** Where the person wants him, and in which colour: the desktop's window and `/clawd` write the same files. */
 const place = async ($: EngineInterface) => {
   if (isPlacing) return
   isPlacing = true
@@ -93,7 +111,13 @@ const place = async ($: EngineInterface) => {
     if (!(await find($))) return
     const path = `${root}/ort.txt`
     const isAway = (await $.fs.exists(path)) && (await $.fs.read(path)).trim() === 'desktop'
-    await update($, show, s => ((s.isAway ?? false) === isAway ? s : { ...s, isAway }))
+    const dye = `${root}/farbe.txt`
+    const left = (await $.fs.exists(dye)) ? (await $.fs.read(dye)).trim().toUpperCase() : ORANGE
+    await update($, show, s => {
+      const color = /^#[0-9A-F]{6}$/.test(left) ? left : (s.color ?? ORANGE)
+
+      return (s.isAway ?? false) === isAway && (s.color ?? ORANGE) === color ? s : { ...s, isAway, color }
+    })
   } catch {
     // Half written: the next look has it whole.
   } finally {
@@ -159,6 +183,13 @@ export const register: Register = (on, options) => {
 
       return { text: say[where] }
     }
+    const color = /^#[0-9a-f]{6}$/.test(word) ? word.toUpperCase() : emoteOf(COLORS, word)
+    if (color !== undefined && (await find($))) {
+      await $.fs.write(`${root}/farbe.txt`, color)
+      await place($)
+
+      return { text: `Clawd: ${word}` }
+    }
     const atDesk = emoteOf(DESK, word)
     if (atDesk !== undefined) {
       tell($, { emote: atDesk, nonce: told.nonce + 1 })
@@ -167,7 +198,7 @@ export const register: Register = (on, options) => {
     }
     const emote = word === '' ? 'flip' : emoteOf(EMOTES, word)
     if (emote === undefined) {
-      return { text: `${say.unknown}: ${wordsIn(EMOTES, language)}. ${say.deskOnly}: ${wordsIn(DESK, language)}. ${wordsIn(PLACES, language).replaceAll(', ', ' | ')}` }
+      return { text: `${say.unknown}: ${wordsIn(EMOTES, language)}. ${say.deskOnly}: ${wordsIn(DESK, language)}. ${wordsIn(PLACES, language).replaceAll(', ', ' | ')}. ${wordsIn(COLORS, language).replaceAll(', ', ' | ')}` }
     }
     await play($, emote)
     tell($, { emote, nonce: told.nonce + 1 })
@@ -280,7 +311,7 @@ export const register: Register = (on, options) => {
     if (columns < 20 || rows < 6) {
       return next(e)
     }
-    const { emote, nonce, activity, work, isAway } = await read($, show)
+    const { emote, nonce, activity, work, isAway, color } = await read($, show)
     if (isAway) {
       return next(e)
     }
@@ -299,6 +330,7 @@ export const register: Register = (on, options) => {
               nonce,
               activity,
               work,
+              skin: skin(color),
               isWorking: e.props.isWorking,
               sleepAfter,
               ratio,
@@ -317,17 +349,19 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'desktop') {
       return next(e)
     }
-    if ((await read($, show)).isAway) {
+    const { isAway, color } = await read($, show)
+    if (isAway) {
       return next(e)
     }
     const { Box, Svg, Text } = $.ui.resolve(e)
     const count = e.props.questions.length
     const say = TEXTS[language]
+    const dyed = skin(color)
 
     return (
       <Box flexDirection="column">
         <Box flexDirection="row" alignItems="center" gap={1}>
-          <Svg source={ASKING} alt={say.alt} width={84} height={102} />
+          <Svg source={asking(dyed[ORANGE]!, dyed['#17130F']!)} alt={say.alt} width={84} height={102} />
           <Box flexDirection="column" borderStyle="round" borderColor="#D97757" paddingX={1}>
             <Text bold>{count > 1 ? say.many.replace('{0}', String(count)) : say.one}</Text>
             <Text dimColor>{say.pick}</Text>

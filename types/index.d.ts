@@ -8,6 +8,8 @@ export type Show = {
   work: Work
   /** True where the person wants him on the desktop alone. */
   isAway?: boolean
+  /** His colour as "#D97757"; none is his own orange. */
+  color?: string
 }
 
 declare module 'claude-code' {

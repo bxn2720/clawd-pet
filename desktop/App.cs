@@ -60,6 +60,40 @@ static class Native
     /// alone and a window above it would throw it out (3), and while you present (4), he goes.
     public static bool Hides(int state) { return state == 3 || state == 4; }
 
+    delegate bool Each(IntPtr h, IntPtr l);
+    [StructLayout(LayoutKind.Sequential)] struct Box { public int L, T, R, B; }
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Box r);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+
+    /// Whether a game or a film fills this screen. The topmost large window on it decides,
+    /// so that he knows it also while you click on something on another screen.
+    public static Func<System.Windows.Forms.Screen, bool> Covered = screen => {
+        var b = screen.Bounds;
+        bool full = false;
+        EnumWindows((h, l) => {
+            Box r;
+            int cloaked;
+            if (!IsWindowVisible(h) || IsIconic(h) || !GetWindowRect(h, out r)) return true;
+            if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+            // Overlays that clicks pass through are nobody's screen.
+            if ((GetWindowLong(h, -20) & (0x20 | 0x80)) != 0) return true;
+            double w = Math.Min(r.R, b.Right) - Math.Max(r.L, b.Left), t = Math.Min(r.B, b.Bottom) - Math.Max(r.T, b.Top);
+            if (w <= 0 || t <= 0 || w * t < 0.9 * b.Width * b.Height) return true;
+            var name = new StringBuilder(64);
+            GetClassName(h, name, 64);
+            bool desktop = name.ToString() == "Progman" || name.ToString() == "WorkerW";
+            // A maximized window with its title bar is a window, even where the taskbar hides itself.
+            bool window = IsZoomed(h) && (GetWindowLong(h, -16) & 0xC00000) == 0xC00000;
+            full = !desktop && !window && r.L <= b.Left && r.T <= b.Top && r.R >= b.Right && r.B >= b.Bottom;
+            return false;
+        }, IntPtr.Zero);
+        return full;
+    };
+
     /// Above a full screen that came after him.
     public static void OnTop(Window w) { SetWindowPos(new WindowInteropHelper(w).Handle, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x200); }
 
@@ -358,6 +392,57 @@ static class Autostart
     }
 }
 
+/// `vollbild.txt`: whether he stands before a game or film in full screen or behind it,
+/// and whether a question brings him forward there.
+static class InFull
+{
+    static string file;
+    public static bool Front = true, Asks = true;
+
+    public static void Load(string dir)
+    {
+        file = Path.Combine(dir, "vollbild.txt");
+        Front = Asks = true;
+        try
+        {
+            var words = File.Exists(file) ? File.ReadAllText(file).Split(' ', '\r', '\n') : new string[0];
+            Front = !words.Contains("behind");
+            Asks = !words.Contains("quiet");
+        }
+        catch (Exception) { }
+    }
+
+    public static void Set(bool front, bool asks)
+    {
+        Front = front; Asks = asks;
+        File.WriteAllText(file, (front ? "front" : "behind") + " " + (asks ? "asks" : "quiet"));
+    }
+}
+
+/// `farbe.txt`: his colour, as "#D97757"; the app's Clawd and `/clawd blue` share it.
+static class Skin
+{
+    public static readonly string[] All = { "#D97757", "#D64545", "#E87FB0", "#9B7BE0", "#5B8DEF", "#3FB8AF", "#6BB35A", "#E9B93F", "#9A9A98", "#3A3A3D" };
+    static string file;
+    public static string Now = All[0];
+
+    public static void Load(string dir) { file = Path.Combine(dir, "farbe.txt"); Dye(All[0]); Look(); }
+
+    public static void Look()
+    {
+        try
+        {
+            string was = File.Exists(file) ? File.ReadAllText(file).Trim() : All[0];
+            if (was != Now && Regex.IsMatch(was, "^#[0-9A-Fa-f]{6}$")) Dye(was);
+        }
+        catch (Exception) { }
+    }
+
+    public static void Set(string to) { Dye(to); File.WriteAllText(file, to); }
+
+    static void Dye(string to) { Now = to.ToUpperInvariant(); Sprite.Dye(Now); }
+}
+
 class PetWindow : Window
 {
     readonly Pet pet = new Pet();
@@ -377,6 +462,8 @@ class PetWindow : Window
     public PetWindow(string dir)
     {
         link = new Link(dir);
+        InFull.Load(dir);
+        Skin.Load(dir);
         link.OnEmote = pet.Play;
         sizeFile = Path.Combine(dir, "groesse.txt");
         double size;
@@ -441,7 +528,8 @@ class PetWindow : Window
     Rect Area(Forms.Screen s) { var a = s.WorkingArea; return new Rect(a.X / dpi, a.Y / dpi, a.Width / dpi, a.Height / dpi); }
 
     /// The screen he is on, asked a little above his feet.
-    Rect Here() { return Area(Forms.Screen.FromPoint(new System.Drawing.Point((int)(pet.X * view.Scale * dpi), (int)((footY - 20) * dpi)))); }
+    Forms.Screen HisScreen() { return Forms.Screen.FromPoint(new System.Drawing.Point((int)(pet.X * view.Scale * dpi), (int)((footY - 20) * dpi))); }
+    Rect Here() { return Area(HisScreen()); }
 
     void Resize(double scale)
     {
@@ -506,7 +594,10 @@ class PetWindow : Window
         if (!link.Permission) permissionSeen = false;
 
         Whereabouts.Look();
-        bool away = Whereabouts.Now == "app" || Native.InTheWay();
+        Skin.Look();
+        bool covered = Native.Covered(HisScreen());
+        bool calls = world.Asking || world.Permission && !permissionSeen;
+        bool away = Whereabouts.Now == "app" || Native.InTheWay() || covered && !InFull.Front && !(InFull.Asks && calls);
         // Going into the full screen and out of it takes a moment: he does not jump at that.
         bool sent = Whereabouts.Now == "app";
         inTheWay = away ? inTheWay + 1 : 0;
@@ -520,15 +611,16 @@ class PetWindow : Window
             else if (!Busy && !world.Video && (wasSent || now - goneAt > 60000)) pet.Play("wave");
             Visibility = away ? Visibility.Hidden : Visibility.Visible;
         }
-        if (!hidden && !ContextMenu.IsOpen && Native.FullScreen()) Native.OnTop(this);
+        if (!hidden && !ContextMenu.IsOpen && (covered || Native.FullScreen())) Native.OnTop(this);
         // The first time you see him he says hello.
         if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
         // While you look through your sessions, the question waits; he shows its mark.
-        string want = hidden || held || panel.IsVisible ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : "";
+        string want = hidden || held || panel.IsVisible || covered && !InFull.Asks ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : "";
         if (want == "") { if (bubble.IsVisible) HideBubble(); return; }
         if (bubble.IsVisible && bubble.Key == want) return;
         if (link.Ask != null) bubble.ShowAsk(link.Ask); else bubble.ShowPermission();
         bubble.Show();
+        if (covered) Native.OnTop(bubble);
         PlaceAbove(bubble);
     }
 

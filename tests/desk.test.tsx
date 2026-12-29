@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { DESK, EMOTES, LANGUAGES, PLACES, emoteOf, plain, wordsIn } from '../hooks/texts'
+import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, emoteOf, plain, wordsIn } from '../hooks/texts'
 
 const QUESTIONS = [
   { question: 'Welche Farbe?', header: 'Farbe', multiSelect: false, options: [{ label: 'Rot', description: '' }, { label: 'Blau', description: '' }] },
@@ -158,4 +158,45 @@ test('he leaves the app when wanted on the desktop alone, and comes back', async
   files.set(PLACE, 'app')
   await clock.advance(1500)
   expect(await isThere()).toBe(true)
+})
+
+test('he wears the colour chosen by command or on the desktop', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  on('command.register', () => ({ value: { command: 'clawd' } }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  const DYE = 'C:/Users/x/.claude/clawd/farbe.txt'
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+  const ui = await $.ui.mount({
+    plugin: 'clawd', surface: 'desktop', component: 'BesidePrompt', requestId: 'beside',
+    props: { maxColumns: 10, floatRows: 30, floatColumns: 100, isWorking: false, view: {} },
+  } as const)
+  await ui.resize({ columns: 80, rows: 14 })
+  const drawn = async () => JSON.stringify(await ui.drawn({ in: 'clawd' }))
+  const run = async (args: string) => ((await $.command.run({ command: 'clawd', args } as never)) as { text: string }).text
+  expect(await drawn()).toContain('#D97757')
+  expect(await run('Blau')).toBe('Clawd: blau')
+  expect(files.get(DYE)).toBe('#5B8DEF')
+  expect(await drawn()).toContain('#5B8DEF')
+  expect(await drawn()).not.toContain('#D97757')
+  // Chosen on the desktop; on a dark one the eyes are light.
+  files.set(DYE, '#101010')
+  await clock.advance(1500)
+  expect(await drawn()).toContain('#101010')
+  expect(await drawn()).toContain('#F5F1E8')
+  files.set(DYE, 'nonsense')
+  await clock.advance(1500)
+  expect(await drawn()).toContain('#101010')
+  await run('#12ab9f')
+  expect(files.get(DYE)).toBe('#12AB9F')
+  await run('orange')
+  expect(await drawn()).toContain('#D97757')
+  await ui.unmount()
+})
+
+test('no colour word means something else already', () => {
+  for (const words of Object.values(COLORS)) {
+    expect(words.split(' ').length).toBe(9)
+    for (const word of words.split(' ')) for (const list of [EMOTES, DESK, PLACES]) expect(emoteOf(list, word)).toBe(undefined)
+  }
 })

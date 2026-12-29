@@ -661,7 +661,7 @@ export default function Clawd(props, surface) {
         top: round((y * PX) / ratio),
         width: round(w * PX),
         height: round((hh * PX) / ratio),
-        backgroundColor: color,
+        backgroundColor: props.skin?.[color] ?? color,
       }),
     ),
   )

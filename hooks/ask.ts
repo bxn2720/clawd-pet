@@ -1,11 +1,10 @@
 // Clawd with his arm up, for the question dialog: that site takes no placed
 // Boxes, so here he is an SVG that moves by its own CSS.
 
-const B = '#D97757'
 const box = (x: number, y: number, w: number, h: number, fill: string, cls = '') =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${cls && ` class="${cls}"`}/>`
 
-export const ASKING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 17" width="84" height="102" shape-rendering="crispEdges">
+export const asking = (B: string, eye: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 17" width="84" height="102" shape-rendering="crispEdges">
 <style>
 .hop{animation:hop 2.6s infinite;transform-origin:7px 16px}
 @keyframes hop{0%,34%,100%{transform:none}4%{transform:scale(1.1,.86)}10%{transform:translateY(-2px)}16%{transform:scale(1.1,.86)}22%{transform:translateY(-2px)}28%{transform:scale(1.08,.9)}}
@@ -23,5 +22,5 @@ ${box(3, 8, 8, 6, B)}${[3, 5, 8, 10].map(x => box(x, 14, 1, 2, B)).join('')}
 ${box(1, 10, 2, 2, B)}
 <g class="a">${box(11, 7, 2, 2, B)}${box(11, 9, 1, 1, B)}</g>
 <g class="b">${box(11, 6, 2, 2, B)}${box(11, 8, 1, 1, B)}</g>
-${box(4, 9, 1, 1, '#17130F', 'eye')}${box(9, 9, 1, 1, '#17130F', 'eye')}
+${box(4, 9, 1, 1, eye, 'eye')}${box(9, 9, 1, 1, eye, 'eye')}
 </g></svg>`

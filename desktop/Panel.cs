@@ -39,6 +39,8 @@ class Panel : Window
 
     public void Open()
     {
+        // Small screens keep room for the switches below the list.
+        scroll.MaxHeight = Math.Max(160, Math.Min(400, SystemParameters.WorkArea.Height - 400));
         Show();
         Activate();
         ShowList();
@@ -72,7 +74,8 @@ class Panel : Window
         Head(L.T("last"), null);
         Tabs();
         Places();
-        Start();
+        Colors();
+        Switches();
         if (recent.Count == 0) list.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false)); else Fill();
         Later(() => sessions.Recent(15), found => { recent = found ?? new List<Session>(); Fill(); });
     }
@@ -100,19 +103,71 @@ class Panel : Window
         foot.Children.Add(Ui.Label(L.T("comeback"), Ui.Dim, 12, false));
     }
 
-    /// Whether he comes by himself when the PC starts.
-    void Start()
+    /// Ten colours to press, and the last for any other.
+    void Colors()
     {
-        var line = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var line = new DockPanel { Margin = new Thickness(0, 12, 0, 2) };
         var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (string one in Skin.All) { string c = one; row.Children.Add(Dot(c, "", Skin.Now == c, delegate { Skin.Set(c); ShowList(); })); }
+        bool own = !Skin.All.Contains(Skin.Now);
+        var plus = Dot(own ? Skin.Now : "#45433F", "+", own, delegate {
+            Hide();
+            string c = PickColor(this, Skin.Now);
+            if (c != null) Skin.Set(c);
+            Open();
+        });
+        plus.ToolTip = L.T("owncolor");
+        row.Children.Add(plus);
+        DockPanel.SetDock(row, Dock.Right);
+        line.Children.Add(row);
+        var name = Ui.Label(L.T("color"), Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center;
+        line.Children.Add(name);
+        foot.Children.Add(line);
+    }
+
+    static Border Dot(string color, string text, bool on, Action press)
+    {
+        var fill = (Brush)new BrushConverter().ConvertFromString(color);
+        var sign = Ui.Label(text, Ui.Ink, 14, true); sign.HorizontalAlignment = HorizontalAlignment.Center; sign.VerticalAlignment = VerticalAlignment.Center; sign.Margin = new Thickness(0, -3, 0, 0);
+        var dot = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(6), Background = fill, BorderBrush = Ui.Line, BorderThickness = new Thickness(color == "#3A3A3D" ? 1 : 0), Child = sign };
+        // The ring marks the one he wears.
+        var ring = new Border { Child = dot, Padding = new Thickness(2), Margin = new Thickness(2, 0, 0, 0), BorderThickness = new Thickness(2), BorderBrush = on ? Ui.Ink : Brushes.Transparent, CornerRadius = new CornerRadius(9), Background = Brushes.Transparent, Cursor = Cursors.Hand, Tag = color };
+        ring.MouseLeftButtonUp += delegate { press(); };
+        return ring;
+    }
+
+    class Handle : System.Windows.Forms.IWin32Window { IntPtr h; public Handle(IntPtr h) { this.h = h; } IntPtr System.Windows.Forms.IWin32Window.Handle { get { return h; } } }
+
+    /// The colour dialog of Windows; null where nothing was chosen.
+    public static Func<Window, string, string> PickColor = (over, now) => {
+        using (var d = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = System.Drawing.ColorTranslator.FromHtml(now) })
+        {
+            if (d.ShowDialog(new Handle(new System.Windows.Interop.WindowInteropHelper(over).Handle)) != System.Windows.Forms.DialogResult.OK) return null;
+            return string.Format("#{0:X2}{1:X2}{2:X2}", d.Color.R, d.Color.G, d.Color.B);
+        }
+    };
+
+    /// In front of games and films or behind them, forward for questions or not, and
+    /// whether he comes by himself when the PC starts.
+    void Switches()
+    {
+        Switch(L.T("fullscreen"), L.T("front"), L.T("behind"), InFull.Front, on => InFull.Set(on, InFull.Asks));
+        Switch(L.T("askfull"), L.T("yes"), L.T("no"), InFull.Asks, on => InFull.Set(InFull.Front, on));
+        Switch(L.T("autostart"), L.T("on"), L.T("off"), Autostart.On, Autostart.Set);
+    }
+
+    void Switch(string title, string yes, string no, bool now, Action<bool> set)
+    {
+        var line = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         foreach (bool one in new[] { true, false })
         {
             bool on = one;
-            row.Children.Add(Chip(L.T(on ? "on" : "off"), Autostart.On == on, delegate { Autostart.Set(on); ShowList(); }));
+            row.Children.Add(Chip(on ? yes : no, now == on, delegate { set(on); ShowList(); }));
         }
         DockPanel.SetDock(row, Dock.Right);
         line.Children.Add(row);
-        var name = Ui.Label(L.T("autostart"), Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 5, 0, 0);
+        var name = Ui.Label(title, Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(0, 0, 10, 6);
         line.Children.Add(name);
         foot.Children.Add(line);
     }

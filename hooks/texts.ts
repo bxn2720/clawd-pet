@@ -69,6 +69,20 @@ export const PLACES: Record<string, string> = {
   both: 'beides both ambos deux entrambi ambos beide oba ikisi',
 }
 
+/** His colours, as the desktop's window shows them. */
+export const COLORS: Record<string, string> = {
+  '#D97757': 'orange orange naranja orange arancione laranja oranje pomarańczowy turuncu',
+  '#D64545': 'rot red rojo rouge rosso vermelho rood czerwony kırmızı',
+  '#E87FB0': 'rosa pink rosa rose rosa rosa roze różowy pembe',
+  '#9B7BE0': 'lila purple morado violet viola roxo paars fioletowy mor',
+  '#5B8DEF': 'blau blue azul bleu blu azul blauw niebieski mavi',
+  '#3FB8AF': 'türkis teal turquesa turquoise turchese turquesa turkoois turkusowy turkuaz',
+  '#6BB35A': 'grün green verde vert verde verde groen zielony yeşil',
+  '#E9B93F': 'gelb yellow amarillo jaune giallo amarelo geel żółty sarı',
+  '#9A9A98': 'grau gray gris gris grigio cinza grijs szary gri',
+  '#3A3A3D': 'schwarz black negro noir nero preto zwart czarny siyah',
+}
+
 /** A word as it is compared: small, and without its accents. */
 export const plain = (word: string) =>
   word

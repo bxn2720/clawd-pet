@@ -57,9 +57,17 @@ small|Klein|Small|Pequeño|Petit|Piccolo|Pequeno|Klein|Mały|Küçük
 normal|Normal|Normal|Normal|Normal|Normale|Normal|Normaal|Normalny|Normal
 big|Groß|Large|Grande|Grand|Grande|Grande|Groot|Duży|Büyük
 place|Wo ist Clawd?|Where is Clawd?|¿Dónde está Clawd?|Où est Clawd ?|Dov'è Clawd?|Onde está o Clawd?|Waar is Clawd?|Gdzie jest Clawd?|Clawd nerede?
+color|Farbe|Colour|Color|Couleur|Colore|Cor|Kleur|Kolor|Renk
+owncolor|Eigene Farbe|Your own colour|Tu propio color|Ta propre couleur|Un colore tuo|Sua própria cor|Eigen kleur|Własny kolor|Kendi rengin
 autostart|Mit dem PC starten|Start with the PC|Iniciar con el PC|Démarrer avec le PC|Avviare con il PC|Iniciar com o PC|Met de pc opstarten|Uruchamiaj z komputerem|Bilgisayarla birlikte başlat
 on|An|On|Sí|Oui|Sì|Sim|Aan|Tak|Açık
 off|Aus|Off|No|Non|No|Não|Uit|Nie|Kapalı
+fullscreen|Bei Videos und Spielen im Vollbild|Videos and games in full screen|Vídeos y juegos a pantalla completa|Vidéos et jeux en plein écran|Video e giochi a schermo intero|Vídeos e jogos em tela cheia|Video's en games op volledig scherm|Filmy i gry na pełnym ekranie|Tam ekran video ve oyunlarda
+front|Vordergrund|In front|Delante|Devant|Davanti|Na frente|Vooraan|Z przodu|Önde
+behind|Hintergrund|Behind|Detrás|Derrière|Dietro|Atrás|Achteraan|Z tyłu|Arkada
+askfull|Dort bei Fragen nach vorne kommen|Come forward there with questions|Salir ahí con preguntas|Y venir devant pour les questions|Lì venire avanti per le domande|Vir à frente com perguntas|Daar naar voren komen bij vragen|Wychodzić tam z pytaniami|Orada sorularda öne gel
+yes|Ja|Yes|Sí|Oui|Sì|Sim|Ja|Tak|Evet
+no|Nein|No|No|Non|No|Não|Nee|Nie|Hayır
 both|App und Desktop|App and desktop|App y escritorio|App et bureau|App e desktop|App e área de trabalho|App en bureaublad|Aplikacja i pulpit|Uygulama ve masaüstü
 apponly|Nur in der Claude-App|Only in the Claude app|Solo en la app de Claude|Seulement dans l'app Claude|Solo nell'app Claude|Só no app do Claude|Alleen in de Claude-app|Tylko w aplikacji Claude|Yalnızca Claude uygulamasında
 deskonly|Nur auf dem Desktop|Only on the desktop|Solo en el escritorio|Seulement sur le bureau|Solo sul desktop|Só na área de trabalho|Alleen op het bureaublad|Tylko na pulpicie|Yalnızca masaüstünde

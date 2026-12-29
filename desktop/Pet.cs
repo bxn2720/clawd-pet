@@ -43,7 +43,21 @@ class World
 static class Sprite
 {
     public const int GW = 30, GH = 36, Ground = 28, BL = 11, Mid = 15;
-    public const string Body = "#D97757", Shade = "#B65F43", Near = "#CC6B4C", Eye = "#17130F";
+    public static string Body, Shade, Near, Eye, Mouth;
+    static Sprite() { Dye("#D97757"); }
+
+    /// Colours him; the darker sides follow, and on a dark Clawd the eyes are light.
+    /// The mod's `skin` in register.tsx does the same.
+    public static void Dye(string color)
+    {
+        int c = Convert.ToInt32(color.Substring(1), 16);
+        double r = c >> 16, g = c >> 8 & 255, b = c & 255;
+        Func<double, double, double, string> mix = (x, y, z) => string.Format("#{0:X2}{1:X2}{2:X2}", (int)(r * x + 0.5), (int)(g * y + 0.5), (int)(b * z + 0.5));
+        bool dark = 0.299 * r + 0.587 * g + 0.114 * b < 80;
+        Body = mix(1, 1, 1); Shade = mix(0.84, 0.8, 0.77); Near = mix(0.94, 0.9, 0.87);
+        Eye = dark ? "#F5F1E8" : "#17130F";
+        Mouth = dark ? "#B0655A" : mix(0.507, 0.395, 0.39);
+    }
 
     static readonly Dictionary<string, string[]> Patterns = new Dictionary<string, string[]> {
         { "z", new[] { "1111", "0010", "0100", "1111" } },
@@ -155,7 +169,7 @@ static class Sprite
                 default: extras.Add(new Px(x + lx, ey + ly, 1, 1, Eye)); break;
             }
         }
-        if (p.Mouth > 0) extras.Add(new Px(Mid - p.Mouth / 2, top + 2.6, p.Mouth, p.Mouth, "#6E2F22"));
+        if (p.Mouth > 0) extras.Add(new Px(Mid - p.Mouth / 2, top + 2.6, p.Mouth, p.Mouth, Mouth));
         if (p.Prop == "laptop")
         {
             Fill(g, BL + 1, Ground - 4, 6, 4, "#C5CAD1");
