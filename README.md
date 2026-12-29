@@ -24,6 +24,7 @@ Press the mouse wheel on Clawd and choose one of the ten, or press **+** for any
 
 - **Shows what Claude is doing:** he stretches when you send a prompt, thinks, searches, and opens his laptop when Claude writes code or runs commands. A finished task is confetti.
 - **Brings you Claude's questions:** a pop-up at Clawd on the desktop, answered right there.
+- **Takes praise and blame to heart:** write "well done" and he does a backflip, dances or throws confetti; write "that is wrong" and he cries. He looks for such words on your own PC, in all nine languages, so it costs no tokens.
 - **Codes along:** while Claude writes code, he sits at his PC, types on the laptop before him, or gets one out from behind his back with a wink. Which one is chance, and in a long task he changes over.
 - **Watches films with you:** while a film or a video plays, in the browser, Netflix, Apple TV and other players, he sits down in a cinema seat with red and blue glasses and popcorn. He stays for full screen, and keeps his seat while you pause for up to two minutes.
 - **Sleeps** in his nightcap when you are away.
@@ -98,7 +99,7 @@ A prompt goes straight into sessions marked "connected", the ones the mod runs i
 
 ## Privacy
 
-The desktop program asks GitHub for the latest release of this repository when it starts and every six hours, and downloads it when it is newer. It sends nothing about you; GitHub sees your IP address, as with any visit. With "Update automatically" off it makes no connection, and the mod never makes one of its own. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again. He also makes an entry in your Start menu, and notes in that folder where his program lies, so that `/clawd both` can start it.
+The desktop program asks GitHub for the latest release of this repository when it starts and every six hours, and downloads it when it is newer. It sends nothing about you; GitHub sees your IP address, as with any visit. With "Update automatically" off it makes no connection, and the mod never makes one of its own. To notice praise and blame, the mod compares what you send with a list of words on your PC; it neither keeps nor passes on any of it, and Claude gets your prompt just as you wrote it. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again. He also makes an entry in your Start menu, and notes in that folder where his program lies, so that `/clawd both` can start it.
 
 ## Contributors
 

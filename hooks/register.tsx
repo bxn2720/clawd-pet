@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Show, Work } from '../types'
 import { asking } from './ask'
+import { moodOf } from './mood'
 import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, TEXTS, emoteOf, wordsIn } from './texts'
 import type { Language } from './texts'
 
@@ -170,6 +171,10 @@ const hear = async ($: EngineInterface) => {
   }
 }
 
+let moodAt = 0
+/** Praise or blame came a moment ago, and he still shows it. */
+const isMoved = async ($: EngineInterface) => moodAt > 0 && (await $.clock.now()) - moodAt < 4500
+
 export const register: Register = (on, options) => {
   const sleepAfter = Number(options.sleepMinutes ?? 2) * 60_000
   const ratio = Number(options.cellRatio ?? 2.2)
@@ -247,12 +252,39 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  // Praise makes him happy, blame makes him cry. The words are looked up on this
+  // PC and the prompt goes on as it came: no token is spent on it.
+  on('prompt.submit', async ($, e, next) => {
+    const { origin } = e
+    const isTyped = ['composer', 'bridge', 'sdk', 'unclassified'].includes(origin?.kind ?? 'composer') || (origin.kind === 'plugin' && 'asUser' in origin && origin.asUser === true)
+    if (isTyped && e.command === undefined && e.isMeta !== true) {
+      try {
+        const mood = moodOf(e.text)
+        if (mood !== undefined) {
+          const off = ` ${(await read($, show)).off ?? ''} `
+          const can = (mood === 'good' ? ['flip', 'dance', 'party'] : ['sad']).filter(name => !off.includes(` ${name} `))
+          const emote = can[Math.floor(Math.random() * can.length)]
+          if (emote !== undefined) {
+            moodAt = await $.clock.now()
+            await play($, emote)
+            tell($, { emote, nonce: told.nonce + 1 })
+          }
+        }
+      } catch {
+        // He misses it; the prompt never waits for him.
+      }
+    }
+
+    return next(e)
+  })
+
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
       tools = 0
       await doing($, 'think')
       // A prompt was sent: a short stretch first, then the three dots.
-      if (e.text.trim() !== '') {
+      // After praise or blame he shows how he feels instead.
+      if (e.text.trim() !== '' && !(await isMoved($))) {
         await play($, 'stretch')
         tell($, { working: true, work: 'think', emote: 'stretch', nonce: told.nonce + 1 })
       } else tell($, { working: true, work: 'think' })
@@ -324,8 +356,10 @@ export const register: Register = (on, options) => {
     if (e.agentId === undefined) {
       const isTask = tools > 0 || e.durationMs > 60_000
       const emote = { answer: isTask ? 'party' : 'happy', aborted: 'startle', refusal: 'sad', error: 'sad' }[e.reason]
-      await play($, emote)
-      tell($, { emote, nonce: told.nonce + 1, working: false, permission: false, ask: null })
+      // A quick answer does not dry his tears at once.
+      const isStill = e.reason === 'answer' && (await isMoved($))
+      if (!isStill) await play($, emote)
+      tell($, { ...(isStill ? {} : { emote, nonce: told.nonce + 1 }), working: false, permission: false, ask: null })
     }
 
     return next(e)

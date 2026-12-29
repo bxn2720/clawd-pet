@@ -266,7 +266,7 @@ test('/clawd desktop and both start him again after he was quit, app does not', 
   on('session.id', () => ({ value: 's1' }))
   on('fs.write', (_: unknown, e: any) => (files.set(key(e), e.text), { value: undefined }))
   on('fs.exists', (_: unknown, e: any) => ({ value: files.has(key(e)) || (isShipped && key(e).endsWith('/desktop/Clawd.exe')) }))
-  on('fs.read', (_: unknown, e: any) => ({ value: files.get(key(e)) }))
+  on('fs.read', (_: unknown, e: any) => ({ value: files.get(key(e)) ?? '' }))
   on('process.run', (_: unknown, e: any) => (ran.push([...e.argv]), { value: { exitCode: 1, stdout: '', stderr: '' } }) as never)
   const run = async (args: string) => ((await $.command.run({ command: 'clawd', args } as never)) as { text: string }).text
 
