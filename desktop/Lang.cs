@@ -30,6 +30,8 @@ dance|Tanzen|Dance|Bailar|Danser|Ballare|Dançar|Dansen|Tańczyć|Dans et
 hula|Hula|Hula|Hula|Hula|Hula|Hula|Hula|Hula|Hula
 happy|Freuen|Be happy|Alegrarse|Se réjouir|Essere felice|Ficar feliz|Blij zijn|Cieszyć się|Sevin
 love|Herzchen|Hearts|Corazones|Cœurs|Cuoricini|Corações|Hartjes|Serduszka|Kalpler
+train|Hanteltraining|Lift weights|Levantar pesas|Soulever des haltères|Sollevare pesi|Levantar pesos|Gewichtheffen|Podnosić ciężary|Ağırlık kaldır
+watch|Film gucken|Watch a film|Ver una película|Regarder un film|Guardare un film|Ver um filme|Film kijken|Oglądać film|Film izle
 hat|Hut ziehen|Tip his hat|Quitarse el sombrero|Tirer son chapeau|Togliersi il cappello|Tirar o chapéu|Hoed afnemen|Uchylić kapelusza|Şapka çıkar
 cocoa|Kakao trinken|Drink cocoa|Beber cacao|Boire un chocolat|Bere una cioccolata|Beber chocolate|Chocolademelk drinken|Wypić kakao|Kakao iç
 sad|Traurig|Sad|Triste|Triste|Triste|Triste|Verdrietig|Smutek|Üzgün

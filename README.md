@@ -8,19 +8,21 @@ A small pixel crab that keeps you company while you use Claude Code: on the prom
 
 ![Clawd on a desktop: he walks in, works along with Claude, brings a question, celebrates, dances and falls asleep](docs/desktop.gif)
 
-He stands on your taskbar and gets on with his own life. Most of the time he just stands there and blinks. When you give Claude something to do, he works along; when Claude needs you, he raises his arm. You can pick him up, drop him somewhere else, or send him to the app if you want your desktop to yourself.
+He stands on your taskbar and gets on with his own life. Most of the time he just stands there and blinks; every one to five minutes he finds something to do, such as cooking, lifting weights or drinking cocoa. When you give Claude something to do, he works along; when Claude needs you, he raises his arm. You can pick him up, drop him somewhere else, or send him to the app if you want your desktop to yourself.
 
 ### Everything he can do
 
-![Clawd's 20 animations](docs/clawd.gif)
+![Clawd's 24 animations](docs/clawd.gif)
 
 ## What he does
 
 - **Shows what Claude is doing:** he stretches when you send a prompt, thinks, searches, and opens his laptop when Claude writes code or runs commands. A finished task is confetti.
 - **Brings you Claude's questions:** a pop-up at Clawd on the desktop, answered right there.
+- **Watches films with you:** while a film or a video plays, in the browser, Netflix, Apple TV and other players, he sits down in a cinema seat with red and blue glasses and popcorn.
 - **Sleeps** in his nightcap when you are away.
-- **Dances** while music plays, in Spotify and other players.
+- **Dances** most of the time while music plays, in Spotify and other players.
 - **Opens your recent sessions:** press the mouse wheel on him to look into them and to write a prompt.
+- **Says hello** when he starts, and stays out of the way of games in full screen.
 - **Speaks nine languages:** German, English, Spanish, French, Italian, Portuguese, Dutch, Polish and Turkish.
 
 ## Install

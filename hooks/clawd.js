@@ -205,8 +205,8 @@ const LENGTH = {
 }
 
 const rand = (a, b) => a + Math.random() * (b - a)
-/** He mostly just stands there: something of his own every few minutes at most. */
-const rest = () => rand(180_000, 420_000)
+/** Something of his own now and then: after a minute, or after five at most. */
+const rest = () => rand(60_000, 295_000)
 const pick = list => list[Math.floor(Math.random() * list.length)]
 
 function born(props) {
@@ -216,12 +216,13 @@ function born(props) {
     pinged: props.activity ?? 0,
     t: 0,
     cx: null,
-    act: null,
+    // In a session that has just begun he says hello.
+    act: props.nonce ? null : { name: 'wave', at: 0, marks: {} },
     asleep: false,
     active: 0,
     blinkAt: 1500,
     blinks: 0,
-    idleAt: 180000,
+    idleAt: rest(),
     checkAt: 1500,
     parts: [],
     focused: true,

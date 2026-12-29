@@ -34,7 +34,7 @@ class World
     public double InputIdle;            // ms since mouse or keyboard were last used
     public double MinX = -1e6, MaxX = 1e6; // how far he may walk, in pixels
     public double LookX, LookY;         // where the mouse is from him, -1..1
-    public bool Working, Permission, Asking, Held, Falling, Music, Stay;
+    public bool Working, Permission, Asking, Held, Falling, Music, Video, Stay;
     public string Work = "think";
 }
 
@@ -202,6 +202,7 @@ class Pet
         { "startle", 900 }, { "yawn", 2200 }, { "love", 1500 }, { "look", 2200 }, { "land", 320 },
         { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
         { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
+        { "train", 7400 }, { "watch", 7000 }, { "hello", 3400 },
     };
     readonly Random rnd = new Random();
 
@@ -212,10 +213,11 @@ class Pet
     bool byInput, twice, wasBusy;
     int mark, beatMark = -1, side = 1;
     double busyAt, steamAt, danceAt;
-    bool toMusic, hadMusic;
+    bool toMusic, hadMusic, toFilm, hadFilm;
     bool onPc;
     // What he holds or stands beside this frame: x from his middle, y from the ground.
     readonly List<Px> props = new List<Px>();
+    readonly List<Px> behind = new List<Px>(); // the same, but at his back
     readonly List<Part> parts = new List<Part>();
     Pose pose = new Pose();
     double lift, sx = 1, sy = 1;
@@ -238,12 +240,13 @@ class Pet
         }
         if (!Length.ContainsKey(name)) return;
         Asleep = false;
-        toMusic = false;
+        toMusic = toFilm = false;
         Begin(name);
     }
 
-    /// He mostly just stands there: something of his own every few minutes at most.
-    void Rest() { idleAt = T + Rand(180000, 420000); }
+    /// Left alone he does something of his own now and then: after a minute, or after
+    /// five at most, never at a beat one could foresee.
+    void Rest() { idleAt = T + Rand(60000, 300000 - 7400); }
 
     void Begin(string name) { Act = name; actAt = T; mark = 0; beatMark = -1; }
 
@@ -292,7 +295,7 @@ class Pet
 
         if (w.Held || w.Falling) { Asleep = false; active = T; if (Act != "") Act = ""; }
         if (busy) Wake();
-        if (wasBusy && !busy) active = T;
+        if (wasBusy && !busy) { active = T; Rest(); }
         if (busy && !wasBusy) { busyAt = T; onPc = rnd.Next(2) == 0; }
         wasBusy = busy;
         // The mouse moves again: that wakes him if its rest had put him to sleep.
@@ -303,19 +306,28 @@ class Pet
         if (!w.Music && hadMusic)
         {
             active = T;
+            Rest();
             if (toMusic && (Act == "dance" || Act == "hula")) Act = "";
         }
         hadMusic = w.Music;
 
+        // A film starts: he sits down to it, also where your still mouse had sent him to sleep.
+        bool film = w.Video && !w.Music;
+        if (film && !hadFilm) Wake();
+        if (!film && hadFilm) { active = T; Rest(); }
+        hadFilm = film;
+        if (toFilm && Act == "watch" && (!film || busy || w.Stay)) Act = "";
+
         if (w.Stay) { Wake(); if (Going) Act = ""; }
         bool free = !busy && !w.Held && !w.Falling && !w.Stay;
         bool still = w.InputIdle > SleepAfterInput;
-        if (free && !Asleep && Act != "yawn" && (Act == "" || Going) && T - active > 8000 && (still || (T - active > SleepAfterClaude && !w.Music)))
+        // Nobody moves the mouse during a film, so that is no reason to sleep.
+        if (free && !film && !Asleep && Act != "yawn" && (Act == "" || Going) && T - active > 8000 && (still || (T - active > SleepAfterClaude && !w.Music)))
         {
             byInput = still;
             Begin("yawn");
         }
-        if (Act != "" && Length.ContainsKey(Act) && T - actAt >= Length[Act])
+        if (Act != "" && !(toFilm && Act == "watch") && Length.ContainsKey(Act) && T - actAt >= Length[Act])
         {
             if (Act == "yawn") Asleep = true;
             Act = "";
@@ -328,11 +340,12 @@ class Pet
             toMusic = true;
             danceAt = T + Length[Act] + (rnd.Next(3) == 0 ? Rand(2000, 5000) : 0);
         }
+        if (free && film && Act == "" && !Asleep) { Begin("watch"); toFilm = true; }
         if (free && !w.Music && Act == "" && !Asleep && T > idleAt)
         {
             Rest();
-            // Nothing with a tool in his hand: that he keeps for when Claude works.
-            string next = Pick(new[] { "look", "look", "look", "stretch", "stretch", "walk", "wave", "cocoa", "hat", "crab", "flip" });
+            // No laptop and no computer: those he keeps for when Claude works.
+            string next = Pick(new[] { "cook", "cook", "cook", "train", "train", "train", "cocoa", "cocoa", "stretch", "hat", "look", "walk", "crab", "wave", "flip" });
             if (next == "walk" || next == "crab" || next == "carry") Go(next, X + (rnd.Next(2) == 0 ? -1 : 1) * Rand(15, 90));
             else Begin(next);
         }
@@ -383,6 +396,7 @@ class Pet
         pose = new Pose { LookX = world.LookX, LookY = world.LookY };
         lift = 0; sx = 1; sy = 1;
         props.Clear();
+        behind.Clear();
         // Big things stand on the side where the screen has room for them.
         if (X > world.MaxX - 12) side = -1; else if (X < world.MinX + 12) side = 1;
         double breath = Math.Sin(T / 520), ms = T - actAt;
@@ -424,6 +438,14 @@ class Pet
                 pose.Right = new Arm((int)(ms / 170) % 2 == 1 ? -1 : 0, true);
                 if (ms > 300 && ms < 1700) pose.Eyes = "happy";
                 return;
+            case "hello":
+                // First a little hop, then a long wave.
+                if (ms < 420) { Hop(ms, 3); return; }
+                pose.Right = new Arm((int)(ms / 170) % 2 == 1 ? -1 : 0, true);
+                if (ms < 3000) pose.Eyes = "happy";
+                return;
+            case "train": Train(ms); return;
+            case "watch": Watch(ms); return;
             case "dance":
                 int beat = (int)(ms / 240), swing = beat % 2 == 1 ? 1 : -1;
                 pose.Left = swing < 0 ? up : new Arm(1, false);
@@ -610,6 +632,93 @@ class Pet
         Steam(12 + Rand(-3, 3), 9, 420);
     }
 
+    static readonly string Iron = "#5F6B7A", Rim = "#94A0B0", Bar = "#C5CAD1";
+
+    /// Curls with a dumbbell in each hand, then a barbell over his head.
+    void Train(double ms)
+    {
+        if (ms < 3700)
+        {
+            for (int i = -1; i <= 1; i += 2)
+            {
+                double up = Math.Sin(ms / 290) * i;
+                var arm = up > 0.35 ? new Arm(0, true) : new Arm(up > -0.35 ? 0 : 1, false);
+                if (i < 0) pose.Left = arm; else pose.Right = arm;
+                double y = arm.Up ? -8.4 : -5 + arm.Dy, x = i * 6.6;
+                props.Add(new Px(x - 1.6, y - 0.4, 3.2, 0.8, Bar));
+                foreach (double at in new[] { x - 2.4, x + 1.2 })
+                {
+                    props.Add(new Px(at, y - 1.6, 1.2, 3.2, Iron));
+                    props.Add(new Px(at, y - 1.6, 1.2, 0.5, Rim));
+                }
+            }
+            pose.LookX = Math.Sin(ms / 290) > 0 ? 0.8 : -0.8; pose.LookY = 0;
+        }
+        else if (ms < 6500)
+        {
+            double push = 0.5 - 0.5 * Math.Cos((ms - 3700) / 2800 * Math.PI * 6);
+            int dy = push > 0.6 ? -1 : push > 0.25 ? 0 : 1;
+            pose.Left = new Arm(dy, true); pose.Right = new Arm(dy, true);
+            pose.Eyes = push > 0.25 ? "closed" : "wide";
+            sy = 0.95 + 0.07 * push;
+            double y = -9.4 + dy - push * 0.6;
+            props.Add(new Px(-11, y - 0.4, 22, 0.8, Bar));
+            for (int i = -1; i <= 1; i += 2)
+            {
+                props.Add(new Px(i * 8.2 - 0.6, y - 2, 1.2, 4, Rim));
+                props.Add(new Px(i * 9.7 - 0.8, y - 2.8, 1.6, 5.6, Iron));
+                props.Add(new Px(i * 9.7 - 0.8, y - 2.8, 1.6, 0.6, Rim));
+            }
+        }
+        else { Hop(ms - 6500, 2.5); pose.Eyes = "happy"; pose.Left = new Arm(0, true); pose.Right = new Arm(0, true); }
+        // It is hard work.
+        int drop = (int)(ms / 620);
+        if (drop > 1 && ms < 6600 && drop != beatMark)
+        {
+            beatMark = drop;
+            int to = drop % 2 == 0 ? 1 : -1;
+            parts.Add(new Part { Kind = "tear", X = X + to * 4.4, Y = 8.5, Vx = to * 5, Vy = 6, G = 30, Life = 700, Color = "#7CC6F2" });
+        }
+    }
+
+    /// In his cinema seat, with the red and blue glasses on and popcorn at hand.
+    void Watch(double ms)
+    {
+        behind.Add(new Px(-5.5, -12.5, 11, 10.5, "#8E2F35"));
+        behind.Add(new Px(-4.7, -11.8, 9.4, 9, "#B23B42"));
+        props.Add(new Px(-5.5, -2, 11, 2, "#B23B42"));
+        props.Add(new Px(-5.5, -0.6, 11, 0.6, "#8E2F35"));
+        for (int i = -1; i <= 1; i += 2) props.Add(new Px(i < 0 ? -7.2 : 5.2, -4, 2, 4, "#8E2F35"));
+        for (int i = -1; i <= 1; i += 2) props.Add(new Px(i < 0 ? -7.2 : 5.2, -4, 2, 0.6, "#C9545B"));
+        pose.Sink = 2;
+        double jump = Math.Min(1, ms / 380);
+        lift = 2 + Math.Sin(Math.PI * jump) * 3;
+        // Glasses: a white frame, one red eye and one blue.
+        double y = -lift - 5.6;
+        props.Add(new Px(-4.3, y, 8.6, 2.6, "#F4EFE6"));
+        props.Add(new Px(-0.5, y + 1.7, 1, 0.9, Sprite.Body));
+        props.Add(new Px(-3.7, y + 0.5, 3, 1.6, "#E0323C"));
+        props.Add(new Px(0.7, y + 0.5, 3, 1.6, "#2F7FE0"));
+        double glint = (T / 1400) % 3;
+        if (glint < 1) for (int i = 0; i < 2; i++) props.Add(new Px((i == 0 ? -3.6 : 0.8) + glint * 2.2, y + 0.6, 0.6, 1.4, i == 0 ? "#F58A90" : "#8FBFF5"));
+        if (jump < 1) return;
+        // His feet over the edge, swinging a little.
+        double kick = Math.Sin(T / 700) * 0.3;
+        props.Add(new Px(-3, -2, 1.2, 1.5 + kick, Sprite.Body));
+        props.Add(new Px(1.8, -2, 1.2, 1.5 - kick, Sprite.Body));
+        // Popcorn on the arm of the seat, a piece now and then.
+        for (int i = 0; i < 4; i++) props.Add(new Px(5 + i, -7, 1, 3, i % 2 == 0 ? "#F4EFE6" : "#D9534F"));
+        props.Add(new Px(4.8, -8, 1.6, 1.2, "#F7E3A1")); props.Add(new Px(6.2, -8.4, 1.6, 1.5, "#FFF3C9")); props.Add(new Px(7.6, -7.9, 1.5, 1.1, "#F7E3A1"));
+        double bite = (ms % 3400) - 1500;
+        if (bite > 0 && bite < 520)
+        {
+            double k = bite / 520;
+            props.Add(new Px(5.6 - k * 5.9, -8.4 - Math.Sin(Math.PI * k) * 1.6 + k * 4.4, 1, 1, "#FFF3C9"));
+        }
+        if (bite > 380 && bite < 1100) pose.Mouth = (int)(bite / 120) % 2 == 0 ? 1.3 : 0.6;
+        pose.Right = new Arm(bite > 0 && bite < 260 ? -1 : 0, false);
+    }
+
     void File()
     {
         double b = lift;
@@ -668,7 +777,7 @@ class Pet
     /// This frame in pixels: x from his middle, y down from the ground he stands on.
     public List<Px> Frame()
     {
-        var list = new List<Px>();
+        var list = new List<Px>(behind);
         foreach (var r in Sprite.Draw(pose))
             list.Add(new Px((r.X - Sprite.Mid) * sx, -lift - (Sprite.Ground - r.Y) * sy, r.W * sx, r.H * sy, r.Color));
         list.AddRange(props);

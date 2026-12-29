@@ -51,6 +51,25 @@ static class Native
         return SHQueryUserNotificationState(out s) == 0 && s >= 2 && s <= 4;
     }
 
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+
+    /// The full screen is a film: that he watches along, where a game wants him gone.
+    public static bool FilmInFront()
+    {
+        if (!Music.Video) return false;
+        try
+        {
+            uint id;
+            GetWindowThreadProcessId(GetForegroundWindow(), out id);
+            using (var p = Process.GetProcessById((int)id)) return Music.IsPlayer(p.ProcessName);
+        }
+        catch (Exception) { return false; }
+    }
+
+    /// Whether he should be out of the way now.
+    public static Func<bool> InTheWay = () => FullScreen() && !FilmInFront();
+
     public static void ShowClaude()
     {
         foreach (var p in Process.GetProcessesByName("claude"))
@@ -313,6 +332,7 @@ class PetWindow : Window
         if (File.Exists(sizeFile) && double.TryParse(File.ReadAllText(sizeFile), out size) && size >= 3 && size <= 12) view.Scale = size;
         Title = "Clawd"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
+        Opacity = 0; // until the first look around says that he may be seen
         RenderOptions.SetEdgeMode(view, EdgeMode.Aliased);
         Content = view;
         ContextMenu = Menu();
@@ -331,7 +351,6 @@ class PetWindow : Window
             footY = area.Bottom;
             pet.X = (area.Right - 200) / view.Scale;
             Place();
-            pet.Play("wave");
         };
         MouseEnter += delegate {
             if (pet.Asleep) pet.Wake();
@@ -356,7 +375,7 @@ class PetWindow : Window
         tick.Tick += delegate {
             Tick();
             // Quick while he moves, unhurried while he only breathes or types.
-            var pace = TimeSpan.FromMilliseconds(held || world.Falling || pet.Act != "" ? 40 : pet.Asleep ? 120 : 80);
+            var pace = TimeSpan.FromMilliseconds(held || world.Falling || pet.Act != "" && pet.Act != "watch" ? 40 : pet.Asleep ? 120 : 80);
             if (tick.Interval != pace) tick.Interval = pace;
         };
         tick.Start();
@@ -411,6 +430,7 @@ class PetWindow : Window
         }
         world.InputIdle = Native.InputIdle();
         world.Music = Music.Playing;
+        world.Video = Music.Video;
         world.Stay = panel.IsVisible;
         // He watches the mouse, until it has been lying still for a bit.
         lookAt = world.InputIdle < 3000 ? 1 : 0;
@@ -434,13 +454,15 @@ class PetWindow : Window
         if (!link.Permission) permissionSeen = false;
 
         Whereabouts.Look();
-        bool away = Whereabouts.Now == "app" || Native.FullScreen();
+        bool away = Whereabouts.Now == "app" || Native.InTheWay();
         if (away != hidden)
         {
             hidden = away;
             if (away) panel.Hide(); else if (!Busy) pet.Play("wave");
             Visibility = away ? Visibility.Hidden : Visibility.Visible;
         }
+        // The first time you see him he says hello.
+        if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
         // While you look through your sessions, the question waits; he shows its mark.
         string want = hidden || held || panel.IsVisible ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : "";
         if (want == "") { if (bubble.IsVisible) HideBubble(); return; }
@@ -483,7 +505,7 @@ class PetWindow : Window
             foreach (var one in list) { string id = one; add(g, L.T(id), delegate { pet.Play(id); }); }
             m.Items.Add(g);
         };
-        group("emotes", "flip party wave dance hula happy love hat cocoa sad startle");
+        group("emotes", "flip party wave dance hula happy love train watch hat cocoa sad startle");
         group("move", "walk crab stretch look yawn sleep");
         group("work", "code pc think search cook carry");
         m.Items.Add(new Separator());
