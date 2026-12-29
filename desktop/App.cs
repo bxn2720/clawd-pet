@@ -340,6 +340,65 @@ static class Whereabouts
     public static void Set(string to) { Now = to; File.WriteAllText(file, to); }
 }
 
+/// Where his program lies, so that he is found again after he was quit: `/clawd both`
+/// starts what `programm.txt` names, and the search of Windows what is in the Start menu.
+static class Home
+{
+    public static string Me { get { return Process.GetCurrentProcess().MainModule.FileName; } }
+    static string Entry { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Clawd.lnk"); } }
+
+    /// In the folder Claude keeps its plugins in: nobody finds him there, and the next
+    /// version of the mod gets a folder of its own and leaves him behind.
+    public static bool Hidden(string path) { return path.Replace('/', '\\').IndexOf(@"\.claude\plugins\", StringComparison.OrdinalIgnoreCase) >= 0; }
+
+    /// Out of there into the folder he shares with the mod; true when the one there takes over.
+    public static bool Move(string dir, string me, bool auto)
+    {
+        if (!Hidden(me)) return false;
+        string home = Path.Combine(dir, "Clawd.exe"), fresh = home + ".neu";
+        try
+        {
+            if (!File.Exists(home) || Age(me) > Age(home))
+            {
+                File.Copy(me, fresh, true);
+                File.Delete(home);
+                File.Move(fresh, home);
+            }
+        }
+        catch (Exception) { try { File.Delete(fresh); } catch (Exception) { } } // that one runs just now
+        if (!File.Exists(home)) return false;
+        try { Process.Start(new ProcessStartInfo(home, auto ? "--auto" : "") { UseShellExecute = false, WorkingDirectory = dir }); return true; }
+        catch (Exception) { return false; }
+    }
+
+    static Version Age(string file)
+    {
+        try { return System.Reflection.AssemblyName.GetAssemblyName(file).Version; } catch (Exception) { return new Version(0, 0); }
+    }
+
+    public static void Settle(string dir, string me)
+    {
+        try { File.WriteAllText(Path.Combine(dir, "programm.txt"), me); } catch (Exception) { }
+        try
+        {
+            var shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            var link = Do(shell, "CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, Entry);
+            // One that leads to a program still there stays as it is.
+            if (File.Exists(Entry))
+            {
+                string to = Do(link, "TargetPath", System.Reflection.BindingFlags.GetProperty) as string ?? "";
+                if (File.Exists(to) && !Hidden(to)) return;
+            }
+            Do(link, "TargetPath", System.Reflection.BindingFlags.SetProperty, me);
+            Do(link, "WorkingDirectory", System.Reflection.BindingFlags.SetProperty, Path.GetDirectoryName(me));
+            Do(link, "Save", System.Reflection.BindingFlags.InvokeMethod);
+        }
+        catch (Exception) { } // no Start menu on this PC, or none that may be written
+    }
+
+    static object Do(object on, string what, System.Reflection.BindingFlags how, params object[] with) { return on.GetType().InvokeMember(what, how, null, on, with); }
+}
+
 /// Whether Windows starts him when you sign in: the entry other programs use too, so
 /// Task Manager and the Windows settings list him, and a "disabled" there counts here.
 static class Autostart
@@ -386,7 +445,8 @@ static class Autostart
         try
         {
             string was = Read(Runs) as string;
-            if (was == null || was == Command || File.Exists(was.Split('"').ElementAtOrDefault(1) ?? "")) return;
+            string from = was == null ? "" : was.Split('"').ElementAtOrDefault(1) ?? "";
+            if (was == null || was == Command || File.Exists(from) && !Home.Hidden(from)) return;
             using (var k = Registry.CurrentUser.OpenSubKey(Root + Runs, true)) k.SetValue(Name, Command);
         }
         catch (Exception) { }
@@ -500,6 +560,7 @@ class PetWindow : Window
     readonly Link link;
     readonly World world = new World();
     readonly string sizeFile;
+    double chosen = 6; // his size as it is on a Full HD screen
     readonly Stopwatch clock = Stopwatch.StartNew();
     double last, footY = double.NaN, fall, dpi = 1, lookAt, loveAt = -1e9;
     bool pressed, held, hidden, permissionSeen, wasSent;
@@ -521,7 +582,7 @@ class PetWindow : Window
         link.OnEmote = pet.Play;
         sizeFile = Path.Combine(dir, "groesse.txt");
         double size;
-        if (File.Exists(sizeFile) && double.TryParse(File.ReadAllText(sizeFile), out size) && size >= 3 && size <= 12) view.Scale = size;
+        if (File.Exists(sizeFile) && double.TryParse(File.ReadAllText(sizeFile), out size) && size >= 3 && size <= 12) view.Scale = chosen = size;
         Title = "Clawd"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
         Opacity = 0; // until the first look around says that he may be seen
@@ -547,6 +608,7 @@ class PetWindow : Window
             pet.X = (area.Right - 200) / view.Scale;
             // Not onto a screen that is gone.
             if (stand != null && Forms.Screen.AllScreens.Any(s => Area(s).Contains(stand.Value.X, stand.Value.Y - 20))) { footY = stand.Value.Y; pet.X = stand.Value.X / view.Scale; }
+            Suit();
             Place();
         };
         MouseEnter += delegate {
@@ -590,6 +652,20 @@ class PetWindow : Window
     Forms.Screen HisScreen() { return Forms.Screen.FromPoint(new System.Drawing.Point((int)(pet.X * view.Scale * dpi), (int)((footY - 20) * dpi))); }
     Rect Here() { return Area(HisScreen()); }
 
+    /// How long the shorter side of a screen is, in its pixels: so an upright one counts like
+    /// one that lies, and what Windows enlarges by itself is not enlarged twice.
+    public static Func<Forms.Screen, double> ShortSide = s => Math.Min(s.Bounds.Width, s.Bounds.Height);
+
+    /// The chosen size on such a screen; whole, so that his pixels stay even.
+    static double Fitting(double chosen, double side) { return Math.Max(2, Math.Min(30, Math.Round(chosen * side / 1080))); }
+
+    /// As large as his screen asks for: after a move to another one, or a new resolution.
+    void Suit()
+    {
+        double fit = Fitting(chosen, ShortSide(HisScreen()) / dpi);
+        if (fit != view.Scale) Resize(fit);
+    }
+
     void Resize(double scale)
     {
         pet.X = pet.X * view.Scale / scale;
@@ -618,6 +694,7 @@ class PetWindow : Window
     {
         double now = clock.Elapsed.TotalMilliseconds, ms = Math.Min(100, now - last);
         last = now;
+        if (!held) Suit(); // not in the hand: at the edge of two screens he would flicker
         double s = view.Scale;
         var mouse = Mouse_();
         if (held) { pet.X = mouse.X / s; footY = mouse.Y + 4 * s; }
@@ -761,7 +838,7 @@ class PetWindow : Window
         var sizes = new MenuItem { Header = L.T("size") };
         string[] names = { L.T("small"), L.T("normal"), L.T("big") };
         double[] scales = { 4, 6, 9 };
-        for (int i = 0; i < 3; i++) { double v = scales[i]; add(sizes, names[i], delegate { Resize(v); File.WriteAllText(sizeFile, ((int)v).ToString()); }); }
+        for (int i = 0; i < 3; i++) { double v = scales[i]; add(sizes, names[i], delegate { chosen = v; Suit(); File.WriteAllText(sizeFile, ((int)v).ToString()); }); }
         m.Items.Add(sizes);
         // With the English word beside it, so that a wrong pick is found again.
         var tongues = new MenuItem { Header = L.T("language") + (L.Code == "en" ? "" : " (Language)") };
@@ -841,6 +918,7 @@ class App : Application
         bool test = args.Length >= 2 && args[0] == "--dir";
         string dir = test ? args[1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "clawd");
         Directory.CreateDirectory(dir);
+        if (!test && Home.Move(dir, Home.Me, args.Contains("--auto"))) return;
         // Whoever starts him wants to see him, also while he runs unseen. Windows does not.
         Whereabouts.Load(dir);
         if (Whereabouts.Now == "app" && !args.Contains("--auto")) Whereabouts.Set("both");
@@ -851,7 +929,7 @@ class App : Application
             // The one he takes over from is still leaving.
             if (!first && updated >= 0) try { first = one.WaitOne(15000); } catch (AbandonedMutexException) { first = true; }
             if (!first) return;
-            if (!test) Autostart.Follow();
+            if (!test) { Autostart.Follow(); Home.Settle(dir, Home.Me); }
             Update.Load(dir);
             if (!test) Update.Watch();
             Music.Watch();

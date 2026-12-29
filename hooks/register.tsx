@@ -128,6 +128,26 @@ const place = async ($: EngineInterface) => {
   }
 }
 
+const PROGRAM = 'https://github.com/bxn2720/clawd-pet/raw/main/desktop/Clawd.exe'
+
+/** Starts Clawd on the desktop; one who runs already sees to it that he stays the only one. False where there is none. */
+const start = async ($: EngineInterface) => {
+  if ((await $.env.get('OS')) !== 'Windows_NT') return false
+  const known = `${root}/programm.txt`
+  const last = (await $.fs.exists(known)) ? (await $.fs.read(known)).trim() : ''
+  // Where he ran last, the place he moves to, and the one that came with the mod.
+  for (const path of [last, `${root}/Clawd.exe`, `${$.plugin.root}/desktop/Clawd.exe`]) {
+    if (!/[\\/]Clawd\.exe$/i.test(path) || !(await $.fs.exists(path))) continue
+    // By way of the Explorer, so that he does not end together with Claude. It
+    // answers 1 also when all is well.
+    await $.process.run(['explorer.exe', path.replaceAll('/', '\\')], { timeoutMs: 10_000 })
+
+    return true
+  }
+
+  return false
+}
+
 let isHearing = false
 /** A prompt the person typed at Clawd on the desktop, for this session. */
 const hear = async ($: EngineInterface) => {
@@ -184,7 +204,9 @@ export const register: Register = (on, options) => {
       await $.fs.write(`${root}/ort.txt`, where)
       await place($)
 
-      return { text: say[where] }
+      const isHere = where === 'app' || (await start($).catch(() => false))
+
+      return { text: isHere ? say[where] : `${say[where]} ${say.lost}: ${PROGRAM}` }
     }
     const color = /^#[0-9a-f]{6}$/.test(word) ? word.toUpperCase() : emoteOf(COLORS, word)
     if (color !== undefined && (await find($))) {

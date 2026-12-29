@@ -256,3 +256,48 @@ test('what is switched off on the desktop never comes in the app', async ($, on)
   expect(JSON.stringify(await ui.drawn({ in: 'clawd' }))).not.toContain('#4F6FBF')
   await ui.unmount()
 })
+
+test('/clawd desktop and both start him again after he was quit, app does not', async ($, on) => {
+  const files = new Map<string, string>([['C:/Users/x/.claude/clawd/sprache.txt', 'de']])
+  const ran: string[][] = []
+  let os = 'Windows_NT'
+  let isShipped = false
+  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'OS' ? os : 'C:/Users/x' }))
+  on('session.id', () => ({ value: 's1' }))
+  on('fs.write', (_: unknown, e: any) => (files.set(key(e), e.text), { value: undefined }))
+  on('fs.exists', (_: unknown, e: any) => ({ value: files.has(key(e)) || (isShipped && key(e).endsWith('/desktop/Clawd.exe')) }))
+  on('fs.read', (_: unknown, e: any) => ({ value: files.get(key(e)) }))
+  on('process.run', (_: unknown, e: any) => (ran.push([...e.argv]), { value: { exitCode: 1, stdout: '', stderr: '' } }) as never)
+  const run = async (args: string) => ((await $.command.run({ command: 'clawd', args } as never)) as { text: string }).text
+
+  // No program anywhere: he says where to get it.
+  expect(await run('both')).toContain('github.com/bxn2720/clawd-pet')
+  expect(ran.length).toBe(0)
+  // Installed through Claude alone: the one that came with the mod.
+  isShipped = true
+  expect(await run('both')).toBe('Clawd ist jetzt in der App und auf dem Desktop.')
+  const shipped = ran.pop()!
+  expect(shipped[0]).toBe('explorer.exe')
+  expect(shipped[1]!).toContain('\\desktop\\Clawd.exe')
+  expect(shipped[1]!.includes('/') || shipped[1]!.includes('undefined')).toBe(false)
+  // Moved to his own place, then where he ran last.
+  files.set('C:/Users/x/.claude/clawd/Clawd.exe', '')
+  await run('desktop')
+  expect(ran.pop()).toEqual(['explorer.exe', 'C:\\Users\\x\\.claude\\clawd\\Clawd.exe'])
+  files.set('C:/Users/x/.claude/clawd/programm.txt', 'D:\\Spiele\\Clawd.exe\r\n')
+  files.set('D:/Spiele/Clawd.exe', '')
+  await run('desktop')
+  expect(ran.pop()).toEqual(['explorer.exe', 'D:\\Spiele\\Clawd.exe'])
+  // Gone from there, or something else named: the next place.
+  files.delete('D:/Spiele/Clawd.exe')
+  await run('desktop')
+  expect(ran.pop()).toEqual(['explorer.exe', 'C:\\Users\\x\\.claude\\clawd\\Clawd.exe'])
+  files.set('C:/Users/x/.claude/clawd/programm.txt', 'D:/boese.exe')
+  files.set('D:/boese.exe', '')
+  await run('desktop')
+  expect(ran.pop()).toEqual(['explorer.exe', 'C:\\Users\\x\\.claude\\clawd\\Clawd.exe'])
+  await run('app')
+  os = 'Linux'
+  expect(await run('both')).toContain('github.com/bxn2720/clawd-pet')
+  expect(ran.length).toBe(0)
+})
