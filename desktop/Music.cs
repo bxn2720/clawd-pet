@@ -1,5 +1,7 @@
 // Whether music is playing on this computer, as Windows' own media controls know it.
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -8,11 +10,39 @@ using Windows.Foundation;
 using Windows.Media;
 using Windows.Media.Control;
 
+/// Whether he is at the cinema. A pause does not end a film: he keeps his seat for it.
+class Film
+{
+    public const double Pause = 120000, Gap = 6000;
+    string app = "";
+    int seen;
+    double last;
+    public bool On { get; private set; }
+
+    /// `plays`: the app that plays a video now, or null; `open`: every app that has something loaded.
+    public bool Next(string plays, ICollection<string> open, double now)
+    {
+        if (plays != null)
+        {
+            // Seen twice in a row: a video one only scrolls past does not count.
+            if (++seen >= 2 || On) { On = true; app = plays; last = now; }
+        }
+        else
+        {
+            seen = 0;
+            if (On && now - last > (open.Contains(app) ? Pause : Gap)) On = false;
+        }
+        return On;
+    }
+}
+
 static class Music
 {
-    static volatile bool playing, video;
+    static volatile bool playing, video, loaded;
     public static bool Playing { get { return playing; } }
     public static bool Video { get { return video; } }
+    /// A video is there, be it running or not.
+    public static bool Loaded { get { return loaded; } }
 
     // Here a video looks like a song, but only a song names its album.
     static readonly string[] Mixed = { "chrome", "msedge", "firefox", "308046b0af4a39cb", "opera", "brave", "vivaldi", "discord", "claude", "tiktok" };
@@ -38,11 +68,17 @@ static class Music
         return type == MediaPlaybackType.Video || Cinemas.Any(app.Contains) || Mixed.Any(app.Contains);
     }
 
-    /// Whether a full screen of this program would be the film itself, not a game.
-    public static bool IsPlayer(string process)
+    static readonly string[] Browsers = { "chrome", "msedge", "firefox", "opera", "brave", "vivaldi" };
+    static readonly string[] Players = { "video.ui", "microsoft.media.player", "mpc-hc", "mpc-be", "mpv", "potplayer" };
+    // Windows' own frame around store apps: films as well as games.
+    static readonly string[] Frames = { "applicationframehost", "wwahost" };
+
+    /// Whether a full screen of this program is a film, not a game: a browser or a player is,
+    /// also while it pauses.
+    public static bool IsPlayer(string process, bool loaded)
     {
         process = process.ToLowerInvariant();
-        return Cinemas.Any(process.Contains) || new[] { "chrome", "msedge", "firefox", "opera", "brave", "vivaldi", "applicationframehost", "wwahost", "video.ui", "microsoft.media.player", "mpc-hc", "mpc-be", "mpv", "potplayer" }.Any(process.StartsWith);
+        return Cinemas.Any(process.Contains) || Browsers.Any(process.StartsWith) || Players.Any(process.StartsWith) || loaded && Frames.Any(process.StartsWith);
     }
 
     static T Wait<T>(IAsyncOperation<T> op)
@@ -52,11 +88,12 @@ static class Music
         return op.GetResults();
     }
 
-    static bool Look(StringBuilder log, out bool film)
+    static bool Look(StringBuilder log, out string film, ICollection<string> open)
     {
         var manager = Wait(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
         bool any = false;
-        film = false;
+        film = null;
+        bool there = false;
         foreach (var s in manager.GetSessions())
         {
             var info = s.GetPlaybackInfo();
@@ -66,8 +103,12 @@ static class Music
             bool music = runs && IsMusic(s.SourceAppUserModelId, info.PlaybackType, album);
             if (log != null) log.AppendLine(s.SourceAppUserModelId + " | laeuft: " + runs + " | Art: " + info.PlaybackType + " | Album genannt: " + (album != "") + " | Musik: " + music);
             any |= music;
-            film |= runs && IsVideo(s.SourceAppUserModelId, info.PlaybackType, album);
+            open.Add(s.SourceAppUserModelId);
+            bool video = IsVideo(s.SourceAppUserModelId, info.PlaybackType, album);
+            there |= video;
+            if (runs && video) film = s.SourceAppUserModelId;
         }
+        loaded = there;
         return any;
     }
 
@@ -75,15 +116,20 @@ static class Music
     public static void Watch()
     {
         var t = new Thread(delegate () {
-            bool was = false;
+            var cinema = new Film();
+            var clock = Stopwatch.StartNew();
             while (true)
             {
-                bool film = false;
-                try { playing = Look(null, out film); } catch (Exception) { playing = false; }
-                // Seen twice in a row: a video one only scrolls past does not count.
-                video = film && was;
-                was = film;
-                Thread.Sleep(1500);
+                try
+                {
+                    string film;
+                    var open = new HashSet<string>();
+                    bool music = Look(null, out film, open);
+                    playing = music;
+                    video = cinema.Next(film, open, clock.ElapsedMilliseconds);
+                }
+                catch (Exception) { } // no answer this time: it stays as it was
+                Thread.Sleep(1000);
             }
         });
         t.IsBackground = true;
@@ -94,8 +140,8 @@ static class Music
     public static void Report(string file)
     {
         var log = new StringBuilder();
-        bool film;
-        try { log.AppendLine("Musik: " + Look(log, out film)); log.AppendLine("Film: " + film); } catch (Exception e) { log.AppendLine("Fehler: " + e); }
+        string film;
+        try { log.AppendLine("Musik: " + Look(log, out film, new HashSet<string>())); log.AppendLine("Film: " + (film ?? "nein") + ", geladen: " + loaded); } catch (Exception e) { log.AppendLine("Fehler: " + e); }
         File.WriteAllText(file, log.ToString());
     }
 }

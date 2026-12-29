@@ -51,21 +51,66 @@ static class Native
         return SHQueryUserNotificationState(out s) == 0 && s >= 2 && s <= 4;
     }
 
+    delegate bool Each(IntPtr h, IntPtr l);
+    [StructLayout(LayoutKind.Sequential)] struct Box { public int L, T, R, B; }
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Box r);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint flags);
 
-    /// The full screen is a film: that he watches along, where a game wants him gone.
-    public static bool FilmInFront()
+    static string Owner(IntPtr h)
     {
-        if (!Music.Video) return false;
         try
         {
             uint id;
-            GetWindowThreadProcessId(GetForegroundWindow(), out id);
-            using (var p = Process.GetProcessById((int)id)) return Music.IsPlayer(p.ProcessName);
+            GetWindowThreadProcessId(h, out id);
+            using (var p = Process.GetProcessById((int)id)) return p.ProcessName;
         }
-        catch (Exception) { return false; }
+        catch (Exception) { return ""; }
     }
+
+    static bool Covers(IntPtr h)
+    {
+        Box r;
+        int cloaked;
+        if (h == IntPtr.Zero || !IsWindowVisible(h) || IsIconic(h) || !GetWindowRect(h, out r)) return false;
+        if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return false;
+        // Overlays that clicks pass through, and the desktop itself, are nobody's full screen.
+        if ((GetWindowLong(h, -20) & (0x20 | 0x80)) != 0) return false;
+        var name = new StringBuilder(64);
+        GetClassName(h, name, 64);
+        if (name.ToString() == "Progman" || name.ToString() == "WorkerW") return false;
+        foreach (var s in System.Windows.Forms.Screen.AllScreens)
+            if (r.L <= s.Bounds.Left && r.T <= s.Bounds.Top && r.R >= s.Bounds.Right && r.B >= s.Bounds.Bottom) return true;
+        return false;
+    }
+
+    /// The program that has the full screen. Not always the one in front: a click on
+    /// something else leaves the film where it is.
+    public static string FullOwner()
+    {
+        var h = GetForegroundWindow();
+        if (!Covers(h))
+        {
+            h = IntPtr.Zero;
+            EnumWindows((w, l) => { if (!Covers(w)) return true; h = w; return false; }, IntPtr.Zero);
+        }
+        return h == IntPtr.Zero ? "" : Owner(h);
+    }
+
+    /// The full screen is a film: that he watches along, where a game wants him gone.
+    static bool FilmInFront()
+    {
+        string who = FullOwner();
+        return who == "" ? Music.Video : Music.IsPlayer(who, Music.Loaded);
+    }
+
+    /// Above a full screen that came after him.
+    public static void OnTop(Window w) { SetWindowPos(new WindowInteropHelper(w).Handle, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x200); }
 
     /// Whether he should be out of the way now.
     public static Func<bool> InTheWay = () => FullScreen() && !FilmInFront();
@@ -320,7 +365,9 @@ class PetWindow : Window
     readonly string sizeFile;
     readonly Stopwatch clock = Stopwatch.StartNew();
     double last, footY = double.NaN, fall, dpi = 1, lookAt, loveAt = -1e9;
-    bool pressed, held, hidden, permissionSeen;
+    bool pressed, held, hidden, permissionSeen, wasSent;
+    int inTheWay;
+    double goneAt;
     Point grip;
 
     public PetWindow(string dir)
@@ -455,12 +502,20 @@ class PetWindow : Window
 
         Whereabouts.Look();
         bool away = Whereabouts.Now == "app" || Native.InTheWay();
+        // Going into the full screen and out of it takes a moment: he does not jump at that.
+        bool sent = Whereabouts.Now == "app";
+        inTheWay = away ? inTheWay + 1 : 0;
+        if (away && !hidden && !sent && Opacity > 0 && inTheWay < 3) away = false;
         if (away != hidden)
         {
             hidden = away;
-            if (away) panel.Hide(); else if (!Busy) pet.Play("wave");
+            double now = clock.ElapsedMilliseconds;
+            // Back after a while he greets; not from a blink away, and never in the middle of a film.
+            if (away) { panel.Hide(); goneAt = now; wasSent = sent; }
+            else if (!Busy && !world.Video && (wasSent || now - goneAt > 60000)) pet.Play("wave");
             Visibility = away ? Visibility.Hidden : Visibility.Visible;
         }
+        if (!hidden && Native.FullScreen()) Native.OnTop(this);
         // The first time you see him he says hello.
         if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
         // While you look through your sessions, the question waits; he shows its mark.

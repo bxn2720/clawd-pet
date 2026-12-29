@@ -6,7 +6,7 @@ A small pixel crab that keeps you company while you use Claude Code: on the prom
 
 ## Clawd lives on your computer
 
-![Clawd on a desktop: he walks in, works along with Claude, brings a question, celebrates, dances and falls asleep](docs/desktop.gif)
+![Clawd on a desktop: he walks in, works along with Claude, brings a question, celebrates, lifts weights, dances, watches a film and falls asleep](docs/desktop.gif)
 
 He stands on your taskbar and gets on with his own life. Most of the time he just stands there and blinks; every one to five minutes he finds something to do, such as cooking, lifting weights or drinking cocoa. When you give Claude something to do, he works along; when Claude needs you, he raises his arm. You can pick him up, drop him somewhere else, or send him to the app if you want your desktop to yourself.
 
@@ -18,7 +18,7 @@ He stands on your taskbar and gets on with his own life. Most of the time he jus
 
 - **Shows what Claude is doing:** he stretches when you send a prompt, thinks, searches, and opens his laptop when Claude writes code or runs commands. A finished task is confetti.
 - **Brings you Claude's questions:** a pop-up at Clawd on the desktop, answered right there.
-- **Watches films with you:** while a film or a video plays, in the browser, Netflix, Apple TV and other players, he sits down in a cinema seat with red and blue glasses and popcorn.
+- **Watches films with you:** while a film or a video plays, in the browser, Netflix, Apple TV and other players, he sits down in a cinema seat with red and blue glasses and popcorn. He stays for full screen, and keeps his seat while you pause for up to two minutes.
 - **Sleeps** in his nightcap when you are away.
 - **Dances** most of the time while music plays, in Spotify and other players.
 - **Opens your recent sessions:** press the mouse wheel on him to look into them and to write a prompt.
