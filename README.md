@@ -94,6 +94,8 @@ The desktop program asks GitHub for the latest release of this repository when i
 
 ## Contributors
 
+Thanks to everyone who helps with Clawd:
+
 - [bxn2720](https://github.com/bxn2720)
 - [TheTaptup](https://github.com/TheTaptup)
 
