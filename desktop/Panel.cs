@@ -40,7 +40,7 @@ class Panel : Window
     public void Open()
     {
         // Small screens keep room for the switches below the list.
-        scroll.MaxHeight = Math.Max(160, Math.Min(400, SystemParameters.WorkArea.Height - 400));
+        scroll.MaxHeight = Math.Max(160, Math.Min(400, SystemParameters.WorkArea.Height - 440));
         Show();
         Activate();
         ShowList();
@@ -154,6 +154,7 @@ class Panel : Window
         Switch(L.T("fullscreen"), L.T("front"), L.T("behind"), InFull.Front, on => InFull.Set(on, InFull.Asks));
         Switch(L.T("askfull"), L.T("yes"), L.T("no"), InFull.Asks, on => InFull.Set(InFull.Front, on));
         Switch(L.T("autostart"), L.T("on"), L.T("off"), Autostart.On, Autostart.Set);
+        Switch(L.T("autoupdate") + "  (" + Update.Mine.ToString(3) + ")", L.T("on"), L.T("off"), Update.On, Update.Set);
     }
 
     void Switch(string title, string yes, string no, bool now, Action<bool> set)

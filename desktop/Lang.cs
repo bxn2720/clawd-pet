@@ -59,6 +59,7 @@ big|Groß|Large|Grande|Grand|Grande|Grande|Groot|Duży|Büyük
 place|Wo ist Clawd?|Where is Clawd?|¿Dónde está Clawd?|Où est Clawd ?|Dov'è Clawd?|Onde está o Clawd?|Waar is Clawd?|Gdzie jest Clawd?|Clawd nerede?
 color|Farbe|Colour|Color|Couleur|Colore|Cor|Kleur|Kolor|Renk
 owncolor|Eigene Farbe|Your own colour|Tu propio color|Ta propre couleur|Un colore tuo|Sua própria cor|Eigen kleur|Własny kolor|Kendi rengin
+autoupdate|Automatisch aktualisieren|Update automatically|Actualizar automáticamente|Mettre à jour automatiquement|Aggiornare automaticamente|Atualizar automaticamente|Automatisch bijwerken|Aktualizuj automatycznie|Otomatik güncelle
 autostart|Mit dem PC starten|Start with the PC|Iniciar con el PC|Démarrer avec le PC|Avviare con il PC|Iniciar com o PC|Met de pc opstarten|Uruchamiaj z komputerem|Bilgisayarla birlikte başlat
 on|An|On|Sí|Oui|Sì|Sim|Aan|Tak|Açık
 off|Aus|Off|No|Non|No|Não|Uit|Nie|Kapalı

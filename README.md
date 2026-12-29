@@ -62,7 +62,7 @@ claude plugin update clawd@clawd-pet
 
 ### 2. Clawd on the desktop, for Windows
 
-Download [`desktop/Clawd.exe`](desktop/Clawd.exe) and start it. It is not signed, so Windows may warn you. If you would rather build it yourself, the compiler that comes with Windows is enough:
+Download [`desktop/Clawd.exe`](desktop/Clawd.exe) and start it. It is not signed, so Windows may warn you. From then on he keeps himself up to date: when a new release is out, he fetches it from this repository and takes over where he stands. You can switch that off in his window. (A `Clawd.exe` from before he learned this has to be downloaded once more.) If you would rather build it yourself, the compiler that comes with Windows is enough:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
@@ -74,7 +74,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 |---|---|
 | Click | Backflip |
 | Drag | Carry him around |
-| Mouse wheel press | Recent sessions, projects, where Clawd is, his colour, in front of or behind full screen, and whether he starts with the PC |
+| Mouse wheel press | Recent sessions, projects, where Clawd is, his colour, in front of or behind full screen, and whether he starts with the PC and updates himself |
 | Right click | Emotes, size, language, quit |
 
 | In Claude | |
@@ -90,7 +90,12 @@ A prompt goes straight into sessions marked "connected", the ones the mod runs i
 
 ## Privacy
 
-Clawd has no network code. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again.
+The desktop program asks GitHub for the latest release of this repository when it starts and every six hours, and downloads it when it is newer. It sends nothing about you; GitHub sees your IP address, as with any visit. With "Update automatically" off it makes no connection, and the mod never makes one of its own. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again.
+
+## Contributors
+
+- [bxn2720](https://github.com/bxn2720)
+- [TheTaptup](https://github.com/TheTaptup)
 
 ## Tests
 
@@ -100,4 +105,4 @@ claude plugin test .
 
 ---
 
-**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann `desktop/Clawd.exe` herunterladen und starten. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows.
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann `desktop/Clawd.exe` herunterladen und starten. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst.

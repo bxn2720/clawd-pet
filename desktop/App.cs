@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -458,6 +459,7 @@ class PetWindow : Window
     int inTheWay;
     double goneAt;
     Point grip;
+    Point? stand;
 
     public PetWindow(string dir)
     {
@@ -488,6 +490,8 @@ class PetWindow : Window
             var area = Area(Forms.Screen.PrimaryScreen);
             footY = area.Bottom;
             pet.X = (area.Right - 200) / view.Scale;
+            // Not onto a screen that is gone.
+            if (stand != null && Forms.Screen.AllScreens.Any(s => Area(s).Contains(stand.Value.X, stand.Value.Y - 20))) { footY = stand.Value.Y; pet.X = stand.Value.X / view.Scale; }
             Place();
         };
         MouseEnter += delegate {
@@ -614,6 +618,9 @@ class PetWindow : Window
         if (!hidden && !ContextMenu.IsOpen && (covered || Native.FullScreen())) Native.OnTop(this);
         // The first time you see him he says hello.
         if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
+        // A newer Clawd takes over where this one stands, once nobody needs him.
+        if (Update.Ready && !Busy && !held && !pressed && !covered && !panel.IsVisible && !bubble.IsVisible && !ContextMenu.IsOpen
+            && Update.Swap(string.Format(CultureInfo.InvariantCulture, "{0:0} {1:0}", pet.X * view.Scale, footY))) { App.Quit(); return; }
         // While you look through your sessions, the question waits; he shows its mark.
         string want = hidden || held || panel.IsVisible || covered && !InFull.Asks ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : "";
         if (want == "") { if (bubble.IsVisible) HideBubble(); return; }
@@ -622,6 +629,14 @@ class PetWindow : Window
         bubble.Show();
         if (covered) Native.OnTop(bubble);
         PlaceAbove(bubble);
+    }
+
+    /// Where the one before him stood when he was updated.
+    public void Stand(string x, string foot)
+    {
+        double a, b;
+        if (!double.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out a) || !double.TryParse(foot, NumberStyles.Float, CultureInfo.InvariantCulture, out b) || double.IsNaN(b)) return;
+        stand = new Point(a, b);
     }
 
     /// "" follows Windows. What is open is drawn anew; the question comes back by itself.
@@ -753,14 +768,21 @@ class App : Application
         Whereabouts.Load(dir);
         if (Whereabouts.Now == "app" && !args.Contains("--auto")) Whereabouts.Set("both");
         bool first;
-        using (new Mutex(true, test ? "ClawdTest" : "ClawdDesktop", out first))
+        int updated = Array.IndexOf(args, "--updated");
+        using (var one = new Mutex(true, test ? "ClawdTest" : "ClawdDesktop", out first))
         {
+            // The one he takes over from is still leaving.
+            if (!first && updated >= 0) try { first = one.WaitOne(15000); } catch (AbandonedMutexException) { first = true; }
             if (!first) return;
             if (!test) Autostart.Follow();
+            Update.Load(dir);
+            if (!test) Update.Watch();
             Music.Watch();
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             L.Load(dir);
-            new PetWindow(dir).Show();
+            var clawd = new PetWindow(dir);
+            if (updated >= 0 && updated + 2 < args.Length) clawd.Stand(args[updated + 1], args[updated + 2]);
+            clawd.Show();
             app.Run();
         }
     }

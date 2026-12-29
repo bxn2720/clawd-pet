@@ -8,7 +8,7 @@ $options = @('/nologo', '/target:winexe', '/optimize+', '/codepage:65001', "/out
   "/r:$net\System.Runtime.dll", "/r:$net\System.Runtime.WindowsRuntime.dll",
   "/r:$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd", "/r:$env:WINDIR\System32\WinMetadata\Windows.Media.winmd",
   "/r:$env:WINDIR\System32\WinMetadata\Windows.Storage.winmd")
-$sources = "$PSScriptRoot\Pet.cs", "$PSScriptRoot\App.cs", "$PSScriptRoot\Music.cs", "$PSScriptRoot\Sessions.cs", "$PSScriptRoot\Panel.cs", "$PSScriptRoot\Lang.cs"
+$sources = "$PSScriptRoot\Pet.cs", "$PSScriptRoot\App.cs", "$PSScriptRoot\Music.cs", "$PSScriptRoot\Sessions.cs", "$PSScriptRoot\Panel.cs", "$PSScriptRoot\Lang.cs", "$PSScriptRoot\Update.cs"
 $ico = Join-Path $PSScriptRoot 'clawd.ico'
 if (-not (Test-Path $ico)) {
   & "$net\csc.exe" @options $sources
