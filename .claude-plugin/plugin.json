@@ -1,0 +1,24 @@
+{
+  "name": "clawd",
+  "version": "0.1.0",
+  "description": "Clawd lives on the prompt box: he blinks, sleeps, does backflips, celebrates with confetti and brings you Claude's questions. / Clawd lebt auf dem Eingabefeld.",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "sleepMinutes": {
+      "type": "number",
+      "title": "Falls asleep after (minutes) / Schläft ein nach (Minuten)",
+      "description": "How long nothing must happen in Claude until Clawd falls asleep. / So lange muss in Claude nichts passieren, bis Clawd einschläft.",
+      "default": 2,
+      "min": 0.2,
+      "max": 120
+    },
+    "cellRatio": {
+      "type": "number",
+      "title": "Pixel height / Pixelhöhe",
+      "description": "Height by width of a cell: smaller makes Clawd taller, larger flatter. / Kleiner macht Clawd höher, größer macht ihn flacher.",
+      "default": 2.2,
+      "min": 1,
+      "max": 4
+    }
+  }
+}

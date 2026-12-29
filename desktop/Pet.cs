@@ -1,0 +1,722 @@
+// Clawd himself: his pixels, his poses and what he does when. No window here.
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Media;
+
+class Arm { public int Dy; public bool Up; public Arm(int dy, bool up) { Dy = dy; Up = up; } }
+
+class Pose
+{
+    public string Eyes = "open", Prop = "";
+    public double LookX, LookY, Angle, Mouth, GlassX;
+    public int Turn, Sink;
+    public bool Cap;
+    public Arm Left = new Arm(0, false), Right = new Arm(0, false);
+    public int[] Legs = { 0, 0, 0, 0 };
+}
+
+struct Px
+{
+    public double X, Y, W, H; public string Color;
+    public Px(double x, double y, double w, double h, string c) { X = x; Y = y; W = w; H = h; Color = c; }
+}
+
+class Part
+{
+    public string Kind, Color;
+    public double X, Y, Vx, Vy, G, Drag, Life = 1600, Age, Scale = 0.6, Grow, Spin, W = 1;
+}
+
+/// What the world tells him at each step.
+class World
+{
+    public double InputIdle;            // ms since mouse or keyboard were last used
+    public double MinX = -1e6, MaxX = 1e6; // how far he may walk, in pixels
+    public double LookX, LookY;         // where the mouse is from him, -1..1
+    public bool Working, Permission, Asking, Held, Falling, Music, Stay;
+    public string Work = "think";
+}
+
+static class Sprite
+{
+    public const int GW = 30, GH = 36, Ground = 28, BL = 11, Mid = 15;
+    public const string Body = "#D97757", Shade = "#B65F43", Near = "#CC6B4C", Eye = "#17130F";
+
+    static readonly Dictionary<string, string[]> Patterns = new Dictionary<string, string[]> {
+        { "z", new[] { "1111", "0010", "0100", "1111" } },
+        { "heart", new[] { "01010", "11111", "11111", "01110", "00100" } },
+        { "note", new[] { "0011", "0010", "0010", "1110", "1110" } },
+        { "bang", new[] { "11", "11", "11", "00", "11" } },
+        { "quest", new[] { "1110", "0011", "0110", "0000", "0110" } },
+    };
+
+    static void Fill(string[] g, int x, int y, int w, int h, string c)
+    {
+        for (int j = Math.Max(0, y); j < Math.Min(GH, y + h); j++)
+            for (int i = Math.Max(0, x); i < Math.Min(GW, x + w); i++) g[j * GW + i] = c;
+    }
+
+    static void DrawArm(string[] g, int side, Arm a, int top)
+    {
+        int x = side < 0 ? BL - 2 : BL + 8;
+        if (a.Up)
+        {
+            Fill(g, x, top - 1 + a.Dy, 2, 2, Body);
+            Fill(g, side < 0 ? BL - 1 : BL + 8, top + 1 + a.Dy, 1, 1, Body);
+        }
+        else Fill(g, x, top + 2 + a.Dy, 2, 2, Body);
+    }
+
+    /// The pose as rectangles in sprite pixels.
+    public static List<Px> Draw(Pose p)
+    {
+        var g = new string[GW * GH];
+        var extras = new List<Px>();
+        int top = Ground - 8 + p.Sink;
+        if (p.Turn <= 0) DrawArm(g, -1, p.Left, top);
+        if (p.Turn >= 0) DrawArm(g, 1, p.Right, top);
+        Fill(g, BL, top, 8, 6, Body);
+        int[] at = { 0, 2, 5, 7 };
+        for (int i = 0; i < 4; i++) Fill(g, BL + at[i], top + 6, 1, Math.Max(0, 2 - p.Sink - p.Legs[i]), Body);
+
+        if (p.Turn != 0)
+        {
+            int c = p.Turn > 0 ? 0 : 7;
+            Fill(g, BL + c, top, 1, 6, Shade);
+            Fill(g, BL + c, top + 6, 1, Math.Max(0, 2 - p.Sink - p.Legs[c == 0 ? 0 : 3]), Shade);
+            Fill(g, p.Turn > 0 ? BL - 1 : BL + 6, top + 2 + p.Left.Dy, 3, 2, Near);
+        }
+        if (p.Cap)
+        {
+            int b = top - 1;
+            Fill(g, BL, b, 8, 1, "#F4EFE6");
+            Fill(g, BL + 1, b - 1, 7, 1, "#4F6FBF");
+            Fill(g, BL + 2, b - 2, 7, 1, "#4F6FBF");
+            Fill(g, BL + 4, b - 3, 5, 1, "#4F6FBF");
+            Fill(g, BL + 8, b - 1, 2, 1, "#3E5AA3");
+            Fill(g, BL + 9, b, 1, 1, "#3E5AA3");
+            Fill(g, BL + 9, b + 1, 2, 2, "#F4EFE6");
+        }
+
+        int ey = top + 1;
+        double lx = p.LookX * 0.6, ly = p.LookY * 0.5;
+        for (int i = 0; i < 2; i++)
+        {
+            int x = BL + (i == 0 ? 1 : 6) + p.Turn;
+            if (p.Angle != 0) { Fill(g, x, ey, 1, 1, Eye); continue; }
+            switch (p.Eyes)
+            {
+                case "closed": extras.Add(new Px(x - 0.1, ey + 0.65, 1.2, 0.35, Eye)); break;
+                case "half": extras.Add(new Px(x + lx, ey + 0.5, 1, 0.6, Eye)); break;
+                case "wide": extras.Add(new Px(x - 0.15, ey - 0.3, 1.3, 1.5, Eye)); break;
+                case "happy":
+                    extras.Add(new Px(x - 0.35, ey + 0.45, 0.6, 0.6, Eye));
+                    extras.Add(new Px(x + 0.1, ey, 0.8, 0.6, Eye));
+                    extras.Add(new Px(x + 0.75, ey + 0.45, 0.6, 0.6, Eye));
+                    break;
+                case "sad":
+                    extras.Add(new Px(x, ey + 0.4, 1, 0.9, Eye));
+                    extras.Add(new Px(x + (i == 0 ? -0.4 : 0.2), ey - 0.3, 1.2, 0.35, Shade));
+                    break;
+                default: extras.Add(new Px(x + lx, ey + ly, 1, 1, Eye)); break;
+            }
+        }
+        if (p.Mouth > 0) extras.Add(new Px(Mid - p.Mouth / 2, top + 2.6, p.Mouth, p.Mouth, "#6E2F22"));
+        if (p.Prop == "laptop")
+        {
+            Fill(g, BL + 1, Ground - 4, 6, 4, "#C5CAD1");
+            Fill(g, BL, Ground - 1, 8, 1, "#8C939D");
+            extras.Add(new Px(Mid - 0.5, Ground - 3, 1, 1, "#FFFFFF"));
+        }
+        if (p.Prop == "glass")
+        {
+            int gx = BL + 8 + (int)Math.Round(p.GlassX), gy = top + 1;
+            Fill(g, gx, gy - 3, 3, 3, "#BFE3F5");
+            Fill(g, gx, gy - 4, 3, 1, "#E3E6EA");
+            Fill(g, gx, gy, 3, 1, "#E3E6EA");
+            Fill(g, gx - 1, gy - 3, 1, 3, "#E3E6EA");
+            Fill(g, gx + 3, gy - 3, 1, 3, "#E3E6EA");
+            Fill(g, gx + 1, gy + 1, 1, 2, "#8A5A3C");
+        }
+        var list = p.Angle != 0 ? Merge(Turned(g, p.Angle), 2) : Merge(g, 1);
+        list.AddRange(extras);
+        return list;
+    }
+
+    static string[] Turned(string[] g, double degrees)
+    {
+        var o = new string[GW * GH * 4];
+        double a = degrees * Math.PI / 180, cos = Math.Cos(a), sin = Math.Sin(a), cy = Ground - 4;
+        for (int y = 0; y < GH * 2; y++)
+            for (int x = 0; x < GW * 2; x++)
+            {
+                double dx = (x + 0.5) / 2 - Mid, dy = (y + 0.5) / 2 - cy;
+                int sx = (int)Math.Floor(Mid + dx * cos + dy * sin), sy = (int)Math.Floor(cy - dx * sin + dy * cos);
+                if (sx >= 0 && sx < GW && sy >= 0 && sy < GH) o[y * GW * 2 + x] = g[sy * GW + sx];
+            }
+        return o;
+    }
+
+    static List<Px> Merge(string[] g, int fine)
+    {
+        int W = GW * fine, H = GH * fine;
+        var used = new bool[g.Length];
+        var list = new List<Px>();
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                string c = g[y * W + x];
+                if (c == null || used[y * W + x]) continue;
+                int w = 1, h = 1;
+                while (x + w < W && g[y * W + x + w] == c && !used[y * W + x + w]) w++;
+                while (y + h < H)
+                {
+                    bool fits = true;
+                    for (int i = x; i < x + w && fits; i++) fits = g[(y + h) * W + i] == c && !used[(y + h) * W + i];
+                    if (!fits) break;
+                    h++;
+                }
+                for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) used[j * W + i] = true;
+                list.Add(new Px((double)x / fine, (double)y / fine, (double)w / fine, (double)h / fine, c));
+            }
+        return list;
+    }
+
+    public static void Glyph(List<Px> list, string name, double x, double y, double s, string color)
+    {
+        var rows = Patterns[name];
+        for (int j = 0; j < rows.Length; j++)
+            for (int i = 0; i < rows[j].Length; i++)
+                if (rows[j][i] == '1') list.Add(new Px(x + i * s, y + j * s, s, s, color));
+    }
+}
+
+class Pet
+{
+    public const double SleepAfterInput = 2 * 60000;   // mouse and keyboard still
+    public const double SleepAfterClaude = 10 * 60000; // nothing going on in Claude
+    static readonly string[] Confetti = { "#F2C14E", "#5BC0EB", "#9BC53D", "#E55381", "#B388EB", "#FFFFFF" };
+    static readonly Dictionary<string, double> Length = new Dictionary<string, double> {
+        { "flip", 1250 }, { "party", 4200 }, { "happy", 1500 }, { "wave", 2000 }, { "dance", 3800 }, { "sad", 4200 },
+        { "startle", 900 }, { "yawn", 2200 }, { "love", 1500 }, { "look", 2200 }, { "land", 320 },
+        { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
+        { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
+    };
+    readonly Random rnd = new Random();
+
+    public double T, X;               // his clock in ms, his middle in pixels
+    public bool Asleep;
+    public string Act = "";
+    double actAt, walkTo, active, blinkAt = 1500, idleAt = 180000, zAt, bitAt;
+    bool byInput, twice, wasBusy;
+    int mark, beatMark = -1, side = 1;
+    double busyAt, steamAt, danceAt;
+    bool toMusic, hadMusic;
+    bool onPc;
+    // What he holds or stands beside this frame: x from his middle, y from the ground.
+    readonly List<Px> props = new List<Px>();
+    readonly List<Part> parts = new List<Part>();
+    Pose pose = new Pose();
+    double lift, sx = 1, sy = 1;
+    World world = new World();
+
+    double Rand(double a, double b) { return a + rnd.NextDouble() * (b - a); }
+    string Pick(string[] l) { return l[rnd.Next(l.Length)]; }
+
+    public void Play(string name)
+    {
+        active = T;
+        Rest();
+        if (name == "sleep") { Act = ""; Asleep = true; byInput = false; return; }
+        if (name == "walk" || name == "crab" || name == "carry")
+        {
+            // Towards the side with more room.
+            Asleep = false;
+            Go(name, X + (world.MaxX - X > X - world.MinX ? 1 : -1) * Rand(40, 80));
+            return;
+        }
+        if (!Length.ContainsKey(name)) return;
+        Asleep = false;
+        toMusic = false;
+        Begin(name);
+    }
+
+    /// He mostly just stands there: something of his own every few minutes at most.
+    void Rest() { idleAt = T + Rand(180000, 420000); }
+
+    void Begin(string name) { Act = name; actAt = T; mark = 0; beatMark = -1; }
+
+    bool Going { get { return Act == "walk" || Act == "crab" || Act == "carry"; } }
+
+    void Go(string name, double to)
+    {
+        walkTo = Math.Min(world.MaxX, Math.Max(world.MinX, to));
+        if (Math.Abs(walkTo - X) > 6) Begin(name);
+    }
+
+    public void Wake()
+    {
+        active = T;
+        if (!Asleep) return;
+        Asleep = false;
+        Rest();
+        Begin("startle");
+    }
+
+    void Emit(string kind, double x, double y, double vx, double vy, double life, double scale, string color)
+    {
+        parts.Add(new Part { Kind = kind, X = x, Y = y, Vx = vx, Vy = vy, Life = life, Scale = scale, Color = color });
+    }
+
+    void Burst(int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            int side = i % 2 == 0 ? -1 : 1;
+            parts.Add(new Part { Kind = "confetti", X = X + side * 5, Y = 6, Vx = side * Rand(-6, 30), Vy = Rand(26, 58),
+                G = 52, Drag = 1.1, Life = Rand(1800, 3200), Spin = Rand(0, 6), Color = Pick(Confetti) });
+        }
+    }
+
+    /// True once, when the emote passes `ms`; `n` is the mark's place in order.
+    bool Once(int n, double ms) { if (mark >= n || T - actAt < ms) return false; mark = n; return true; }
+
+    public void Step(double ms, World w)
+    {
+        world = w;
+        T += ms;
+        double dt = ms / 1000;
+        X = Math.Min(Math.Max(X, w.MinX), Math.Max(w.MinX, w.MaxX));
+        bool busy = w.Working || w.Permission || w.Asking;
+
+        if (w.Held || w.Falling) { Asleep = false; active = T; if (Act != "") Act = ""; }
+        if (busy) Wake();
+        if (wasBusy && !busy) active = T;
+        if (busy && !wasBusy) { busyAt = T; onPc = rnd.Next(2) == 0; }
+        wasBusy = busy;
+        // The mouse moves again: that wakes him if its rest had put him to sleep.
+        if (Asleep && byInput && w.InputIdle < 1500) Wake();
+
+        // Music starts: he gets up for it, unless it is your rest he shares.
+        if (w.Music && !hadMusic && Asleep && !byInput) Wake();
+        if (!w.Music && hadMusic)
+        {
+            active = T;
+            if (toMusic && (Act == "dance" || Act == "hula")) Act = "";
+        }
+        hadMusic = w.Music;
+
+        if (w.Stay) { Wake(); if (Going) Act = ""; }
+        bool free = !busy && !w.Held && !w.Falling && !w.Stay;
+        bool still = w.InputIdle > SleepAfterInput;
+        if (free && !Asleep && Act != "yawn" && (Act == "" || Going) && T - active > 8000 && (still || (T - active > SleepAfterClaude && !w.Music)))
+        {
+            byInput = still;
+            Begin("yawn");
+        }
+        if (Act != "" && Length.ContainsKey(Act) && T - actAt >= Length[Act])
+        {
+            if (Act == "yawn") Asleep = true;
+            Act = "";
+        }
+        if ((w.Asking || w.Permission) && Going) Act = "";
+        // He dances to music and never without, but for you asking him to.
+        if (free && w.Music && !still && Act == "" && !Asleep && T > danceAt)
+        {
+            Begin(rnd.Next(4) == 0 ? "hula" : "dance");
+            toMusic = true;
+            danceAt = T + Length[Act] + (rnd.Next(3) == 0 ? Rand(2000, 5000) : 0);
+        }
+        if (free && !w.Music && Act == "" && !Asleep && T > idleAt)
+        {
+            Rest();
+            // Nothing with a tool in his hand: that he keeps for when Claude works.
+            string next = Pick(new[] { "look", "look", "look", "stretch", "stretch", "walk", "wave", "cocoa", "hat", "crab", "flip" });
+            if (next == "walk" || next == "crab" || next == "carry") Go(next, X + (rnd.Next(2) == 0 ? -1 : 1) * Rand(15, 90));
+            else Begin(next);
+        }
+
+        Animate(ms);
+
+        foreach (var q in parts)
+        {
+            q.Age += ms;
+            q.Vy -= q.G * dt;
+            q.Vx *= 1 - q.Drag * dt;
+            if (q.Kind == "confetti") q.Vy = Math.Max(q.Vy, -13);
+            q.X += q.Vx * dt;
+            q.Y += q.Vy * dt;
+        }
+        parts.RemoveAll(q => q.Age >= q.Life || q.Y <= 0);
+    }
+
+    void Hop(double ms, double height)
+    {
+        double up = Math.Sin(Math.PI * (ms % 420) / 420);
+        lift = up * height;
+        sy = 1 + (up > 0.35 ? 0.06 : -0.14 * (1 - up / 0.35));
+        sx = 2 - sy;
+    }
+
+    void Flip(double ms)
+    {
+        if (ms < 200) { sy = 1 - 0.28 * Math.Sin(ms / 200 * Math.PI / 2); sx = 1.14; }
+        else if (ms < 980)
+        {
+            double k = (ms - 200) / 780;
+            lift = 4 * 18 * k * (1 - k);
+            pose.Angle = -Math.Round(360 * k / 15) * 15;
+            if (pose.Angle == 0) pose.Angle = -1;
+        }
+        else
+        {
+            double k = Math.Min(1, (ms - 980) / 270);
+            sy = 0.76 + 0.24 * k; sx = 1.16 - 0.16 * k;
+            pose.Eyes = "happy";
+        }
+    }
+
+    void Animate(double step)
+    {
+        var up = new Arm(0, true);
+        pose = new Pose { LookX = world.LookX, LookY = world.LookY };
+        lift = 0; sx = 1; sy = 1;
+        props.Clear();
+        // Big things stand on the side where the screen has room for them.
+        if (X > world.MaxX - 12) side = -1; else if (X < world.MinX + 12) side = 1;
+        double breath = Math.Sin(T / 520), ms = T - actAt;
+
+        if (T > blinkAt)
+        {
+            if (T > blinkAt + 130)
+            {
+                twice = !twice && rnd.NextDouble() < 0.25;
+                blinkAt = T + (twice ? 140 : Rand(2200, 5200));
+            }
+            else pose.Eyes = "closed";
+        }
+
+        if (world.Held || world.Falling)
+        {
+            int kick = (int)(T / 110) % 2;
+            pose.Eyes = "wide";
+            pose.Left = new Arm(-kick, true);
+            pose.Right = new Arm(kick - 1, true);
+            pose.Legs = kick == 0 ? new[] { 1, 0, 1, 0 } : new[] { 0, 1, 0, 1 };
+            sy = 1.05;
+            return;
+        }
+
+        switch (Act)
+        {
+            case "flip": Flip(ms); return;
+            case "party":
+                if (Once(1, 60)) Burst(36);
+                if (Once(2, 1500)) Burst(28);
+                if (ms < 1250) { Flip(ms); return; }
+                Hop(ms - 1250, 4.5);
+                int wag = (int)(ms / 140) % 2;
+                pose.Eyes = "happy"; pose.Left = new Arm(-wag, true); pose.Right = new Arm(wag - 1, true);
+                return;
+            case "happy": Hop(ms, 3.5); pose.Eyes = "happy"; pose.Left = up; pose.Right = up; return;
+            case "wave":
+                pose.Right = new Arm((int)(ms / 170) % 2 == 1 ? -1 : 0, true);
+                if (ms > 300 && ms < 1700) pose.Eyes = "happy";
+                return;
+            case "dance":
+                int beat = (int)(ms / 240), swing = beat % 2 == 1 ? 1 : -1;
+                pose.Left = swing < 0 ? up : new Arm(1, false);
+                pose.Right = swing > 0 ? up : new Arm(1, false);
+                pose.Legs = swing < 0 ? new[] { 1, 0, 0, 0 } : new[] { 0, 0, 0, 1 };
+                if (beat % 8 < 6) pose.Eyes = "happy";
+                X += swing * 0.0053 * step;
+                lift = beat % 4 == 3 ? 1 : 0;
+                if (beat % 3 == 0 && beatMark != beat) { beatMark = beat; Emit("note", X + swing * 9, 9, swing * 2, 6, 1600, 0.6, Pick(Confetti)); }
+                return;
+            case "sad":
+                pose.Eyes = "sad"; pose.Sink = 1; pose.Left = new Arm(1, false); pose.Right = new Arm(1, false);
+                sy = 0.97 + breath * 0.015;
+                int tear = (int)(ms / 900);
+                if (tear != beatMark)
+                {
+                    beatMark = tear;
+                    parts.Add(new Part { Kind = "tear", X = X + (tear % 2 == 1 ? 2.6 : -2.6), Y = 5, G = 14, Life = 900, Color = "#7CC6F2" });
+                }
+                return;
+            case "startle":
+                lift = ms < 320 ? Math.Sin(Math.PI * ms / 320) * 4 : 0;
+                pose.Eyes = "wide"; pose.Left = up; pose.Right = up;
+                if (Once(1, 0)) Emit("bang", X - 0.6, 15, 0, 1, 800, 0.6, "#F2C14E");
+                return;
+            case "yawn":
+                double yawn = Math.Sin(Math.PI * Math.Min(1, ms / 1500));
+                pose.Eyes = ms > 350 ? "closed" : "half";
+                if (ms < 1500) { pose.Mouth = 2.2 * yawn; pose.Right = up; }
+                sy = 1 + 0.07 * yawn;
+                pose.Sink = ms > 1700 ? 1 : 0;
+                return;
+            case "love":
+                pose.Eyes = "happy"; sy = 1 + 0.04 * Math.Sin(ms / 90);
+                if (Once(1, 0) || Once(2, 450)) Emit("heart", X + Rand(-6, 4), 11, 0, 7, 1600, 0.6, "#E55381");
+                return;
+            case "look":
+                pose.LookX = ms < 1000 ? -1 : 1; pose.LookY = 0;
+                if (Math.Abs(ms - 1000) < 90) pose.Eyes = "closed";
+                return;
+            case "stretch":
+                double st = Math.Sin(Math.PI * ms / 2000);
+                sy = 1 + 0.24 * st; sx = 1 - 0.1 * st;
+                pose.Left = up; pose.Right = up;
+                pose.Eyes = st > 0.45 ? "closed" : "half";
+                if (st > 0.9) X += (int)(ms / 60) % 2 == 0 ? 0.12 : -0.12;
+                return;
+            case "hula": Hula(ms); return;
+            case "cocoa": Cocoa(ms); return;
+            case "hat":
+                double tip = ms > 700 && ms < 1900 ? Math.Sin(Math.PI * (ms - 700) / 1200) * 2.4 : 0;
+                Hat(tip);
+                pose.Right = new Arm(tip > 1 ? -1 : 0, true);
+                if (tip > 0) pose.Eyes = "happy";
+                return;
+            case "think": case "code": case "pc": case "search": case "cook": Work(Act, breath); return;
+            case "crab": case "carry":
+                double far = walkTo - X, pace = (Act == "crab" ? 0.034 : 0.018) * step;
+                int to = Math.Sign(far), foot = (int)(T / (Act == "crab" ? 80 : 140)) % 2;
+                pose.LookX = to; pose.LookY = 0;
+                pose.Legs = foot == 1 ? new[] { 1, 0, 1, 0 } : new[] { 0, 1, 0, 1 };
+                lift = foot * 0.4;
+                if (Act == "crab") { pose.Left = new Arm(-foot, true); pose.Right = new Arm(foot - 1, true); }
+                else { pose.Left = up; pose.Right = up; File(); }
+                X += to * Math.Min(Math.Abs(far), pace);
+                if (Math.Abs(far) <= pace) Act = "";
+                return;
+            case "land": double l = ms / 320; sy = 0.7 + 0.3 * l; sx = 1.2 - 0.2 * l; return;
+            case "walk":
+                double way = walkTo - X, go = 0.016 * step;
+                int dir = Math.Sign(way), stride = (int)(T / 130) % 2;
+                pose.Turn = dir;
+                pose.LookX = 0; pose.LookY = 0;
+                pose.Legs = stride == 1 ? new[] { 1, 0, 1, 0 } : new[] { 0, 1, 0, 1 };
+                pose.Left = new Arm(stride, false);
+                lift = stride * 0.4;
+                X += dir * Math.Min(Math.Abs(way), go);
+                if (Math.Abs(way) <= go) Act = "";
+                return;
+        }
+
+        if (Asleep)
+        {
+            pose.Eyes = "closed"; pose.Cap = true; pose.Sink = 2;
+            pose.Left = new Arm(1, false); pose.Right = new Arm(1, false);
+            sy = 1 + 0.045 * Math.Sin(T / 900);
+            if (T > zAt) { zAt = T + 1500; parts.Add(new Part { Kind = "z", X = X + 6, Y = 10, Vx = 2.2, Vy = 4, Life = 3200, Scale = 0.45, Grow = 0.15, Color = "#AFC3F0" }); }
+        }
+        else if (world.Asking || world.Permission)
+        {
+            double b = T % 2600;
+            if (b < 840) Hop(b, 2.2);
+            pose.Right = new Arm((int)(T / 220) % 2 == 1 ? -1 : 0, true);
+        }
+        else if (world.Working)
+        {
+            // What takes long goes on the stove.
+            string kind = world.Work == "search" ? "search" : world.Work == "code" ? (onPc ? "pc" : "code") : "think";
+            Work(kind, breath);
+        }
+        else sy = 1 + breath * 0.02;
+    }
+
+    /// Places a prop, mirrored when he has it on his other side.
+    void Put(double x, double y, double w, double h, string color) { props.Add(new Px(side < 0 ? -x - w : x, y, w, h, color)); }
+
+    void Hold(Arm a) { if (side > 0) pose.Right = a; else pose.Left = a; }
+
+    void Steam(double x, double y, double every)
+    {
+        if (T < steamAt) return;
+        steamAt = T + every;
+        parts.Add(new Part { Kind = "steam", X = X + side * x, Y = y, Vx = Rand(-1, 1), Vy = 5, Life = 1500, W = Rand(1, 2), Color = "#9AA3AD" });
+    }
+
+    void Work(string kind, double breath)
+    {
+        int tap = (int)(T / 150) % 2;
+        if (kind == "search")
+        {
+            double sweep = Math.Sin(T / 480);
+            pose.Prop = "glass"; pose.GlassX = 1 + sweep; pose.LookX = sweep; pose.LookY = 0;
+        }
+        else if (kind == "code")
+        {
+            pose.Prop = "laptop"; pose.Left = new Arm(tap, false); pose.Right = new Arm(1 - tap, false);
+            pose.LookX = (int)(T / 700) % 2 == 1 ? 0.5 : -0.5; pose.LookY = 1;
+            if (T > bitAt)
+            {
+                bitAt = T + Rand(350, 800);
+                parts.Add(new Part { Kind = "bit", X = X + Rand(-5, 5), Y = 9, Vy = 7, Life = 1100, W = Rand(0.8, 2.4), Color = Pick(Confetti) });
+            }
+        }
+        else if (kind == "pc") Computer(tap);
+        else if (kind == "cook") Cook();
+        else
+        {
+            pose.Right = new Arm(1, true); pose.LookX = 0.6; pose.LookY = -1; sy = 1 + breath * 0.02;
+            int lit = (int)(T / 380) % 4;
+            for (int i = 0; i < 3; i++) props.Add(new Px(5 + i * 2.2, -12.5 - (lit == i ? 0.7 : 0), 1.3, 1.3, lit > i ? "#E8E3DA" : "#8D877E"));
+        }
+    }
+
+    void Computer(int tap)
+    {
+        Hold(new Arm(1 + tap, false));
+        pose.LookX = side; pose.LookY = 0;
+        Put(9, -11, 11, 8, "#C5CAD1");
+        Put(10, -10, 9, 6, "#1E2430");
+        Put(13, -3, 3, 2, "#8C939D");
+        Put(11, -1, 7, 1, "#8C939D");
+        Put(5, -1, 5, 1, "#E3E6EA");
+        // Lines of code, growing one by one.
+        double[] widths = { 5, 3, 6, 4, 2, 5, 7 };
+        int line = (int)(T / 900);
+        for (int i = 0; i < 3; i++)
+        {
+            int n = line + i;
+            double w = i == 2 ? widths[n % 7] * (T % 900) / 900 : widths[n % 7];
+            props.Add(new Px(side > 0 ? 11 + n % 2 : -18 + n % 2, -9 + i * 2, Math.Max(0.3, w), 0.9, Confetti[n % 5]));
+        }
+    }
+
+    void Cook()
+    {
+        double stir = Math.Sin(T / 420);
+        bool flick = (int)(T / 160) % 2 == 0;
+        // Chef's hat
+        props.Add(new Px(-3, -10, 6, 2, "#F4EFE6"));
+        props.Add(new Px(-4, -13, 8, 3, "#FFFFFF"));
+        props.Add(new Px(-3, -14, 3, 1, "#FFFFFF"));
+        props.Add(new Px(1, -14, 2, 1, "#FFFFFF"));
+        Hold(new Arm(stir > 0.5 ? -1 : 0, true));
+        pose.LookX = side * 0.8; pose.LookY = 0.6;
+        // The spoon goes from his hand down into the pot.
+        for (int i = 0; i < 5; i++) Put(5.2 + i * (1.1 + 0.12 * stir), -9.2 + i * 0.7, 1.2, 1, "#BE8E5C");
+        for (int i = 0; i < 9; i++) Put(8 + i, -1, 1, 1, (i % 2 == 0) == flick ? "#F59E0B" : "#EF4444");
+        for (int i = flick ? 0 : 1; i < 9; i += 3) Put(8 + i, -2, 1, 1, "#FDE047");
+        Put(7, -7, 11, 1, "#94A0B0");
+        Put(8, -7, 9, 1, "#E9B44C");
+        Put(8, -6, 9, 4, "#5F6B7A");
+        Put(16, -6, 1, 4, "#465160");
+        Put(9 + (int)(T / 300) % 6, -7.6, 1, 0.6, "#E9B44C");
+        Steam(12 + Rand(-3, 3), 9, 420);
+    }
+
+    void File()
+    {
+        double b = lift;
+        props.Add(new Px(-3, -17 - b, 5, 7, "#F4EFE6"));
+        props.Add(new Px(2, -15.5 - b, 1.5, 5.5, "#F4EFE6"));
+        props.Add(new Px(2, -17 - b, 1, 1.5, "#C9C2B4"));
+        for (int i = 0; i < 3; i++) props.Add(new Px(-2, -15 + i * 1.6 - b, i == 2 ? 2.5 : 4, 0.6, "#8D877E"));
+    }
+
+    void Hula(double ms)
+    {
+        double sway = Math.Sin(ms / 230);
+        int to = sway > 0 ? 1 : -1;
+        pose.Eyes = "happy";
+        pose.Left = to < 0 ? new Arm(0, true) : new Arm(0, false);
+        pose.Right = to > 0 ? new Arm(0, true) : new Arm(0, false);
+        pose.Legs = to < 0 ? new[] { 0, 0, 0, 1 } : new[] { 1, 0, 0, 0 };
+        string[] flowers = { "#E55381", "#F2C14E", "#FFFFFF", "#B388EB" };
+        for (int i = 0; i < 8; i++)
+        {
+            props.Add(new Px(-4 + i, -5 + (i > 1 && i < 6 ? 0.6 : 0), 1, 1, flowers[i % 4]));
+            props.Add(new Px(-4 + i + sway * 0.7, -2.4, 1, 1.9 + i % 2 * 0.4, i % 2 == 0 ? "#6FA83A" : "#9BC53D"));
+        }
+        props.Add(new Px(-4.3, -3, 8.6, 0.7, "#C99A5B"));
+        props.Add(new Px(2, -9, 2, 1, "#E55381"));
+        props.Add(new Px(2.5, -9.5, 1, 2, "#E55381"));
+        props.Add(new Px(2.6, -8.9, 0.8, 0.8, "#F2C14E"));
+        X += Math.Cos(ms / 230) * 0.12;
+    }
+
+    void Cocoa(double ms)
+    {
+        bool sip = ms > 1700 && ms < 3100;
+        double x = sip ? -1.5 : 5.5, y = sip ? -5.2 : -8;
+        pose.Eyes = sip ? "closed" : ms > 3100 ? "happy" : "open";
+        Hold(new Arm(0, !sip));
+        if (sip) sy = 1.02;
+        Put(x, y, 3, 3, "#E9E4DA");
+        Put(x + 3, y + 0.6, 1, 0.6, "#E9E4DA");
+        Put(x + 3.6, y + 0.6, 0.6, 1.8, "#E9E4DA");
+        Put(x + 3, y + 1.8, 1, 0.6, "#E9E4DA");
+        Put(x + 0.3, y, 2.4, 0.6, "#6E4326");
+        Put(x + 1, y + 1.2, 1, 1, "#E55381");
+        if (!sip) Steam(7, 9, 500);
+        if (Once(1, 3200)) Emit("heart", X - side * 5, 11, 0, 7, 1600, 0.6, "#E55381");
+    }
+
+    void Hat(double tip)
+    {
+        double y = -9 - tip;
+        props.Add(new Px(-4.5, y, 9, 1, "#2B2B33"));
+        props.Add(new Px(-3, y - 4, 6, 4, "#2B2B33"));
+        props.Add(new Px(-3, y - 1.2, 6, 1.2, "#D9534F"));
+    }
+
+    /// This frame in pixels: x from his middle, y down from the ground he stands on.
+    public List<Px> Frame()
+    {
+        var list = new List<Px>();
+        foreach (var r in Sprite.Draw(pose))
+            list.Add(new Px((r.X - Sprite.Mid) * sx, -lift - (Sprite.Ground - r.Y) * sy, r.W * sx, r.H * sy, r.Color));
+        list.AddRange(props);
+        if (Act == "" && !world.Held && !world.Falling && (world.Asking || world.Permission))
+            Sprite.Glyph(list, world.Asking ? "quest" : "bang", world.Asking ? -1.9 : -0.9, -lift - 15 + Math.Sin(T / 260) * 0.4, 0.95, "#F2C14E");
+        foreach (var q in parts)
+        {
+            double x = q.X - X, y = -q.Y;
+            if (q.Kind == "confetti") list.Add(new Px(x, y, 1.1, 0.35 + 0.9 * Math.Abs(Math.Sin(q.Age / 110 + q.Spin)), q.Color));
+            else if (q.Kind == "tear") list.Add(new Px(x, y, 0.8, 1.1, q.Color));
+            else if (q.Kind == "steam") { double g = q.W + q.Age / 900; list.Add(new Px(x - g / 2 + Math.Sin(q.Age / 300), y, g, 0.8, q.Color)); }
+            else if (q.Kind == "bit") list.Add(new Px(x, y, q.W, 0.6, q.Color));
+            else Sprite.Glyph(list, q.Kind, x + (q.Kind == "z" ? Math.Sin(q.Age / 420) : 0), y, q.Scale + q.Grow * q.Age / 1000, q.Color);
+        }
+        return list;
+    }
+}
+
+/// Draws a frame; what he does not cover stays see-through and passes clicks on.
+class PetView : FrameworkElement
+{
+    public const int W = 90, H = 46; // the room around him, in pixels
+    static readonly Dictionary<string, Brush> Brushes = new Dictionary<string, Brush>();
+    public double Scale = 6;
+    public List<Px> Frame = new List<Px>();
+
+    static Brush Paint(string color)
+    {
+        Brush b;
+        if (!Brushes.TryGetValue(color, out b))
+        {
+            b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            b.Freeze();
+            Brushes[color] = b;
+        }
+        return b;
+    }
+
+    public void Paint(DrawingContext dc, double midX, double ground)
+    {
+        foreach (var r in Frame)
+        {
+            // Snapped to whole points on both edges, so neighbours always meet.
+            double x0 = Math.Round(midX + r.X * Scale), y0 = Math.Round(ground + r.Y * Scale);
+            double x1 = Math.Round(midX + (r.X + r.W) * Scale), y1 = Math.Round(ground + (r.Y + r.H) * Scale);
+            if (x1 > x0 && y1 > y0) dc.DrawRectangle(Paint(r.Color), null, new Rect(x0, y0, x1 - x0, y1 - y0));
+        }
+    }
+
+    protected override void OnRender(DrawingContext dc) { Paint(dc, W * Scale / 2, H * Scale); }
+}

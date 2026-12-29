@@ -1,0 +1,76 @@
+# Clawd Pet
+
+A small pixel crab that keeps you company while you use Claude Code: on the prompt box in the Claude app, on your Windows desktop, or both.
+
+![Clawd's poses](docs/clawd.png)
+
+*Unofficial fan project. Clawd and Claude belong to Anthropic; this project is not made or endorsed by them.*
+
+## What he does
+
+- **Shows what Claude is doing:** he stretches when you send a prompt, thinks, searches, and opens his laptop when Claude writes code or runs commands. A finished task is confetti.
+- **Brings you Claude's questions:** a pop-up at Clawd on the desktop, answered right there.
+- **Sleeps** in his nightcap when you are away.
+- **Dances** while music plays, in Spotify and other players.
+- **Opens your recent sessions:** press the mouse wheel on him to look into them and to write a prompt.
+- **Speaks nine languages:** German, English, Spanish, French, Italian, Portuguese, Dutch, Polish and Turkish.
+
+## Install
+
+There are two parts. Each works alone; together, the desktop Clawd knows what Claude is doing.
+
+### 1. The mod, for Claude Code
+
+At the prompt of a terminal session:
+
+```
+/plugin install clawd --marketplace bxn2720/clawd-pet
+```
+
+From a shell:
+
+```
+claude plugin install clawd --marketplace bxn2720/clawd-pet
+```
+
+Answer `y` to add the marketplace, then choose a scope. In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `bxn2720/clawd-pet`, then Add plugin.
+
+### 2. Clawd on the desktop, for Windows
+
+Download [`desktop/Clawd.exe`](desktop/Clawd.exe) and start it. It is not signed, so Windows may warn you. If you would rather build it yourself, the compiler that comes with Windows is enough:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
+```
+
+## Use
+
+| On the desktop | |
+|---|---|
+| Click | Backflip |
+| Drag | Carry him around |
+| Mouse wheel press | Recent sessions, projects, and where Clawd is |
+| Right click | Emotes, size, language, quit |
+
+| In Claude | |
+|---|---|
+| `/clawd app` | Only in the app |
+| `/clawd desktop` | Only on the desktop |
+| `/clawd both` | In both places |
+| `/clawd dance` | An emote; `/clawd ?` lists them all |
+
+A prompt goes straight into sessions marked "connected", the ones the mod runs in. For any other session Clawd copies it and opens the session, and you paste it.
+
+## Privacy
+
+Clawd has no network code. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`.
+
+## Tests
+
+```
+claude plugin test .
+```
+
+---
+
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann `desktop/Clawd.exe` herunterladen und starten. Er spricht automatisch die Sprache von Windows.

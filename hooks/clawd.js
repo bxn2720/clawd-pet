@@ -1,0 +1,667 @@
+// Clawd, drawn as pixels out of coloured Boxes: he lives on top of the message box.
+
+const PX = 0.8 // columns one pixel takes
+const TICK = 66 // ms per frame
+
+const BODY = '#D97757'
+const SHADE = '#B65F43'
+const NEAR = '#CC6B4C'
+const EYE = '#17130F'
+const CONFETTI = ['#F2C14E', '#5BC0EB', '#9BC53D', '#E55381', '#B388EB', '#FFFFFF']
+
+// ---------------------------------------------------------------- the sprite
+
+const GW = 30
+const GH = 36
+const GROUND = 28 // the line his feet stand on
+const BL = 11 // the body's left column
+const MID = 15 // his middle, the point he is placed and turned by
+
+const PATTERNS = {
+  z: ['1111', '0010', '0100', '1111'],
+  heart: ['01010', '11111', '11111', '01110', '00100'],
+  note: ['0011', '0010', '0010', '1110', '1110'],
+  bang: ['11', '11', '11', '00', '11'],
+}
+
+function grid() {
+  const cells = new Array(GW * GH).fill(null)
+  const fill = (x, y, w, h, color) => {
+    for (let j = Math.max(0, y); j < Math.min(GH, y + h); j++) {
+      for (let i = Math.max(0, x); i < Math.min(GW, x + w); i++) cells[j * GW + i] = color
+    }
+  }
+  return { cells, fill }
+}
+
+/** The pose as pixels, and what is finer than a pixel (the eyes) as extras. */
+function sprite(pose) {
+  const { cells, fill } = grid()
+  const extras = []
+  const sink = pose.sink ?? 0
+  const top = GROUND - 8 + sink
+  const turn = pose.turn ?? 0
+
+  const arm = (side, how) => {
+    const x = side < 0 ? BL - 2 : BL + 8
+    const dy = how?.dy ?? 0
+    if (how?.up) {
+      fill(x, top - 1 + dy, 2, 2, BODY)
+      fill(side < 0 ? BL - 1 : BL + 8, top + 1 + dy, 1, 1, BODY)
+    } else {
+      fill(x, top + 2 + dy, 2, 2, BODY)
+    }
+  }
+
+  if (turn <= 0) arm(-1, pose.left)
+  if (turn >= 0) arm(1, pose.right)
+
+  fill(BL, top, 8, 6, BODY)
+  ;[0, 2, 5, 7].forEach((c, i) => {
+    fill(BL + c, top + 6, 1, Math.max(0, 2 - sink - (pose.legs?.[i] ?? 0)), BODY)
+  })
+
+  // Turned: the side he turns away from is in shade, the near arm in front.
+  if (turn !== 0) {
+    const c = turn > 0 ? 0 : 7
+    fill(BL + c, top, 1, 6, SHADE)
+    fill(BL + c, top + 6, 1, Math.max(0, 2 - sink - (pose.legs?.[c === 0 ? 0 : 3] ?? 0)), SHADE)
+    fill(turn > 0 ? BL - 1 : BL + 6, top + 2 + (pose.left?.dy ?? 0), 3, 2, NEAR)
+  }
+
+  if (pose.cap) {
+    const b = top - 1
+    fill(BL, b, 8, 1, '#F4EFE6')
+    fill(BL + 1, b - 1, 7, 1, '#4F6FBF')
+    fill(BL + 2, b - 2, 7, 1, '#4F6FBF')
+    fill(BL + 4, b - 3, 5, 1, '#4F6FBF')
+    fill(BL + 8, b - 1, 2, 1, '#3E5AA3')
+    fill(BL + 9, b, 1, 1, '#3E5AA3')
+    fill(BL + 9, b + 1, 2, 2, '#F4EFE6')
+  }
+
+  const ex = [BL + 1 + turn, BL + 6 + turn]
+  const ey = top + 1
+  const lx = (pose.look?.x ?? 0) * 0.6
+  const ly = (pose.look?.y ?? 0) * 0.5
+
+  if (pose.angle) {
+    ex.forEach(x => fill(x, ey, 1, 1, EYE))
+  } else {
+    ex.forEach((x, i) => {
+      if (pose.eyes === 'closed') extras.push([x - 0.1, ey + 0.65, 1.2, 0.35, EYE])
+      else if (pose.eyes === 'half') extras.push([x + lx, ey + 0.5, 1, 0.6, EYE])
+      else if (pose.eyes === 'wide') extras.push([x - 0.15, ey - 0.3, 1.3, 1.5, EYE])
+      else if (pose.eyes === 'happy') {
+        extras.push([x - 0.35, ey + 0.45, 0.6, 0.6, EYE])
+        extras.push([x + 0.1, ey, 0.8, 0.6, EYE])
+        extras.push([x + 0.75, ey + 0.45, 0.6, 0.6, EYE])
+      } else if (pose.eyes === 'sad') {
+        extras.push([x, ey + 0.4, 1, 0.9, EYE])
+        extras.push([x + (i === 0 ? -0.4 : 0.2), ey - 0.3, 1.2, 0.35, SHADE])
+      } else extras.push([x + lx, ey + ly, 1, 1, EYE])
+    })
+  }
+
+  if (pose.mouth) {
+    const m = pose.mouth
+    extras.push([MID - m / 2, top + 2.6, m, m, '#6E2F22'])
+  }
+
+  if (pose.prop === 'laptop') {
+    fill(BL + 1, GROUND - 4, 6, 4, '#C5CAD1')
+    fill(BL, GROUND - 1, 8, 1, '#8C939D')
+    extras.push([MID - 0.5, GROUND - 3, 1, 1, '#FFFFFF'])
+  }
+  if (pose.prop === 'glass') {
+    const gx = BL + 8 + Math.round(pose.glass?.x ?? 0)
+    const gy = top + Math.round(pose.glass?.y ?? 0)
+    fill(gx, gy - 3, 3, 3, '#BFE3F5')
+    fill(gx, gy - 4, 3, 1, '#E3E6EA')
+    fill(gx, gy, 3, 1, '#E3E6EA')
+    fill(gx - 1, gy - 3, 1, 3, '#E3E6EA')
+    fill(gx + 3, gy - 3, 1, 3, '#E3E6EA')
+    fill(gx + 1, gy + 1, 1, 2, '#8A5A3C')
+  }
+
+  return { cells: pose.angle ? turned(cells, pose.angle) : cells, extras }
+}
+
+/** Rotates the pixels about his middle, in half pixels so his outline stays clean. */
+function turned(cells, degrees) {
+  const out = new Array(GW * GH * 4).fill(null)
+  const a = (degrees * Math.PI) / 180
+  const cos = Math.cos(a)
+  const sin = Math.sin(a)
+  const cy = GROUND - 4
+  for (let y = 0; y < GH * 2; y++) {
+    for (let x = 0; x < GW * 2; x++) {
+      const dx = (x + 0.5) / 2 - MID
+      const dy = (y + 0.5) / 2 - cy
+      const sx = Math.floor(MID + dx * cos + dy * sin)
+      const sy = Math.floor(cy - dx * sin + dy * cos)
+      if (sx >= 0 && sx < GW && sy >= 0 && sy < GH) out[y * GW * 2 + x] = cells[sy * GW + sx]
+    }
+  }
+  return out
+}
+
+/** Merges equal pixels into few rectangles: `[x, y, w, h, color]`, `fine` cells to a pixel. */
+function rects(cells, fine) {
+  const W = GW * fine
+  const H = GH * fine
+  const used = new Array(cells.length).fill(false)
+  const list = []
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const color = cells[y * W + x]
+      if (!color || used[y * W + x]) continue
+      let w = 1
+      while (x + w < W && cells[y * W + x + w] === color && !used[y * W + x + w]) w++
+      let h = 1
+      const fits = row => {
+        for (let i = x; i < x + w; i++) {
+          if (cells[row * W + i] !== color || used[row * W + i]) return false
+        }
+        return true
+      }
+      while (y + h < H && fits(y + h)) h++
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) used[j * W + i] = true
+      list.push([x / fine, y / fine, w / fine, h / fine, color])
+    }
+  }
+  return list
+}
+
+function pattern(name, x, y, scale, color) {
+  const list = []
+  PATTERNS[name].forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] !== '1') continue
+      let w = 1
+      while (row[i + w] === '1') w++
+      list.push([x + i * scale, y + j * scale, w * scale, scale, color])
+      i += w
+    }
+  })
+  return list
+}
+
+// ------------------------------------------------------------------ the pet
+
+/** How long each emote runs, in ms. `walk` ends where it arrives. */
+const LENGTH = {
+  flip: 1250,
+  party: 4200,
+  happy: 1500,
+  wave: 2000,
+  dance: 3800,
+  sad: 4200,
+  startle: 900,
+  yawn: 2200,
+  love: 1500,
+  look: 2200,
+  stretch: 2000,
+}
+
+const rand = (a, b) => a + Math.random() * (b - a)
+/** He mostly just stands there: something of his own every few minutes at most. */
+const rest = () => rand(180_000, 420_000)
+const pick = list => list[Math.floor(Math.random() * list.length)]
+
+function born(props) {
+  return {
+    props,
+    seen: props.nonce ?? 0,
+    pinged: props.activity ?? 0,
+    t: 0,
+    cx: null,
+    act: null,
+    asleep: false,
+    active: 0,
+    blinkAt: 1500,
+    blinks: 0,
+    idleAt: 180000,
+    checkAt: 1500,
+    parts: [],
+    focused: true,
+    look: { x: 0, y: 0 },
+    pose: {},
+    lift: 0,
+    sx: 1,
+    sy: 1,
+  }
+}
+
+function start(s, name, extra) {
+  s.act = { name, at: s.t, marks: {}, ...extra }
+}
+
+function wake(s, gently) {
+  s.active = s.t
+  if (!s.asleep) return
+  s.asleep = false
+  s.idleAt = s.t + rest()
+  if (!gently) start(s, 'startle')
+}
+
+/** True once per emote, the first frame past `ms`. */
+function once(s, mark, ms) {
+  if (s.act.marks[mark] || s.t - s.act.at < ms) return false
+  s.act.marks[mark] = true
+  return true
+}
+
+function confetti(s, count) {
+  for (let i = 0; i < count; i++) {
+    const side = i % 2 ? 1 : -1
+    s.parts.push({
+      kind: 'confetti',
+      x: s.cx + side * 5,
+      y: 6,
+      vx: side * rand(-6, 24),
+      vy: rand(24, 52),
+      g: 52,
+      drag: 1.1,
+      life: rand(1800, 3000),
+      age: 0,
+      spin: rand(0, 6),
+      color: pick(CONFETTI),
+    })
+  }
+}
+
+function emit(s, kind, part) {
+  s.parts.push({ kind, x: s.cx, y: 10, vx: 0, vy: 5, g: 0, drag: 0, life: 1600, age: 0, scale: 0.6, ...part })
+}
+
+/** Whether he would stand clear of text and of the interface at `cx`. */
+function isFree(s, cx, world) {
+  const x0 = (cx - 7) * PX
+  const x1 = (cx + 7) * PX
+  const y0 = world.rows - (9 * PX) / world.ratio
+  return !world.beneath.some(
+    b => b.x < x1 && b.x + b.columns > x0 && b.y + b.rows > y0 + 0.1 && b.y < world.rows - 0.1,
+  )
+}
+
+function step(s, world) {
+  const dt = TICK / 1000
+  s.t += TICK
+  const p = s.props
+  const home = world.width - 11
+  if (s.cx === null) s.cx = home
+  s.cx = Math.min(Math.max(s.cx, 11), Math.max(11, home))
+
+  // What happened outside: a new emote, typing, the window coming back.
+  if (p.activity !== s.pinged) {
+    s.pinged = p.activity
+    wake(s)
+  }
+  if (world.focused !== s.focused) {
+    s.focused = world.focused
+    if (world.focused) wake(s)
+  }
+  if (p.isWorking) wake(s)
+  if (p.nonce !== s.seen) {
+    s.seen = p.nonce
+    s.active = s.t
+    if (p.emote === 'sleep') {
+      s.act = null
+      s.asleep = true
+    } else {
+      s.asleep = false
+      if (LENGTH[p.emote]) start(s, p.emote)
+    }
+    s.idleAt = s.t + rest()
+  }
+
+  // Asleep after a while of nothing: a yawn first, then the cap.
+  const isQuiet = !p.isWorking
+  if (isQuiet && !s.asleep && s.act?.name !== 'yawn' && s.t - s.active > p.sleepAfter) {
+    start(s, 'yawn')
+  }
+
+  if (s.act && LENGTH[s.act.name] && s.t - s.act.at >= LENGTH[s.act.name]) {
+    if (s.act.name === 'yawn') s.asleep = true
+    s.act = null
+  }
+
+  // Alive while nothing goes on.
+  if (isQuiet && !s.act && !s.asleep) {
+    if (s.t > s.checkAt) {
+      s.checkAt = s.t + 1200
+      if (!isFree(s, s.cx, world)) {
+        for (let cx = home; cx >= 11; cx -= 3) {
+          if (isFree(s, cx, world)) {
+            if (Math.abs(cx - s.cx) > 2) start(s, 'walk', { to: cx })
+            break
+          }
+        }
+      }
+    }
+    if (!s.act && s.t > s.idleAt && world.focused && !world.still) {
+      s.idleAt = s.t + rest()
+      const next = pick(['look', 'look', 'look', 'stretch', 'stretch', 'walk', 'wave', 'flip'])
+      if (next === 'walk') {
+        const to = Math.min(home, Math.max(11, s.cx + pick([-1, 1]) * rand(12, 34)))
+        if (Math.abs(to - s.cx) > 6 && isFree(s, to, world)) start(s, 'walk', { to })
+      } else start(s, next)
+    }
+  }
+
+  animate(s, world)
+
+  for (const q of s.parts) {
+    q.age += TICK
+    q.vy -= q.g * dt
+    q.vx *= 1 - q.drag * dt
+    if (q.kind === 'confetti') q.vy = Math.max(q.vy, -13)
+    q.x += q.vx * dt
+    q.y += q.vy * dt
+  }
+  s.parts = s.parts.filter(q => q.age < q.life && q.y > 0)
+}
+
+/** Sets this frame's pose, height and stretch from what he is doing. */
+function animate(s, world) {
+  const p = s.props
+  const pose = { eyes: 'open', look: { ...s.look } }
+  let lift = 0
+  let sx = 1
+  let sy = 1
+  const breath = Math.sin(s.t / 520)
+  const high = Math.max(4, Math.min(16, world.height - 13))
+
+  const hop = (ms, height) => {
+    const k = (ms % 420) / 420
+    const up = Math.sin(Math.PI * k)
+    lift = up * height
+    sy = 1 + (up > 0.35 ? 0.06 : -0.14 * (1 - up / 0.35))
+    sx = 2 - sy
+  }
+  const flip = ms => {
+    if (ms < 200) {
+      sy = 1 - 0.28 * Math.sin((ms / 200) * (Math.PI / 2))
+      sx = 1.14
+    } else if (ms < 980) {
+      const k = (ms - 200) / 780
+      lift = 4 * high * k * (1 - k)
+      pose.angle = -Math.round((360 * k) / 15) * 15 || -1
+    } else {
+      const k = Math.min(1, (ms - 980) / 270)
+      sy = 0.76 + 0.24 * k
+      sx = 1.16 - 0.16 * k
+      pose.eyes = 'happy'
+    }
+  }
+
+  // Blinking, now and then twice.
+  if (s.t > s.blinkAt) {
+    if (s.t > s.blinkAt + 130) {
+      s.blinks = s.blinks ? 0 : Math.random() < 0.25 ? 1 : 0
+      s.blinkAt = s.t + (s.blinks ? 140 : rand(2200, 5200))
+    } else pose.eyes = 'closed'
+  }
+
+  const act = s.act
+  const ms = act ? s.t - act.at : 0
+
+  if (world.still) {
+    // Less motion asked for: one still pose for each thing he does.
+    pose.eyes = act?.name === 'sad' ? 'sad' : act ? 'happy' : 'open'
+    if (s.asleep) Object.assign(pose, { eyes: 'closed', cap: true, sink: 2 })
+    else if (p.isWorking && !act) pose.prop = 'laptop'
+    if (act?.name === 'walk') {
+      s.cx = act.to
+      s.act = null
+    }
+    s.parts = []
+  } else if (act) {
+    switch (act.name) {
+      case 'flip':
+        flip(ms)
+        break
+      case 'party':
+        if (once(s, 'a', 60)) confetti(s, 30)
+        if (once(s, 'b', 1500)) confetti(s, 24)
+        if (ms < 1250) flip(ms)
+        else {
+          hop(ms - 1250, 4.5)
+          pose.eyes = 'happy'
+          const wag = Math.floor(ms / 140) % 2
+          pose.left = { up: true, dy: -wag }
+          pose.right = { up: true, dy: wag - 1 }
+        }
+        break
+      case 'happy':
+        hop(ms, 3.5)
+        pose.eyes = 'happy'
+        pose.left = { up: true }
+        pose.right = { up: true }
+        break
+      case 'wave':
+        pose.right = { up: true, dy: Math.floor(ms / 170) % 2 ? -1 : 0 }
+        pose.eyes = ms > 300 && ms < 1700 ? 'happy' : 'open'
+        break
+      case 'dance': {
+        const beat = Math.floor(ms / 240)
+        const side = beat % 2 ? 1 : -1
+        pose.left = side < 0 ? { up: true } : { dy: 1 }
+        pose.right = side > 0 ? { up: true } : { dy: 1 }
+        pose.legs = side < 0 ? [1, 0, 0, 0] : [0, 0, 0, 1]
+        pose.eyes = beat % 8 < 6 ? 'happy' : 'open'
+        s.cx += side * 0.35
+        lift = beat % 4 === 3 ? 1 : 0
+        if (beat % 3 === 0 && act.note !== beat) {
+          act.note = beat
+          emit(s, 'note', { x: s.cx + side * 9, y: 9, vx: side * 2, vy: 6, color: pick(CONFETTI) })
+        }
+        break
+      }
+      case 'sad':
+        pose.eyes = 'sad'
+        pose.sink = 1
+        pose.left = { dy: 1 }
+        pose.right = { dy: 1 }
+        sy = 0.97 + breath * 0.015
+        if (Math.floor(ms / 900) !== act.tear) {
+          act.tear = Math.floor(ms / 900)
+          emit(s, 'tear', { x: s.cx + (act.tear % 2 ? 2.6 : -2.6), y: 5, vy: 0, g: 14, life: 900, color: '#7CC6F2' })
+        }
+        break
+      case 'startle':
+        lift = ms < 320 ? Math.sin((Math.PI * ms) / 320) * 4 : 0
+        pose.eyes = 'wide'
+        pose.left = { up: true }
+        pose.right = { up: true }
+        if (once(s, 'a', 0)) emit(s, 'bang', { x: s.cx - 0.6, y: 15, vy: 1, life: 800, color: '#F2C14E' })
+        break
+      case 'yawn': {
+        const k = Math.sin(Math.PI * Math.min(1, ms / 1500))
+        pose.eyes = ms > 350 ? 'closed' : 'half'
+        pose.mouth = ms < 1500 ? 2.2 * k : 0
+        sy = 1 + 0.07 * k
+        pose.right = ms < 1500 ? { up: true } : undefined
+        pose.sink = ms > 1700 ? 1 : 0
+        break
+      }
+      case 'love':
+        pose.eyes = 'happy'
+        sy = 1 + 0.04 * Math.sin(ms / 90)
+        if (once(s, 'a', 0) || once(s, 'b', 450)) {
+          emit(s, 'heart', { x: s.cx + rand(-6, 4), y: 11, vy: 7, color: '#E55381' })
+        }
+        break
+      case 'stretch': {
+        const k = Math.sin((Math.PI * ms) / 2000)
+        sy = 1 + 0.24 * k
+        sx = 1 - 0.1 * k
+        pose.left = { up: true }
+        pose.right = { up: true }
+        pose.eyes = k > 0.45 ? 'closed' : 'half'
+        break
+      }
+      case 'look':
+        pose.look = { x: ms < 1000 ? -1 : 1, y: 0 }
+        if (Math.abs(ms - 1000) < 90) pose.eyes = 'closed'
+        break
+      case 'walk': {
+        const way = act.to - s.cx
+        const dir = Math.sign(way)
+        const stride = Math.floor(s.t / 130) % 2
+        pose.turn = dir
+        pose.legs = stride ? [1, 0, 1, 0] : [0, 1, 0, 1]
+        pose.left = { dy: stride }
+        lift = stride ? 0.4 : 0
+        s.cx += dir * Math.min(Math.abs(way), 1)
+        if (Math.abs(way) <= 1) s.act = null
+        break
+      }
+    }
+  } else if (s.asleep) {
+    pose.eyes = 'closed'
+    pose.cap = true
+    pose.sink = 2
+    pose.left = { dy: 1 }
+    pose.right = { dy: 1 }
+    sy = 1 + 0.045 * Math.sin(s.t / 900)
+    if (!s.zAt || s.t > s.zAt) {
+      s.zAt = s.t + 1500
+      emit(s, 'z', { x: s.cx + 6, y: 10, vx: 2.2, vy: 4, life: 3200, scale: 0.45, grow: 0.15, color: '#AFC3F0' })
+    }
+  } else if (p.isWorking) {
+    const tap = Math.floor(s.t / 150) % 2
+    if (p.work === 'search') {
+      const sweep = Math.sin(s.t / 480)
+      pose.prop = 'glass'
+      pose.glass = { x: 1 + sweep, y: 1 }
+      pose.right = { dy: 0 }
+      pose.look = { x: sweep, y: 0 }
+    } else if (p.work === 'code') {
+      pose.prop = 'laptop'
+      pose.left = { dy: tap }
+      pose.right = { dy: 1 - tap }
+      pose.look = { x: Math.floor(s.t / 700) % 2 ? 0.5 : -0.5, y: 1 }
+      if (!s.bitAt || s.t > s.bitAt) {
+        s.bitAt = s.t + rand(350, 800)
+        emit(s, 'bit', { x: s.cx + rand(-5, 5), y: 9, vy: 7, life: 1100, w: rand(0.8, 2.4), color: pick(CONFETTI) })
+      }
+    } else {
+      pose.right = { up: true, dy: 1 }
+      pose.look = { x: 0.6, y: -1 }
+      sy = 1 + breath * 0.02
+    }
+  } else {
+    sy = 1 + breath * 0.02
+  }
+
+  s.pose = pose
+  s.lift = lift
+  s.sx = sx
+  s.sy = sy
+}
+
+/** This frame as rectangles in pixels, `y` counted down from the region's top. */
+function frame(s, height) {
+  const list = []
+  const { cells, extras } = sprite(s.pose)
+  const place = ([x, y, w, h, color]) => {
+    list.push([
+      s.cx + (x - MID) * s.sx,
+      height - s.lift - (GROUND - y) * s.sy,
+      w * s.sx,
+      h * s.sy,
+      color,
+    ])
+  }
+  // A hair of overlap, so no seam shows between two rectangles.
+  rects(cells, s.pose.angle ? 2 : 1).forEach(([x, y, w, h, color]) => place([x, y, w + 0.04, h + (y + h >= GROUND ? 0 : 0.04), color]))
+  extras.forEach(place)
+
+  if (s.props.isWorking && s.props.work === 'think' && !s.act && !s.asleep) {
+    const lit = Math.floor(s.t / 380) % 4
+    for (let i = 0; i < 3; i++) {
+      list.push([s.cx + 5 + i * 2.2, height - 12.5 - (lit === i ? 0.7 : 0), 1.3, 1.3, lit > i ? '#E8E3DA' : '#8D877E'])
+    }
+  }
+
+  for (const q of s.parts) {
+    const y = height - q.y
+    if (q.kind === 'confetti') {
+      const flat = Math.abs(Math.sin(q.age / 110 + q.spin))
+      list.push([q.x, y, 1.1, 0.35 + 0.9 * flat, q.color])
+    } else if (q.kind === 'tear') list.push([q.x, y, 0.8, 1.1, q.color])
+    else if (q.kind === 'bit') list.push([q.x, y, q.w, 0.6, q.color])
+    else {
+      const scale = q.scale + (q.grow ?? 0) * (q.age / 1000)
+      const sway = q.kind === 'z' ? Math.sin(q.age / 420) : 0
+      list.push(...pattern(q.kind, q.x + sway, y, scale, q.color))
+    }
+  }
+  return list
+}
+
+const round = n => Math.round(n * 1000) / 1000
+
+export default function Clawd(props, surface) {
+  const { Box } = surface.elements
+  const ratio = props.ratio
+  // The size comes with the props, so the first frame has one before layout.
+  const columns = surface.columns || props.columns
+  const rows = surface.rows || props.rows
+  const width = columns / PX
+  const height = (rows * ratio) / PX
+
+  let s = surface.state?.s
+  if (!s) {
+    s = born(props)
+    surface.setState({ s })
+    let last = ''
+    surface.every(TICK, () => {
+      const world = { ...s.world, beneath: surface.beneath ?? [], focused: surface.isWindowFocused, still: surface.isMotionReduced }
+      step(s, world)
+      const drawn = frame(s, world.height)
+      const next = JSON.stringify(drawn.map(r => r.slice(0, 4).map(n => Math.round(n * 20))))
+      if (next === last) return
+      last = next
+      s.drawn = drawn
+      surface.setState({ s })
+    })
+    surface.onPointer(e => {
+      if (e.type === 'down') {
+        const slept = s.asleep
+        wake(s)
+        if (!slept) start(s, s.props.isWorking ? 'happy' : 'flip')
+      } else if (e.type === 'enter') {
+        const slept = s.asleep
+        wake(s)
+        if (!slept && !s.act && !s.props.isWorking) start(s, 'love')
+      } else if (e.type === 'move') {
+        const x = (e.fine?.x ?? e.x + 0.5) / PX
+        s.look = { x: Math.max(-1, Math.min(1, (x - s.cx) / 5)), y: 0 }
+      } else if (e.type === 'leave') s.look = { x: 0, y: 0 }
+    })
+  }
+  s.props = props
+  s.world = { width, height, rows, ratio, beneath: [], focused: true, still: false }
+  if (!s.drawn) {
+    if (s.cx === null) s.cx = width - 11
+    s.drawn = frame(s, height)
+  }
+
+  return h(
+    Box,
+    { mono: true, position: 'relative', width: columns, height: rows, flexShrink: 0 },
+    ...s.drawn.map(([x, y, w, hh, color]) =>
+      h(Box, {
+        position: 'absolute',
+        left: round(x * PX),
+        top: round((y * PX) / ratio),
+        width: round(w * PX),
+        height: round((hh * PX) / ratio),
+        backgroundColor: color,
+      }),
+    ),
+  )
+}

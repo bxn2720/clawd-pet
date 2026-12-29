@@ -1,0 +1,161 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+import { DESK, EMOTES, LANGUAGES, PLACES, emoteOf, plain, wordsIn } from '../hooks/texts'
+
+const QUESTIONS = [
+  { question: 'Welche Farbe?', header: 'Farbe', multiSelect: false, options: [{ label: 'Rot', description: '' }, { label: 'Blau', description: '' }] },
+]
+
+const key = (e: { path: string }) => e.path.replaceAll('\\', '/')
+
+/** A folder in memory beneath the mod, as the desktop sees it. */
+const disk = (on: any) => {
+  const files = new Map<string, string>()
+  on('env.get', () => ({ value: 'C:/Users/x' }))
+  on('session.id', () => ({ value: 's1' }))
+  on('fs.write', (_: unknown, e: any) => (files.set(key(e), e.text), { value: undefined }))
+  on('fs.exists', (_: unknown, e: any) => ({ value: files.has(key(e)) }))
+  on('fs.read', (_: unknown, e: any) => ({ value: files.get(key(e)) }))
+  on('fs.remove', (_: unknown, e: any) => (files.delete(key(e)), { value: undefined }))
+
+  return files
+}
+const FILE = 'C:/Users/x/.claude/clawd/sessions/s1.json'
+const ANSWER = 'C:/Users/x/.claude/clawd/answers/q1.json'
+
+test('an answer given on the desktop answers Claude', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  on('tool.call', () => new Promise(() => {}) as never)
+  const call = $.tool.call({ tool: 'AskUserQuestion', tool_use_id: 'q1', questions: QUESTIONS } as never) as Promise<any>
+  await clock.advance(500)
+  expect(JSON.parse(files.get(FILE)!).ask.id).toBe('q1')
+  files.set(ANSWER, JSON.stringify({ id: 'q1', answers: { 'Welche Farbe?': 'Blau' } }))
+  await clock.advance(1000)
+  expect((await call).result.answers).toEqual({ 'Welche Farbe?': 'Blau' })
+  expect(files.has(ANSWER)).toBe(false)
+  await clock.advance(100)
+  expect(JSON.parse(files.get(FILE)!).ask).toBe(null)
+})
+
+test('an answer given in Claude closes the one on the desktop', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  on('tool.call', () => ({ result: { questions: QUESTIONS, answers: { 'Welche Farbe?': 'Rot' } } }) as never)
+  const ran = (await $.tool.call({ tool: 'AskUserQuestion', tool_use_id: 'q1', questions: QUESTIONS } as never)) as any
+  expect(ran.result.answers).toEqual({ 'Welche Farbe?': 'Rot' })
+  await clock.advance(100)
+  expect(JSON.parse(files.get(FILE)!).ask).toBe(null)
+})
+
+test('the desktop hears of work and of a task done', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  on('tool.call', () => ({ result: {} }) as never)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  await $.turn.start({ text: 'x', turnId: 't' })
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await clock.advance(10)
+  expect(JSON.parse(files.get(FILE)!)).toMatchObject({ working: true, work: 'code', emote: 'stretch', nonce: 1 })
+  await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, turnId: 't', reason: 'answer' })
+  await clock.advance(10)
+  expect(JSON.parse(files.get(FILE)!)).toMatchObject({ working: false, emote: 'party', nonce: 2 })
+})
+
+test('the command reaches what only the desktop can do', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  const ran = (await $.command.run({ command: 'clawd', args: 'Hula' } as never)) as { text: string }
+  expect(ran.text).toContain('Desktop')
+  await clock.advance(10)
+  expect(JSON.parse(files.get(FILE)!)).toMatchObject({ emote: 'hula', nonce: 1 })
+})
+
+test('a prompt typed at the desktop is sent once, an old one never', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  const sent: string[] = []
+  on('command.register', () => ({ value: { command: 'clawd' } }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('prompt.submit', (_, e) => (sent.push(e.text), { text: e.text }) as never)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+  await clock.advance(100)
+  const path = 'C:/Users/x/.claude/clawd/prompts/s1.json'
+  files.set(path, JSON.stringify({ text: 'Hallo Claude', at: 1_000_000 }))
+  await clock.advance(3000)
+  expect(sent).toEqual(['Hallo Claude'])
+  expect(files.has(path)).toBe(false)
+  files.set(path, JSON.stringify({ text: 'von gestern', at: 1 }))
+  await clock.advance(3000)
+  expect(sent).toEqual(['Hallo Claude'])
+})
+
+test('he answers in the language chosen on the desktop', async ($, on) => {
+  const files = disk(on)
+  const run = async (args: string) => ((await $.command.run({ command: 'clawd', args } as never)) as { text: string }).text
+  const choose = (text: string) => files.set('C:/Users/x/.claude/clawd/sprache.txt', text)
+  choose('de')
+  expect(await run('fliegen')).toContain('kennt Clawd nicht')
+  choose('auto en')
+  expect(await run('fliegen')).toContain("doesn't know that")
+  expect(await run('crab')).toContain('on the desktop')
+  choose('fr')
+  expect(await run('fliegen')).toContain('ne connaît pas')
+  choose('xx')
+  expect(await run('fliegen')).toContain("doesn't know that")
+})
+
+test('every word is known, and means one thing in all languages', () => {
+  const meant = new Map<string, string>()
+  for (const [id, words] of Object.entries({ ...EMOTES, ...DESK, ...PLACES })) {
+    expect(words.split(' ').length).toBe(LANGUAGES.length)
+    for (const word of words.split(' ')) {
+      expect(`${word}: ${meant.get(plain(word)) ?? id}`).toBe(`${word}: ${id}`)
+      meant.set(plain(word), id)
+    }
+  }
+  expect(emoteOf(EMOTES, 'Üzgün')).toBe('sad')
+  expect(emoteOf(DESK, 'sapka')).toBe('hat')
+  expect(emoteOf(EMOTES, 'xyz')).toBe(undefined)
+  expect(wordsIn(EMOTES, 'en')).toContain('confetti')
+})
+
+test('he leaves the app when wanted on the desktop alone, and comes back', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const files = disk(on)
+  on('command.register', () => ({ value: { command: 'clawd' } }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  const PLACE = 'C:/Users/x/.claude/clawd/ort.txt'
+  files.set('C:/Users/x/.claude/clawd/sprache.txt', 'de')
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+  const stage = {
+    plugin: 'clawd', surface: 'desktop', component: 'BesidePrompt', requestId: 'beside',
+    props: { maxColumns: 10, floatRows: 30, floatColumns: 100, isWorking: false, view: {} },
+  } as const
+  const isThere = async () => {
+    const ui = await $.ui.mount(stage)
+    const found = (await ui.find({ type: 'Client' })) !== undefined
+    await ui.unmount()
+    return found
+  }
+  expect(await isThere()).toBe(true)
+  const run = async (args: string) => ((await $.command.run({ command: 'clawd', args } as never)) as { text: string }).text
+  expect(await run('desktop')).toContain('nur auf dem Desktop')
+  expect(files.get(PLACE)).toBe('desktop')
+  expect(await isThere()).toBe(false)
+  expect(await run('Beides')).toContain('in der App und auf dem Desktop')
+  expect(await isThere()).toBe(true)
+  for (const [word, there] of [['app', true], ['desktop', false], ['both', true]] as const) {
+    await run(word)
+    expect(files.get(PLACE)).toBe(word)
+    expect(await isThere()).toBe(there)
+  }
+  // Chosen in the menu on the desktop: he follows within moments.
+  files.set(PLACE, 'desktop')
+  await clock.advance(1500)
+  expect(await isThere()).toBe(false)
+  files.set(PLACE, 'app')
+  await clock.advance(1500)
+  expect(await isThere()).toBe(true)
+})

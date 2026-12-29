@@ -1,0 +1,340 @@
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
+
+import type { Show, Work } from '../types'
+import { ASKING } from './ask'
+import { DESK, EMOTES, LANGUAGES, PLACES, TEXTS, emoteOf, wordsIn } from './texts'
+import type { Language } from './texts'
+
+const FIRST: Show = { emote: 'wave', nonce: 0, activity: 0, work: 'think' }
+const show = atom({ plugin: 'clawd', key: 'show' } as const, FIRST)
+
+const SEARCHES = /^(Read|Grep|Glob|WebSearch|WebFetch|ToolSearch|LSP)$|search|fetch|read|find|list|get_/i
+
+const CODES = /^(Edit|MultiEdit|Write|NotebookEdit|Bash|PowerShell)$/
+
+const play = ($: EngineInterface, emote: string) =>
+  update($, show, s => ({ ...s, emote, nonce: s.nonce + 1 }))
+const doing = ($: EngineInterface, work: Work) =>
+  update($, show, s => (s.work === work ? s : { ...s, work }))
+
+
+// ---- the line to Clawd on the desktop: he reads one small file for each
+// session, and leaves the answer to a question in another.
+
+type Told = {
+  working: boolean
+  work: Work
+  permission: boolean
+  emote: string
+  nonce: number
+  ask: { id: string; questions: readonly unknown[] } | null
+}
+const told: Told = { working: false, work: 'think', permission: false, emote: '', nonce: 0, ask: null }
+let root: string | undefined
+let file: string | undefined
+let writing: Promise<unknown> = Promise.resolve()
+
+let language: Language = 'en'
+
+/** Finds the folder shared with the desktop; false where there is no home. */
+const find = async ($: EngineInterface) => {
+  if (root !== undefined) return true
+  const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
+  if (home === undefined) return false
+  root = `${home}/.claude/clawd`
+
+  return true
+}
+
+/** The language Clawd speaks on the desktop; without him there, the computer's own. */
+const listen = async ($: EngineInterface) => {
+  let code = ''
+  try {
+    const path = (await find($)) ? `${root}/sprache.txt` : ''
+    if (path !== '' && (await $.fs.exists(path))) code = (await $.fs.read(path)).trim().split(' ').pop() ?? ''
+    else code = Intl.DateTimeFormat().resolvedOptions().locale.slice(0, 2)
+  } catch {
+    // English it is.
+  }
+  language = LANGUAGES.find(known => known === code) ?? 'en'
+}
+
+const write = async ($: EngineInterface) => {
+  if (file === undefined) {
+    if (!(await find($))) return
+    file = `${root}/sessions/${await $.session.id()}.json`
+  }
+  await $.fs.write(file, JSON.stringify({ ...told, at: await $.clock.now() }))
+}
+
+/** Writes what changed, one write after the other; never holds or fails a hook. */
+const tell = ($: EngineInterface, change: Partial<Told> = {}) => {
+  Object.assign(told, change)
+  writing = writing.then(() => write($)).catch(() => undefined)
+}
+
+/** The answers left for question `id`, taken away as they are read. */
+const take = async ($: EngineInterface, id: string): Promise<Record<string, string> | undefined> => {
+  const path = `${root}/answers/${id}.json`
+  if (root === undefined || !(await $.fs.exists(path))) return undefined
+  const left = JSON.parse(await $.fs.read(path)) as { id: string; answers: Record<string, string> }
+  await $.fs.remove(path)
+
+  return left.id === id ? left.answers : undefined
+}
+
+let isPlacing = false
+/** Where the person wants him: the desktop's menu and `/clawd` write the same file. */
+const place = async ($: EngineInterface) => {
+  if (isPlacing) return
+  isPlacing = true
+  try {
+    if (!(await find($))) return
+    const path = `${root}/ort.txt`
+    const isAway = (await $.fs.exists(path)) && (await $.fs.read(path)).trim() === 'desktop'
+    await update($, show, s => ((s.isAway ?? false) === isAway ? s : { ...s, isAway }))
+  } catch {
+    // Half written: the next look has it whole.
+  } finally {
+    isPlacing = false
+  }
+}
+
+let isHearing = false
+/** A prompt the person typed at Clawd on the desktop, for this session. */
+const hear = async ($: EngineInterface) => {
+  if (root === undefined || isHearing) return
+  isHearing = true
+  try {
+    const path = `${root}/prompts/${await $.session.id()}.json`
+    if (!(await $.fs.exists(path))) return
+    const left = JSON.parse(await $.fs.read(path)) as { text?: unknown; at?: unknown }
+    await $.fs.remove(path)
+    // One left lying from an earlier day is not sent any more.
+    const isNew = typeof left.at === 'number' && (await $.clock.now()) - left.at < 120_000
+    if (isNew && typeof left.text === 'string' && left.text.trim() !== '') {
+      void $.prompt.submit({ text: left.text, asUser: true }).catch(() => undefined)
+    }
+  } catch {
+    // Half written: the next look has it whole.
+  } finally {
+    isHearing = false
+  }
+}
+
+export const register: Register = (on, options) => {
+  const sleepAfter = Number(options.sleepMinutes ?? 2) * 60_000
+  const ratio = Number(options.cellRatio ?? 2.2)
+  let tools = 0
+  let pingedAt = 0
+
+  on('session.start', async ($, e, next) => {
+    tell($)
+    // A sign of life, so a session that broke off stops counting and one that is
+    // here can be written to from the desktop.
+    $.clock.every(30_000, () => tell($))
+    $.clock.every(1000, () => hear($))
+    $.clock.every(1000, () => place($))
+    await place($)
+    await listen($)
+    await $.command.register({
+      name: 'clawd',
+      description: TEXTS[language].about,
+      argumentHint: `[app | desktop | both | ${wordsIn(EMOTES, language).split(', ').slice(0, 4).join(' | ')} ...]`,
+      immediate: true,
+    })
+
+    return next(e)
+  })
+
+  on('command.run', { command: 'clawd' }, async ($, e) => {
+    const word = e.args.trim().toLowerCase()
+    await listen($)
+    const say = TEXTS[language]
+    const where = emoteOf(PLACES, word) as 'app' | 'desktop' | 'both' | undefined
+    if (where !== undefined && (await find($))) {
+      await $.fs.write(`${root}/ort.txt`, where)
+      await place($)
+
+      return { text: say[where] }
+    }
+    const atDesk = emoteOf(DESK, word)
+    if (atDesk !== undefined) {
+      tell($, { emote: atDesk, nonce: told.nonce + 1 })
+
+      return { text: `${say.desk}: ${word}` }
+    }
+    const emote = word === '' ? 'flip' : emoteOf(EMOTES, word)
+    if (emote === undefined) {
+      return { text: `${say.unknown}: ${wordsIn(EMOTES, language)}. ${say.deskOnly}: ${wordsIn(DESK, language)}. ${wordsIn(PLACES, language).replaceAll(', ', ' | ')}` }
+    }
+    await play($, emote)
+    tell($, { emote, nonce: told.nonce + 1 })
+
+    return { text: `Clawd: ${word || 'backflip'}` }
+  })
+
+  // Typing wakes him. One write in a while is enough, not one for each key.
+  on('prompt.change', async ($, e, next) => {
+    const now = await $.clock.now()
+    if (now - pingedAt > 10_000) {
+      pingedAt = now
+      await update($, show, s => ({ ...s, activity: s.activity + 1 }))
+    }
+
+    return next(e)
+  })
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      tools = 0
+      await doing($, 'think')
+      // A prompt was sent: a short stretch first, then the three dots.
+      if (e.text.trim() !== '') {
+        await play($, 'stretch')
+        tell($, { working: true, work: 'think', emote: 'stretch', nonce: told.nonce + 1 })
+      } else tell($, { working: true, work: 'think' })
+    }
+
+    return next(e)
+  })
+
+  on('tool.call', async ($, e, next) => {
+    tools += 1
+    // The laptop is for code and commands alone; any other tool changes nothing.
+    const tool = String(e.tool)
+    const work = CODES.test(tool) ? 'code' : SEARCHES.test(tool) ? 'search' : told.work
+    await doing($, work)
+    if (told.work !== work) tell($, { work })
+
+    return next(e)
+  })
+
+  // A question shows in Claude and at Clawd on the desktop; the first answer counts.
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
+    await listen($)
+    const id = e.tool_use_id
+    let stop = () => {}
+    const atDesk = new Promise<Record<string, string>>(resolve => {
+      let isLooking = false
+      const timer = $.clock.every(400, async () => {
+        if (isLooking) return
+        isLooking = true
+        const answers = await take($, id).catch(() => undefined)
+        isLooking = false
+        if (answers !== undefined) resolve(answers)
+      })
+      stop = () => timer.cancel()
+    })
+    tell($, { ask: { id, questions: e.questions } })
+    try {
+      const inClaude = next(e)
+      const first = await Promise.race([inClaude.then(ran => ({ ran })), atDesk.then(answers => ({ answers }))])
+      if ('ran' in first) return first.ran
+      inClaude.catch(() => undefined)
+
+      return { result: { questions: e.questions, answers: first.answers } }
+    } finally {
+      stop()
+      if (told.ask?.id === id) tell($, { ask: null })
+    }
+  })
+
+  // A permission is given in Claude alone: Clawd only says that one is due.
+  on('session.state', ($, e, next) => {
+    const permission = e.status === 'waiting' && e.waitingFor === 'permission prompt'
+    if (permission !== told.permission) tell($, { permission })
+
+    return next(e)
+  })
+
+  on('session.end', async ($, e, next) => {
+    await writing
+    if (file !== undefined) await $.fs.remove(file).catch(() => undefined)
+    // After a /clear the session goes on under a new id.
+    file = undefined
+
+    return next(e)
+  })
+
+  // A task done is confetti, a plain answer a little hop.
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      const isTask = tools > 0 || e.durationMs > 60_000
+      const emote = { answer: isTask ? 'party' : 'happy', aborted: 'startle', refusal: 'sad', error: 'sad' }[e.reason]
+      await play($, emote)
+      tell($, { emote, nonce: told.nonce + 1, working: false, permission: false, ask: null })
+    }
+
+    return next(e)
+  })
+
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    // The terminal places whole cells only, too coarse for his pixels.
+    if (e.surface !== 'desktop') {
+      return next(e)
+    }
+    const columns = Math.min(80, Math.floor(e.props.floatColumns))
+    const rows = Math.min(14, Math.floor(e.props.floatRows))
+    if (columns < 20 || rows < 6) {
+      return next(e)
+    }
+    const { emote, nonce, activity, work, isAway } = await read($, show)
+    if (isAway) {
+      return next(e)
+    }
+    const { Box, Client } = $.ui.resolve(e)
+
+    return (
+      <Box width={0} height={1}>
+        <Box position="absolute" anchor="above" right={0} width={columns} height={rows}>
+          <Client
+            key="clawd"
+            module="./clawd.js"
+            width={columns}
+            height={rows}
+            props={{
+              emote,
+              nonce,
+              activity,
+              work,
+              isWorking: e.props.isWorking,
+              sleepAfter,
+              ratio,
+              columns,
+              rows,
+            }}
+          />
+        </Box>
+      </Box>
+    )
+  })
+
+  // The room beside the prompt is gone while Claude asks, so he moves up onto
+  // the question itself. The answer stays the engine's own dialog.
+  on('ui.render', { component: 'AskUserQuestion' }, async ($, e, next) => {
+    if (e.surface !== 'desktop') {
+      return next(e)
+    }
+    if ((await read($, show)).isAway) {
+      return next(e)
+    }
+    const { Box, Svg, Text } = $.ui.resolve(e)
+    const count = e.props.questions.length
+    const say = TEXTS[language]
+
+    return (
+      <Box flexDirection="column">
+        <Box flexDirection="row" alignItems="center" gap={1}>
+          <Svg source={ASKING} alt={say.alt} width={84} height={102} />
+          <Box flexDirection="column" borderStyle="round" borderColor="#D97757" paddingX={1}>
+            <Text bold>{count > 1 ? say.many.replace('{0}', String(count)) : say.one}</Text>
+            <Text dimColor>{say.pick}</Text>
+          </Box>
+        </Box>
+        {await next(e)}
+      </Box>
+    )
+  })
+}
