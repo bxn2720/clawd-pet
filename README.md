@@ -2,9 +2,17 @@
 
 A small pixel crab that keeps you company while you use Claude Code: on the prompt box in the Claude app, on your Windows desktop, or both.
 
-![Clawd's animations](docs/clawd.gif)
-
 *Unofficial fan project. Clawd and Claude belong to Anthropic; this project is not made or endorsed by them.*
+
+## Clawd lives on your computer
+
+![Clawd on a desktop: he walks in, works along with Claude, brings a question, celebrates, dances and falls asleep](docs/desktop.gif)
+
+He stands on your taskbar and gets on with his own life. Most of the time he just stands there and blinks. When you give Claude something to do, he works along; when Claude needs you, he raises his arm. You can pick him up, drop him somewhere else, or send him to the app if you want your desktop to yourself.
+
+### Everything he can do
+
+![Clawd's 20 animations](docs/clawd.gif)
 
 ## What he does
 
