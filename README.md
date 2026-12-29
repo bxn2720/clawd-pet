@@ -22,7 +22,8 @@ He stands on your taskbar and gets on with his own life. Most of the time he jus
 - **Sleeps** in his nightcap when you are away.
 - **Dances** most of the time while music plays, in Spotify and other players.
 - **Opens your recent sessions:** press the mouse wheel on him to look into them and to write a prompt.
-- **Says hello** when he starts, and stays out of the way of games in full screen.
+- **Says hello** when he starts.
+- **Keeps you company in games:** he stays in view over games in full screen, too. He only hides while you give a presentation, and from games in exclusive full screen, which a window above them would disturb.
 - **Speaks nine languages:** German, English, Spanish, French, Italian, Portuguese, Dutch, Polish and Turkish.
 
 ## Install

@@ -44,76 +44,26 @@ static class Native
         SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80 | 0x08000000);
     }
 
-    /// A game, a film or a presentation has the whole screen.
-    public static bool FullScreen()
-    {
-        int s;
-        return SHQueryUserNotificationState(out s) == 0 && s >= 2 && s <= 4;
-    }
-
-    delegate bool Each(IntPtr h, IntPtr l);
-    [StructLayout(LayoutKind.Sequential)] struct Box { public int L, T, R, B; }
-    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
-    [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
-    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Box r);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int t, uint flags);
 
-    static string Owner(IntPtr h)
+    static int State()
     {
-        try
-        {
-            uint id;
-            GetWindowThreadProcessId(h, out id);
-            using (var p = Process.GetProcessById((int)id)) return p.ProcessName;
-        }
-        catch (Exception) { return ""; }
+        int s;
+        return SHQueryUserNotificationState(out s) == 0 ? s : 0;
     }
 
-    static bool Covers(IntPtr h)
-    {
-        Box r;
-        int cloaked;
-        if (h == IntPtr.Zero || !IsWindowVisible(h) || IsIconic(h) || !GetWindowRect(h, out r)) return false;
-        if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return false;
-        // Overlays that clicks pass through, and the desktop itself, are nobody's full screen.
-        if ((GetWindowLong(h, -20) & (0x20 | 0x80)) != 0) return false;
-        var name = new StringBuilder(64);
-        GetClassName(h, name, 64);
-        if (name.ToString() == "Progman" || name.ToString() == "WorkerW") return false;
-        foreach (var s in System.Windows.Forms.Screen.AllScreens)
-            if (r.L <= s.Bounds.Left && r.T <= s.Bounds.Top && r.R >= s.Bounds.Right && r.B >= s.Bounds.Bottom) return true;
-        return false;
-    }
+    /// A game, a film or a presentation has the whole screen.
+    public static bool FullScreen() { int s = State(); return s >= 2 && s <= 4; }
 
-    /// The program that has the full screen. Not always the one in front: a click on
-    /// something else leaves the film where it is.
-    public static string FullOwner()
-    {
-        var h = GetForegroundWindow();
-        if (!Covers(h))
-        {
-            h = IntPtr.Zero;
-            EnumWindows((w, l) => { if (!Covers(w)) return true; h = w; return false; }, IntPtr.Zero);
-        }
-        return h == IntPtr.Zero ? "" : Owner(h);
-    }
-
-    /// The full screen is a film: that he watches along, where a game wants him gone.
-    static bool FilmInFront()
-    {
-        string who = FullOwner();
-        return who == "" ? Music.Video : Music.IsPlayer(who, Music.Loaded);
-    }
+    /// Games and films (2) he keeps you company in. Only where a program owns the screen
+    /// alone and a window above it would throw it out (3), and while you present (4), he goes.
+    public static bool Hides(int state) { return state == 3 || state == 4; }
 
     /// Above a full screen that came after him.
     public static void OnTop(Window w) { SetWindowPos(new WindowInteropHelper(w).Handle, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x200); }
 
     /// Whether he should be out of the way now.
-    public static Func<bool> InTheWay = () => FullScreen() && !FilmInFront();
+    public static Func<bool> InTheWay = () => Hides(State());
 
     public static void ShowClaude()
     {
