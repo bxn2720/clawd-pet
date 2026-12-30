@@ -6,6 +6,7 @@ import { asking } from './ask'
 import { moodOf } from './mood'
 import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, TEXTS, emoteOf, wordsIn } from './texts'
 import type { Language } from './texts'
+import { questionIn } from './wait'
 
 const FIRST: Show = { emote: 'wave', nonce: 0, activity: 0, work: 'think' }
 const show = atom({ plugin: 'clawd', key: 'show' } as const, FIRST)
@@ -41,8 +42,10 @@ type Told = {
   emote: string
   nonce: number
   ask: { id: string; questions: readonly unknown[] } | null
+  /** The question an answer ended with, until the person writes again. */
+  wait: { text: string; at: number } | null
 }
-const told: Told = { working: false, work: 'think', codeSince: 0, permission: false, emote: '', nonce: 0, ask: null }
+const told: Told = { working: false, work: 'think', codeSince: 0, permission: false, emote: '', nonce: 0, ask: null, wait: null }
 let root: string | undefined
 let file: string | undefined
 let writing: Promise<unknown> = Promise.resolve()
@@ -304,8 +307,8 @@ export const register: Register = (on, options) => {
       // After praise or blame he shows how he feels instead.
       if (e.text.trim() !== '' && !(await isMoved($))) {
         await play($, 'stretch')
-        tell($, { working: true, work: 'think', codeSince: 0, emote: 'stretch', nonce: told.nonce + 1 })
-      } else tell($, { working: true, work: 'think', codeSince: 0 })
+        tell($, { wait: null, working: true, work: 'think', codeSince: 0, emote: 'stretch', nonce: told.nonce + 1 })
+      } else tell($, { wait: null, working: true, work: 'think', codeSince: 0 })
     }
 
     return next(e)
@@ -366,6 +369,7 @@ export const register: Register = (on, options) => {
     if (file !== undefined) await $.fs.remove(file).catch(() => undefined)
     // After a /clear the session goes on under a new id.
     file = undefined
+    told.wait = null
 
     return next(e)
   })
@@ -379,7 +383,9 @@ export const register: Register = (on, options) => {
       const isStill = e.reason === 'answer' && (await isMoved($))
       if (!isStill) await play($, emote)
       await rested($)
-      tell($, { codeSince: 0, ...(isStill ? {} : { emote, nonce: told.nonce + 1 }), working: false, permission: false, ask: null })
+      const text = e.reason === 'answer' ? questionIn(e.answer) : ''
+      const wait = text === '' ? null : { text, at: await $.clock.now() }
+      tell($, { codeSince: 0, ...(isStill ? {} : { emote, nonce: told.nonce + 1 }), working: false, permission: false, ask: null, wait })
     }
 
     return next(e)

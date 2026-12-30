@@ -57,11 +57,7 @@ static class Native
         keybd_event(0x48, 0, 2, IntPtr.Zero); keybd_event(0x5B, 0, 3, IntPtr.Zero);
     }
 
-    static int State()
-    {
-        int s;
-        return SHQueryUserNotificationState(out s) == 0 ? s : 0;
-    }
+    public static Func<int> State = () => { int s; return SHQueryUserNotificationState(out s) == 0 ? s : 0; };
 
     /// A game, a film or a presentation has the whole screen.
     public static bool FullScreen() { int s = State(); return s >= 2 && s <= 4; }
@@ -107,8 +103,47 @@ static class Native
     /// Above a full screen that came after him.
     public static void OnTop(Window w) { SetWindowPos(new WindowInteropHelper(w).Handle, new IntPtr(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x200); }
 
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+    public static Func<IntPtr> InFront = GetForegroundWindow;
+
+    /// Minecraft for Java, up to 1.12 and after it: in full screen it gets the screen for itself
+    /// without having asked for that, and unlike other such games it shares it without harm.
+    public static bool Shares(string windowClass) { return windowClass == "LWJGL" || windowClass == "GLFW30"; }
+
+    static IntPtr Alone()
+    {
+        if (State() != 3) return IntPtr.Zero;
+        var h = InFront();
+        var name = new StringBuilder(64);
+        return h != IntPtr.Zero && GetClassName(h, name, 64) > 0 && Shares(name.ToString()) ? h : IntPtr.Zero;
+    }
+
+    static IntPtr asked;
+    static int times;
+    static DateTime askedAt;
+
+    /// Has such a game share this screen: one pixel higher than it, below the edge where nobody
+    /// sees it, Windows shows other windows above it again. A game that undoes it is let be.
+    public static void Share(System.Windows.Forms.Screen screen)
+    {
+        var h = Alone();
+        Box r;
+        if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return;
+        var b = screen.Bounds;
+        if (r.L > b.Left || r.T > b.Top || r.R < b.Right || r.B != b.Bottom) return;
+        if (h != asked || (DateTime.UtcNow - askedAt).TotalSeconds > 20) times = 0;
+        if (times >= 3) return;
+        asked = h; askedAt = DateTime.UtcNow; times++;
+        // In true pixels, whatever the screens are enlarged to.
+        var was = IntPtr.Zero;
+        try { was = SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) { }
+        if (GetWindowRect(h, out r)) SetWindowPos(h, IntPtr.Zero, 0, 0, r.R - r.L, r.B - r.T + 1, 0x2 | 0x4 | 0x10 | 0x4000);
+        if (was != IntPtr.Zero) SetThreadDpiAwarenessContext(was);
+    }
+
     /// Whether he should be out of the way now.
-    public static Func<bool> InTheWay = () => Hides(State());
+    public static Func<bool> InTheWay = () => Hides(State()) && Alone() == IntPtr.Zero;
 
     public static void ShowClaude()
     {
@@ -125,6 +160,8 @@ static class Native
 
 class Question { public string Text, Header; public bool Multi; public List<string[]> Options = new List<string[]>(); }
 class Ask { public string Id; public List<Question> Questions = new List<Question>(); }
+/// A question an answer of Claude ended with; it is answered in the chat.
+class Wait { public string Id, Text; public double At; }
 
 /// Reads what the Claude mod writes: one small file for each session.
 class Link
@@ -137,6 +174,8 @@ class Link
     public string Work = "think";
     public double CodeSince; // the longest at it counts
     public Ask Ask;
+    public Wait Wait;
+    const double WaitsFor = 600000; // ten minutes, then he lets it be
     public Action<string> OnEmote = delegate { };
 
     public Link(string dir)
@@ -155,6 +194,7 @@ class Link
         string work = "think";
         double since = 0;
         Ask ask = null;
+        Wait wait = null;
         double now = (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds;
         foreach (var file in Directory.GetFiles(Path.Combine(Dir, "sessions"), "*.json"))
         {
@@ -180,10 +220,18 @@ class Link
                 }
                 if (true.Equals(Get(d, "permission"))) permission = true;
                 if (ask == null) ask = Parse(Get(d, "ask") as Dictionary<string, object>);
+                var left = Get(d, "wait") as Dictionary<string, object>;
+                if (left != null)
+                {
+                    var one = new Wait { Text = Str(left, "text"), At = Convert.ToDouble(Get(left, "at") ?? 0) };
+                    one.Id = "wait-" + one.At.ToString("0", CultureInfo.InvariantCulture);
+                    // Of several the newest counts.
+                    if (one.Text != "" && now - one.At < WaitsFor && !done.Contains(one.Id) && (wait == null || one.At > wait.At)) wait = one;
+                }
             }
             catch (Exception) { } // half written: the next look has it whole
         }
-        Working = working; Permission = permission; Work = work; Ask = ask; CodeSince = since;
+        Working = working; Permission = permission; Work = work; Ask = ask; Wait = wait; CodeSince = since;
     }
 
     Ask Parse(Dictionary<string, object> d)
@@ -206,7 +254,7 @@ class Link
     }
 
     /// Hides the question here; it stays open in Claude.
-    public void Dismiss(string id) { done.Add(id); Ask = null; }
+    public void Dismiss(string id) { done.Add(id); if (Wait != null && Wait.Id == id) Wait = null; else Ask = null; }
 
     public void Answer(string id, Dictionary<string, string> answers)
     {
@@ -281,6 +329,15 @@ class Bubble : Window
         Head(L.T("waiting"));
         body.Children.Add(Label(L.T("permission"), Ink, 15, true));
         body.Children.Add(Row(Label(L.T("switch"), Ink, 14, true), Native.ShowClaude));
+    }
+
+    /// The question at the end of an answer; once you go there he has done his part.
+    public void ShowWait(Wait w)
+    {
+        Key = w.Id;
+        Head(L.T("question"));
+        body.Children.Add(Label(w.Text, Ink, 15, true));
+        body.Children.Add(Row(Label(L.T("switch"), Ink, 14, true), delegate { Native.ShowClaude(); OnDismiss(); }));
     }
 
     void Take(string value)
@@ -827,8 +884,9 @@ class PetWindow : Window
         link.Read();
         world.Working = link.Working; world.Work = link.Work; world.CodeSince = link.CodeSince; world.Own = !InStep.On;
         Update.Rest(!Busy && (pet.Asleep || world.InputIdle > Pet.SleepAfterInput));
-        world.Asking = link.Ask != null;
-        world.Permission = link.Permission && !world.Asking;
+        world.Permission = link.Permission && link.Ask == null;
+        world.Asking = link.Ask != null || link.Wait != null && !(world.Permission && !permissionSeen);
+        if (world.Asking) world.Permission = false;
         if (!link.Permission) permissionSeen = false;
 
         Whereabouts.Look();
@@ -837,6 +895,7 @@ class PetWindow : Window
         bool covered = Native.Covered(HisScreen());
         bool calls = world.Asking || world.Permission && !permissionSeen;
         bool away = Whereabouts.Now == "app" || Native.InTheWay() || covered && !InFull.Front && !(InFull.Asks && calls);
+        if (!away && covered) Native.Share(HisScreen());
         // Going into the full screen and out of it takes a moment: he does not jump at that.
         bool sent = Whereabouts.Now == "app";
         inTheWay = away ? inTheWay + 1 : 0;
@@ -858,13 +917,16 @@ class PetWindow : Window
         if (Update.Ready && !Busy && !held && !world.Falling && !pressed && !covered && !panel.IsVisible && !bubble.IsVisible && !ContextMenu.IsOpen
             && Update.Swap(string.Format(CultureInfo.InvariantCulture, "{0:0} {1:0}", pet.X * view.Scale, footY))) { App.Quit(); return; }
         // While you look through your sessions, the question waits; he shows its mark.
-        string want = hidden || held || panel.IsVisible || covered && !InFull.Asks ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : "";
+        string want = hidden || held || panel.IsVisible || covered && !InFull.Asks ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : link.Wait != null ? link.Wait.Id : "";
         if (want == "") { if (bubble.IsVisible) HideBubble(); return; }
-        if (bubble.IsVisible && bubble.Key == want) return;
-        if (link.Ask != null) bubble.ShowAsk(link.Ask); else bubble.ShowPermission();
-        bubble.Show();
-        if (covered) Native.OnTop(bubble);
-        PlaceAbove(bubble);
+        if (!bubble.IsVisible || bubble.Key != want)
+        {
+            if (link.Ask != null) bubble.ShowAsk(link.Ask); else if (want == "permission") bubble.ShowPermission(); else bubble.ShowWait(link.Wait);
+            bubble.Show();
+            PlaceAbove(bubble);
+        }
+        // Again at each look: a film that comes to the front would bury it.
+        if (!ContextMenu.IsOpen) Native.OnTop(bubble);
     }
 
     /// Where the one before him stood when he was updated.
