@@ -41,6 +41,7 @@ export const EMOTES: Record<string, string> = {
   happy: 'freuen happy alegre content felice feliz blij radość sevin',
   wave: 'winken wave saludar coucou saluta acenar zwaaien machaj selam',
   dance: 'tanzen dance bailar danser balla dançar dansen taniec dans',
+  breakdance: 'breakdance breakdance breakdance breakdance breakdance breakdance breakdance breakdance breakdans',
   sleep: 'schlafen sleep dormir dormir dormi dormir slapen spać uyu',
   sad: 'traurig sad triste triste triste triste verdrietig smutny üzgün',
   love: 'herz love corazón cœur cuore coração hart serce kalp',

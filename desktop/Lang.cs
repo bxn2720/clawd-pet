@@ -27,6 +27,7 @@ flip|Backflip|Backflip|Voltereta|Salto arrière|Salto all'indietro|Mortal para t
 party|Konfetti|Confetti|Confeti|Confettis|Coriandoli|Confete|Confetti|Konfetti|Konfeti
 wave|Winken|Wave|Saludar|Faire coucou|Salutare|Acenar|Zwaaien|Pomachać|El salla
 dance|Tanzen|Dance|Bailar|Danser|Ballare|Dançar|Dansen|Tańczyć|Dans et
+breakdance|Breakdance|Breakdance|Breakdance|Breakdance|Breakdance|Breakdance|Breakdance|Breakdance|Breakdans
 hula|Hula|Hula|Hula|Hula|Hula|Hula|Hula|Hula|Hula
 happy|Freuen|Be happy|Alegrarse|Se réjouir|Essere felice|Ficar feliz|Blij zijn|Cieszyć się|Sevin
 love|Herzchen|Hearts|Corazones|Cœurs|Cuoricini|Corações|Hartjes|Serduszka|Kalpler

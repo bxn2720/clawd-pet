@@ -14,6 +14,12 @@ He stands on your taskbar and gets on with his own life. Most of the time he jus
 
 ![Clawd's 25 animations](docs/clawd.gif)
 
+## He breakdances
+
+![Clawd breakdances: quick steps, a leg swept round on the floor, windmills, a spin on his head, a freeze, and back on his feet](docs/breakdance.gif)
+
+While music plays he drops to the floor now and then: windmills, a spin on his head, and a freeze to finish. To see it at once, right click him on the desktop and choose Emotes, then Breakdance, or type `/clawd breakdance` in Claude.
+
 ## Pick his colour
 
 ![Clawd in ten colours](docs/colors.gif)
@@ -60,7 +66,7 @@ The desktop Clawd updates himself. You choose how often he looks for a new versi
 - **Codes along:** while Claude writes code, he sits at his PC, types on the laptop before him, or gets one out from behind his back with a wink. In a long task he changes over every minute or two. The one in the app and the one on the desktop always do the same; if you would rather have each choose for himself, switch that off in his window.
 - **Watches films with you:** while a film or a video plays, in the browser, Netflix, Apple TV and other players, he sits down in a cinema seat with red and blue glasses and popcorn. He stays for full screen, and keeps his seat while you pause for up to two minutes.
 - **Sleeps** in his nightcap when you are away.
-- **Dances** most of the time while music plays, in Spotify and other players.
+- **Dances** most of the time while music plays, in Spotify and other players, and now and then it is a breakdance.
 - **Opens your recent sessions:** press the mouse wheel on him to look into them and to write a prompt.
 - **Listens and talks:** two buttons in that prompt box. The microphone opens the voice typing of Windows and writes down what you say. The waves start a talk in a connected session: you speak, he sends it after a short pause, waits for Claude, reads the answer aloud and listens again, until you press the button once more or say nothing. Of a long answer he reads the beginning, and he leaves out code. The talk needs "Online speech recognition" in the privacy settings of Windows; he shows you where.
 - **Comes when you call:** say "Claude", pick a chat, and dictate in the Claude app. Off until you switch it on in his window.
@@ -125,7 +131,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 | `/clawd app` | Only in the app |
 | `/clawd desktop` | Only on the desktop; starts him if he is not running |
 | `/clawd both` | In both places; starts him if he is not running |
-| `/clawd dance` | An emote; `/clawd ?` lists them all |
+| `/clawd breakdance` | An emote; `/clawd ?` lists them all |
 
 Where he lives counts for all chats: choose it in one, and the others follow.
 
@@ -154,4 +160,4 @@ claude plugin test .
 
 ---
 
-**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Neu: "Claude" sagen, einen Chat auswählen und gleich in der Claude-App diktieren (im Mausrad-Fenster einschalten). Außerdem: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter.
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. "Claude" sagen, einen Chat auswählen und gleich in der Claude-App diktieren (im Mausrad-Fenster einschalten). Außerdem: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter. Läuft Musik, tanzt er auch mal Breakdance; sofort geht es mit `/clawd breakdance`.

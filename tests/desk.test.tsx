@@ -116,6 +116,7 @@ test('every word is known, and means one thing in all languages', () => {
       meant.set(plain(word), id)
     }
   }
+  expect(emoteOf(EMOTES, 'Breakdance')).toBe('breakdance')
   expect(emoteOf(EMOTES, 'Üzgün')).toBe('sad')
   expect(emoteOf(DESK, 'sapka')).toBe('hat')
   expect(emoteOf(EMOTES, 'xyz')).toBe(undefined)

@@ -90,3 +90,25 @@ test('a question keeps its dialog, with him on top', async $ => {
   expect(await ui.keepsBeneath()).toBe(true)
   await ui.unmount()
 })
+
+test('he breakdances: on his head one sees his flank, and then he stands again', async $ => {
+  const ui = await $.ui.mount(STAGE)
+  await ui.resize({ columns: 80, rows: 14 })
+  const run = (args: string) =>
+    $.command.run({ command: 'clawd', args } as never) as Promise<{ text: string }>
+  expect((await run('breakdance')).text).toContain('breakdance')
+  await ui.advance(1000)
+  expect(await colors(ui)).not.toContain('#B65F43')
+  // Spinning on his head, half a turn lasts less than this.
+  let flank = 0
+  await ui.advance(3800)
+  for (let i = 0; i < 12; i++) {
+    await ui.advance(100)
+    if ((await colors(ui)).includes('#B65F43')) flank++
+  }
+  expect(flank > 5).toBe(true)
+  await ui.advance(4500)
+  expect(await colors(ui)).not.toContain('#B65F43')
+  expect(await colors(ui)).toContain(BODY)
+  await ui.unmount()
+})

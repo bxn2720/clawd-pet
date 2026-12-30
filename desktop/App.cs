@@ -539,7 +539,7 @@ static class Skin
 static class Muted
 {
     public static readonly string[][] Groups = {
-        new[] { "emotes", "flip party wave dance hula happy love train watch hat cocoa sad startle" },
+        new[] { "emotes", "flip party wave dance breakdance hula happy love train watch hat cocoa sad startle" },
         new[] { "move", "walk crab stretch look yawn sleep" },
         new[] { "work", "type code pc matrix think search cook carry" } };
     static string file, was = "";

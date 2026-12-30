@@ -55,6 +55,31 @@ function leaning(pose, fill, extras) {
   else extras.push([by(0.1), top + 2.6, 1.9, 2.7, NEAR], [by(0.5), top + 4.6, 1.5, 2.1, BODY])
 }
 
+/** Whirling about his own length: `pose.spin` degrees round, his legs spread to all sides.
+    Of a box that turns one sees the front or the back, and one flank beside it. */
+function spun(pose, fill) {
+  const top = GROUND - 8
+  const a = (pose.spin * Math.PI) / 180
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  const face = Math.round(8 * Math.abs(c))
+  const flank = Math.round(6 * Math.abs(s))
+  const x = MID - Math.round((face + flank) / 2)
+  const first = c * s > 0 // the flank is on the left
+  const arm = side => fill(MID - 1 + side * Math.round(5 * c), top + 1, 2, 2, side * s > 0 ? NEAR : BODY)
+  arm(s > 0 ? -1 : 1)
+  fill(first ? x + flank : x, top, face, 6, BODY)
+  fill(first ? x : x + face, top, flank, 6, SHADE)
+  arm(s > 0 ? 1 : -1)
+  for (const way of [c, -c, s, -s]) {
+    for (let k = 0; k < 3; k++) fill(MID - 1 + Math.round((3 + k) * way), top + 6 + k, 2, 1, BODY)
+  }
+  if (c < 0.3) return
+  const at = first ? x + flank : x
+  fill(at + Math.round(c), top + 1, 1, 1, EYE)
+  fill(at + Math.round(6 * c), top + 1, 1, 1, EYE)
+}
+
 /** The pose as pixels, and what is finer than a pixel (the eyes) as extras. */
 function sprite(pose) {
   const { cells, fill } = grid()
@@ -62,6 +87,10 @@ function sprite(pose) {
   if (pose.lean) {
     leaning(pose, fill, extras)
     return { cells, extras }
+  }
+  if (pose.spin !== undefined) {
+    spun(pose, fill)
+    return { cells: turned(cells, pose.angle, true), extras }
   }
   const sink = pose.sink ?? 0
   const top = GROUND - 8 + sink
@@ -85,6 +114,14 @@ function sprite(pose) {
   ;[0, 2, 5, 7].forEach((c, i) => {
     fill(BL + c, top + 6, 1, Math.max(0, 2 - sink - (pose.legs?.[i] ?? 0)), BODY)
   })
+
+  if (pose.split) {
+    for (let k = 0; k < 3; k++) {
+      fill(BL - k, top + 6 + k, 2, 1, BODY)
+      fill(BL + 6 + k, top + 6 + k, 2, 1, BODY)
+    }
+  }
+  if (pose.kick) fill(pose.kick < 0 ? BL - 3 : BL + 7, top + 6, 4, 1, BODY)
 
   // Turned: the side he turns away from is in shade, the near arm in front.
   if (turn !== 0) {
@@ -150,11 +187,12 @@ function sprite(pose) {
     fill(gx + 1, gy + 1, 1, 2, '#8A5A3C')
   }
 
-  return { cells: pose.angle ? turned(cells, pose.angle) : cells, extras }
+  return { cells: pose.angle ? turned(cells, pose.angle, pose.floor) : cells, extras }
 }
 
-/** Rotates the pixels about his middle, in half pixels so his outline stays clean. */
-function turned(cells, degrees) {
+/** Rotates the pixels about his middle, in half pixels so his outline stays clean;
+    on the `floor` whatever is lowest then touches the ground. */
+function turned(cells, degrees, floor) {
   const out = new Array(GW * GH * 4).fill(null)
   const a = (degrees * Math.PI) / 180
   const cos = Math.cos(a)
@@ -169,7 +207,10 @@ function turned(cells, degrees) {
       if (sx >= 0 && sx < GW && sy >= 0 && sy < GH) out[y * GW * 2 + x] = cells[sy * GW + sx]
     }
   }
-  return out
+  if (!floor) return out
+  const row = GW * 2
+  const low = Math.floor(out.findLastIndex(Boolean) / row) + 1 - GROUND * 2
+  return out.map((_, i) => out[i + low * row] ?? null)
 }
 
 /** Merges equal pixels into few rectangles: `[x, y, w, h, color]`, `fine` cells to a pixel. */
@@ -222,6 +263,7 @@ const LENGTH = {
   happy: 1500,
   wave: 2000,
   dance: 3800,
+  breakdance: 7400,
   sad: 4200,
   startle: 900,
   yawn: 2200,
@@ -581,6 +623,58 @@ function animate(s, world) {
     }
   }
 
+  // Steps, a leg swept round on the floor, windmills, a spin on his head, and he freezes.
+  const breakdance = ms => {
+    const beat = Math.floor(ms / 200)
+    const side = beat % 2 ? 1 : -1
+    pose.eyes = 'happy'
+    if (ms < 1400) {
+      pose.kick = side
+      pose.legs = side < 0 ? [2, 0, 0, 0] : [0, 0, 0, 2]
+      pose.left = side < 0 ? { dy: 1 } : { up: true }
+      pose.right = side < 0 ? { up: true } : { dy: 1 }
+      lift = Math.sin((Math.PI * (ms % 200)) / 200) * 1.2
+      s.cx += side * 0.35
+    } else if (ms < 2650) {
+      const round = ((ms - 1400) / 500) * 2 * Math.PI
+      const x = 7 * Math.cos(round)
+      const near = Math.sin(round) > 0
+      pose.sink = 1
+      pose.legs = [1, 1, 1, 1]
+      lift = 0.2
+      pose.left = x > 0 ? { dy: 2 } : { up: true, dy: 1 }
+      pose.right = x > 0 ? { up: true, dy: 1 } : { dy: 2 }
+      pose.look = { x: Math.cos(round), y: 1 }
+      s.things.push([Math.min(x, 0) - 1, -1.2, Math.abs(x) + 2, 1.2, near ? NEAR : BODY])
+      s.things.push([x > 0 ? -6 : 4, -1.3, 2, 1.3, BODY])
+    } else if (ms < 4600) {
+      pose.floor = pose.split = true
+      pose.angle = Math.max(15, Math.round((1260 * (ms - 2650)) / 1950 / 15) * 15)
+    } else if (ms < 6100) {
+      pose.angle = 180
+      pose.spin = 720 * (1 - (1 - (ms - 4600) / 1500) ** 1.3)
+    } else if (ms < 7150) {
+      const k = Math.max(0, (ms - 6750) / 400)
+      pose.floor = true
+      pose.angle = ms < 6170 ? 195 : 210 + Math.round((150 * k) / 15) * 15
+      pose.legs = [-1, 0, 1, 2]
+      pose.kick = 1
+      pose.left = { up: true, dy: 0 }
+      lift = 4 * 6 * k * (1 - k)
+    } else {
+      const k = (ms - 7150) / 250
+      sy = 0.78 + 0.22 * k
+      sx = 1.16 - 0.16 * k
+      pose.left = { up: true }
+      pose.right = { up: true }
+    }
+    if (beat % 4 === 0 && act.note !== beat) {
+      act.note = beat
+      const to = beat % 8 ? 1 : -1
+      emit(s, 'note', { x: s.cx + to * 9, y: 9, vx: to * 2, vy: 6, color: pick(CONFETTI) })
+    }
+  }
+
   // Blinking, now and then twice.
   if (s.t > s.blinkAt) {
     if (s.t > s.blinkAt + 130) {
@@ -647,6 +741,9 @@ function animate(s, world) {
         }
         break
       }
+      case 'breakdance':
+        breakdance(ms)
+        break
       case 'sad':
         pose.eyes = 'sad'
         pose.sink = 1

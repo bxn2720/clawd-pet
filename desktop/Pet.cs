@@ -14,6 +14,9 @@ class Pose
     public int Turn, Sink, Wink, Tap; // Wink: which eye, -1 or 1
     public bool Lean; // seen from the side, bent over his work, his hands at `Tap`
     public bool Cap;
+    public bool Split, Floor;       // legs spread; turned, his lowest point touches the ground
+    public int Kick;                // the side to which he throws a leg
+    public double? Spin;            // degrees round about his own length, legs to all sides
     public Arm Left = new Arm(0, false), Right = new Arm(0, false);
     public int[] Legs = { 0, 0, 0, 0 };
 }
@@ -118,6 +121,31 @@ static class Sprite
         }
     }
 
+    static void SpinArm(string[] g, int side, double c, double s)
+    {
+        Fill(g, Mid - 1 + side * (int)Math.Floor(5 * c + 0.5), Ground - 7, 2, 2, side * s > 0 ? Near : Body);
+    }
+
+    /// Whirling about his own length. Of a box that turns one sees the front or the back,
+    /// and one flank beside it.
+    static void DrawSpin(string[] g, double degrees)
+    {
+        double a = degrees * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
+        int top = Ground - 8, face = (int)Math.Floor(8 * Math.Abs(c) + 0.5), flank = (int)Math.Floor(6 * Math.Abs(s) + 0.5);
+        int x = Mid - (int)Math.Floor((face + flank) / 2.0 + 0.5);
+        bool first = c * s > 0; // the flank is on the left
+        SpinArm(g, s > 0 ? -1 : 1, c, s);
+        Fill(g, first ? x + flank : x, top, face, 6, Body);
+        Fill(g, first ? x : x + face, top, flank, 6, Shade);
+        SpinArm(g, s > 0 ? 1 : -1, c, s);
+        foreach (double way in new[] { c, -c, s, -s })
+            for (int k = 0; k < 3; k++) Fill(g, Mid - 1 + (int)Math.Floor((3 + k) * way + 0.5), top + 6 + k, 2, 1, Body);
+        if (c < 0.3) return;
+        int at = first ? x + flank : x;
+        Fill(g, at + (int)Math.Floor(c + 0.5), top + 1, 1, 1, Eye);
+        Fill(g, at + (int)Math.Floor(6 * c + 0.5), top + 1, 1, 1, Eye);
+    }
+
     /// The pose as rectangles in sprite pixels.
     public static List<Px> Draw(Pose p)
     {
@@ -125,11 +153,20 @@ static class Sprite
         var extras = new List<Px>();
         int top = Ground - 8 + p.Sink;
         if (p.Lean) { DrawLean(g, extras, p, top); var bent = Merge(g, 1); bent.AddRange(extras); return bent; }
+        if (p.Spin != null) { DrawSpin(g, p.Spin.Value); return Merge(Turned(g, p.Angle, true), 2); }
         if (p.Turn <= 0) DrawArm(g, -1, p.Left, top);
         if (p.Turn >= 0) DrawArm(g, 1, p.Right, top);
         Fill(g, BL, top, 8, 6, Body);
         int[] at = { 0, 2, 5, 7 };
         for (int i = 0; i < 4; i++) Fill(g, BL + at[i], top + 6, 1, Math.Max(0, 2 - p.Sink - p.Legs[i]), Body);
+
+        if (p.Split)
+            for (int k = 0; k < 3; k++)
+            {
+                Fill(g, BL - k, top + 6 + k, 2, 1, Body);
+                Fill(g, BL + 6 + k, top + 6 + k, 2, 1, Body);
+            }
+        if (p.Kick != 0) Fill(g, p.Kick < 0 ? BL - 3 : BL + 7, top + 6, 4, 1, Body);
 
         if (p.Turn != 0)
         {
@@ -191,12 +228,12 @@ static class Sprite
             Fill(g, gx + 3, gy - 3, 1, 3, "#E3E6EA");
             Fill(g, gx + 1, gy + 1, 1, 2, "#8A5A3C");
         }
-        var list = p.Angle != 0 ? Merge(Turned(g, p.Angle), 2) : Merge(g, 1);
+        var list = p.Angle != 0 ? Merge(Turned(g, p.Angle, p.Floor), 2) : Merge(g, 1);
         list.AddRange(extras);
         return list;
     }
 
-    static string[] Turned(string[] g, double degrees)
+    static string[] Turned(string[] g, double degrees, bool floor)
     {
         var o = new string[GW * GH * 4];
         double a = degrees * Math.PI / 180, cos = Math.Cos(a), sin = Math.Sin(a), cy = Ground - 4;
@@ -207,7 +244,9 @@ static class Sprite
                 int sx = (int)Math.Floor(Mid + dx * cos + dy * sin), sy = (int)Math.Floor(cy - dx * sin + dy * cos);
                 if (sx >= 0 && sx < GW && sy >= 0 && sy < GH) o[y * GW * 2 + x] = g[sy * GW + sx];
             }
-        return o;
+        if (!floor) return o;
+        int low = (Array.FindLastIndex(o, c => c != null) / (GW * 2) + 1 - Ground * 2) * GW * 2;
+        return o.Select((c, i) => i + low >= 0 && i + low < o.Length ? o[i + low] : null).ToArray();
     }
 
     static List<Px> Merge(string[] g, int fine)
@@ -321,7 +360,7 @@ class Pet
     public const double SleepAfterClaude = 10 * 60000; // nothing going on in Claude
     static readonly string[] Confetti = { "#F2C14E", "#5BC0EB", "#9BC53D", "#E55381", "#B388EB", "#FFFFFF" };
     static readonly Dictionary<string, double> Length = new Dictionary<string, double> {
-        { "flip", 1250 }, { "party", 4200 }, { "happy", 1500 }, { "wave", 2000 }, { "dance", 3800 }, { "sad", 4200 },
+        { "flip", 1250 }, { "party", 4200 }, { "happy", 1500 }, { "wave", 2000 }, { "dance", 3800 }, { "breakdance", 7400 }, { "sad", 4200 },
         { "startle", 900 }, { "yawn", 2200 }, { "love", 1500 }, { "look", 2200 }, { "land", 320 },
         { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
         { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
@@ -453,7 +492,7 @@ class Pet
         if (Act != "" && Off(Act)) Act = "";
         if (Asleep && Off("yawn")) { Asleep = false; active = T; }
         // What he may not dance or sit down to is as if it were not there.
-        bool music = w.Music && !(Off("dance") && Off("hula"));
+        bool music = w.Music && !(Off("dance") && Off("hula") && Off("breakdance"));
 
         if (w.Held || w.Falling) { Asleep = false; active = T; if (Act != "") Act = ""; }
         if (busy) Wake();
@@ -469,7 +508,7 @@ class Pet
         {
             active = T;
             Rest();
-            if (toMusic && (Act == "dance" || Act == "hula")) Act = "";
+            if (toMusic && (Act == "dance" || Act == "hula" || Act == "breakdance")) Act = "";
         }
         hadMusic = music;
 
@@ -498,7 +537,7 @@ class Pet
         // He dances to music and never without, but for you asking him to.
         if (free && music && !still && Act == "" && !Asleep && T > danceAt)
         {
-            Begin(Wanted("hula", "dance", "dance", "dance"));
+            Begin(Wanted("hula", "breakdance", "dance", "dance", "dance"));
             toMusic = true;
             danceAt = T + Length[Act] + (rnd.Next(3) == 0 ? Rand(2000, 5000) : 0);
         }
@@ -550,6 +589,66 @@ class Pet
             double k = Math.Min(1, (ms - 980) / 270);
             sy = 0.76 + 0.24 * k; sx = 1.16 - 0.16 * k;
             pose.Eyes = "happy";
+        }
+    }
+
+    /// Steps, a leg swept round on the floor, windmills, a spin on his head, and he freezes.
+    /// The one in the app does the same (hooks/clawd.js).
+    void Breakdance(double ms, double step)
+    {
+        var up = new Arm(0, true);
+        int beat = (int)(ms / 200), to = beat % 2 == 1 ? 1 : -1;
+        pose.Eyes = "happy";
+        if (ms < 1400)
+        {
+            pose.Kick = to;
+            pose.Legs = to < 0 ? new[] { 2, 0, 0, 0 } : new[] { 0, 0, 0, 2 };
+            pose.Left = to < 0 ? new Arm(1, false) : up;
+            pose.Right = to < 0 ? up : new Arm(1, false);
+            lift = Math.Sin(Math.PI * (ms % 200) / 200) * 1.2;
+            X += to * 0.0053 * step;
+        }
+        else if (ms < 2650)
+        {
+            double round = (ms - 1400) / 500 * 2 * Math.PI, x = 7 * Math.Cos(round);
+            pose.Sink = 1; pose.Legs = new[] { 1, 1, 1, 1 };
+            lift = 0.2;
+            pose.Left = x > 0 ? new Arm(2, false) : new Arm(1, true);
+            pose.Right = x > 0 ? new Arm(1, true) : new Arm(2, false);
+            props.Add(new Px(Math.Min(x, 0) - 1, -1.2, Math.Abs(x) + 2, 1.2, Math.Sin(round) > 0 ? Sprite.Near : Sprite.Body));
+            props.Add(new Px(x > 0 ? -6 : 4, -1.3, 2, 1.3, Sprite.Body));
+        }
+        else if (ms < 4600)
+        {
+            pose.Floor = pose.Split = true;
+            pose.Angle = Math.Max(15, Math.Round(1260 * (ms - 2650) / 1950 / 15) * 15);
+        }
+        else if (ms < 6100)
+        {
+            pose.Angle = 180;
+            pose.Spin = 720 * (1 - Math.Pow(1 - (ms - 4600) / 1500, 1.3));
+        }
+        else if (ms < 7150)
+        {
+            double k = Math.Max(0, (ms - 6750) / 400);
+            pose.Floor = true;
+            pose.Angle = ms < 6170 ? 195 : 210 + Math.Round(150 * k / 15) * 15;
+            pose.Legs = new[] { -1, 0, 1, 2 };
+            pose.Kick = 1;
+            pose.Left = up;
+            lift = 4 * 6 * k * (1 - k);
+        }
+        else
+        {
+            double k = (ms - 7150) / 250;
+            sy = 0.78 + 0.22 * k; sx = 1.16 - 0.16 * k;
+            pose.Left = up; pose.Right = up;
+        }
+        if (beat % 4 == 0 && beatMark != beat)
+        {
+            beatMark = beat;
+            int way = beat % 8 == 0 ? -1 : 1;
+            Emit("note", X + way * 9, 9, way * 2, 6, 1600, 0.6, Pick(Confetti));
         }
     }
 
@@ -641,6 +740,7 @@ class Pet
                 lift = beat % 4 == 3 ? 1 : 0;
                 if (beat % 3 == 0 && beatMark != beat) { beatMark = beat; Emit("note", X + swing * 9, 9, swing * 2, 6, 1600, 0.6, Pick(Confetti)); }
                 return;
+            case "breakdance": Breakdance(ms, step); return;
             case "sad":
                 pose.Eyes = "sad"; pose.Sink = 1; pose.Left = new Arm(1, false); pose.Right = new Arm(1, false);
                 sy = 0.97 + breath * 0.015;
