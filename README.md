@@ -24,7 +24,7 @@ While music plays he drops to the floor now and then: windmills, a spin on his h
 
 ![Clawd plays along: in his beanbag with headset and controller he steers and presses the buttons, wins one round with confetti, and loses the next](docs/game.gif)
 
-While a game runs and Claude has nothing to do, he drops into his beanbag with headset and controller and plays, too. One round he wins, the next he loses. When Claude starts to work or has a question, he puts the controller down, and picks it up again afterwards. He knows games from Steam, Epic, Riot, Xbox and others, Roblox, Minecraft, and whatever Windows itself takes for a game. For one round at once, right click him and choose Emotes, then Play along, or type `/clawd game` in Claude.
+While a game runs and Claude has nothing to do, he drops into his beanbag with headset and controller and plays, too. One round he wins, now and then with confetti, the next he loses. When Claude starts to work or has a question, he puts the controller down, and picks it up again afterwards. He knows games from Steam, Epic, Riot, Xbox and others, Roblox, Minecraft, and whatever Windows itself takes for a game. For one round at once, right click him and choose Emotes, then Play along, or type `/clawd game` in Claude.
 
 ## Pick his colour
 

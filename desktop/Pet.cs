@@ -376,7 +376,7 @@ class Pet
     double began; // the time of day when his emote did
     bool byInput, twice, wasBusy;
     int mark, beatMark = -1, side = 1;
-    double busyAt, steamAt, danceAt;
+    double busyAt, steamAt, danceAt, cheerAt;
     bool toMusic, hadMusic, toFilm, hadFilm, toGame, hadGame;
     string desk = ""; // what he codes at this time
     double chuteAt = -1;
@@ -1150,7 +1150,8 @@ class Pet
             hold = 6.6 * k;
             pose.Eyes = "happy"; pose.LookX = pose.LookY = 0;
             lift += Math.Abs(Math.Sin((at - 6100) / 190)) * 1.4;
-            if (beatMark != round) { beatMark = round; Burst(16); }
+            // Confetti for a win now and then, not for each.
+            if (beatMark != round) { beatMark = round; if (T >= cheerAt) { cheerAt = T + 10 * 60000; Burst(16); } }
         }
         else if (over)
         {
