@@ -39,7 +39,7 @@ class World
     public double InputIdle;            // ms since mouse or keyboard were last used
     public double MinX = -1e6, MaxX = 1e6; // how far he may walk, in pixels
     public double LookX, LookY;         // where the mouse is from him, -1..1
-    public bool Working, Permission, Asking, Held, Falling, Music, Video, Stay, Menu;
+    public bool Working, Permission, Asking, Held, Falling, Music, Video, Game, Stay, Menu;
     public bool Chute;                  // he falls from high up, and his parachute is open
     public string Work = "think";
     public double Now;                  // the time of day in ms, the same for him in the app
@@ -364,7 +364,7 @@ class Pet
         { "startle", 900 }, { "yawn", 2200 }, { "love", 1500 }, { "look", 2200 }, { "land", 320 },
         { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
         { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
-        { "train", 7400 }, { "watch", 7000 }, { "hello", 3400 }, { "type", 5800 }, { "touch", 900 }, { "matrix", 8000 },
+        { "train", 7400 }, { "watch", 7000 }, { "game", 9000 }, { "hello", 3400 }, { "type", 5800 }, { "touch", 900 }, { "matrix", 8000 },
     };
     readonly Random rnd = new Random();
 
@@ -377,7 +377,7 @@ class Pet
     bool byInput, twice, wasBusy;
     int mark, beatMark = -1, side = 1;
     double busyAt, steamAt, danceAt;
-    bool toMusic, hadMusic, toFilm, hadFilm;
+    bool toMusic, hadMusic, toFilm, hadFilm, toGame, hadGame;
     string desk = ""; // what he codes at this time
     double chuteAt = -1;
     double typeAt, typedAt = -1e9;
@@ -436,7 +436,7 @@ class Pet
         }
         if (!Length.ContainsKey(name)) return;
         Asleep = false;
-        toMusic = toFilm = false;
+        toMusic = toFilm = toGame = false;
         Begin(name);
     }
 
@@ -519,16 +519,24 @@ class Pet
         hadFilm = film;
         if (toFilm && Act == "watch" && (!film || busy || w.Stay)) Act = "";
 
+        // A game runs and nothing else goes on: he plays along until it is over.
+        bool game = w.Game && !w.Video && !music && !Off("game");
+        if (game && !hadGame) Wake();
+        if (!game && hadGame) { active = T; Rest(); }
+        hadGame = game;
+        if (toGame && Act == "game" && (!game || busy || w.Stay)) Act = "";
+        bool seated = toFilm && Act == "watch" || toGame && Act == "game"; // for as long as it lasts
+
         if (w.Stay) { Wake(); if (Going) Act = ""; }
         bool free = !busy && !w.Held && !w.Falling && !w.Stay;
         bool still = w.InputIdle > SleepAfterInput;
-        // Nobody moves the mouse during a film, so that is no reason to sleep.
-        if (free && !film && !Asleep && !Off("yawn") && Act != "yawn" && (Act == "" || Going) && T - active > 8000 && (still || (T - active > SleepAfterClaude && !music)))
+        // Nobody moves the mouse during a film, or with a controller in hand, so that is no reason to sleep.
+        if (free && !film && !game && !Asleep && !Off("yawn") && Act != "yawn" && (Act == "" || Going) && T - active > 8000 && (still || (T - active > SleepAfterClaude && !music)))
         {
             byInput = still;
             Begin("yawn");
         }
-        if (Act != "" && !(toFilm && Act == "watch") && Length.ContainsKey(Act) && T - actAt >= Length[Act])
+        if (Act != "" && !seated && Length.ContainsKey(Act) && T - actAt >= Length[Act])
         {
             if (Act == "yawn") Asleep = true;
             Act = "";
@@ -542,6 +550,7 @@ class Pet
             danceAt = T + Length[Act] + (rnd.Next(3) == 0 ? Rand(2000, 5000) : 0);
         }
         if (free && film && Act == "" && !Asleep) { Begin("watch"); toFilm = true; }
+        if (free && game && Act == "" && !Asleep) { Begin("game"); toGame = true; }
         if (free && !w.Menu && !music && Act == "" && !Asleep && T > idleAt)
         {
             Rest();
@@ -730,6 +739,7 @@ class Pet
                 return;
             case "train": Train(ms); return;
             case "watch": Watch(ms); return;
+            case "game": Game(ms); return;
             case "dance":
                 int beat = (int)(ms / 240), swing = beat % 2 == 1 ? 1 : -1;
                 pose.Left = swing < 0 ? up : new Arm(1, false);
@@ -1109,6 +1119,87 @@ class Pet
         if (bite > 380 && bite < 1100) pose.Mouth = (int)(bite / 120) % 2 == 0 ? 1.3 : 0.6;
         pose.Right = new Arm(bite > 0 && bite < 260 ? -1 : 0, false);
     }
+
+    /// In his beanbag with headset and controller: he steers, his thumbs fly, and in the
+    /// end he wins one round and loses the next.
+    void Game(double ms)
+    {
+        const double Round = 9000;
+        int round = (int)(ms / Round);
+        double at = ms % Round, down = Math.Min(1, ms / 380);
+        bool won = round % 2 == 0, hot = at > 4300 && at < 6100, over = at >= 6100 && at < 8400;
+        // The beanbag gives way under him.
+        string bag = "#3E6FA8", fold = "#315A8A", shine = "#5587C2";
+        behind.Add(new Px(-6, -7.6, 12, 7.6, fold));
+        behind.Add(new Px(-5, -8.4, 10, 1, fold));
+        behind.Add(new Px(-7.4, -4.6, 14.8, 4.6, bag));
+        behind.Add(new Px(-8.2, -2.8, 16.4, 2.8, bag));
+        behind.Add(new Px(-7.4, -4.6, 2.4, 0.6, shine));
+        pose.Sink = 2;
+        lift = 1 + Math.Sin(Math.PI * down) * 3;
+        // He leans into the bends, another way every now and then.
+        double t = ms / 1000, bend = Math.Sin(t * 2.3) + 0.6 * Math.Sin(t * 3.7 + 1);
+        double steer = over || down < 1 ? 0 : Math.Max(-1, Math.Min(1, bend));
+        double shake = hot ? ((int)(ms / 60) % 2 == 0 ? 0.25 : -0.25) : 0;
+        pose.LookX = steer * 0.8; pose.LookY = 0.8;
+        if (hot) { pose.Eyes = "wide"; pose.Mouth = 0.9; }
+        double hold = 0; // how high he holds it
+        if (over && won)
+        {
+            double k = Math.Min(1, (at - 6100) / 200);
+            hold = 6.6 * k;
+            pose.Eyes = "happy"; pose.LookX = pose.LookY = 0;
+            lift += Math.Abs(Math.Sin((at - 6100) / 190)) * 1.4;
+            if (beatMark != round) { beatMark = round; Burst(16); }
+        }
+        else if (over)
+        {
+            // Lost: he lets his head hang and shakes it.
+            pose.Eyes = at < 6500 ? "wide" : "sad";
+            lift = 0.6; hold = -0.2;
+            pose.LookX = at < 6500 ? 0 : Math.Sin((at - 6500) / 130); pose.LookY = 0;
+            if (beatMark != round) { beatMark = round; Emit("bang", X - 0.6, 14, 0, 1, 800, 0.6, "#F2C14E"); }
+        }
+        double b = -lift, top = b - 6;
+        // The headset.
+        props.Add(new Px(-4.6, top - 0.9, 9.2, 0.9, "#2B2F3A"));
+        for (int i = -1; i <= 1; i += 2)
+        {
+            props.Add(new Px(i < 0 ? -4.9 : 4.1, top - 0.5, 0.8, 1.6, "#2B2F3A"));
+            props.Add(new Px(i < 0 ? -5.3 : 3.9, top + 0.8, 1.4, 2.4, "#2B2F3A"));
+            props.Add(new Px(i < 0 ? -5.3 : 4.7, top + 1.4, 0.6, 1.2, Glow(T / 700)));
+        }
+        if (hold < 3)
+        {
+            props.Add(new Px(-4.7, top + 3.1, 0.5, 0.9, "#2B2F3A"));
+            props.Add(new Px(-4.7, top + 3.6, 1.9, 0.5, "#2B2F3A"));
+        }
+        // The controller, tilted by the way he steers.
+        bool raised = hold > 3;
+        double y = b - 2.4 - hold + shake, tilt = steer * 0.45;
+        Func<double, double> dip = x => y + x / 4 * tilt;
+        pose.Left = pose.Right = raised ? new Arm(0, true) : new Arm(1, false);
+        for (int i = -1; i <= 1; i += 2) props.Add(new Px(i < 0 ? -3.7 : 2.1, dip(i * 3) + 1.1, 1.6, 1.5, "#C9CED8"));
+        for (int i = 0; i < 5; i++) props.Add(new Px(-3.5 + i * 1.4, dip(-2.8 + i * 1.4), 1.4, 1.9, "#ECEFF4"));
+        props.Add(new Px(-0.5, dip(0) + 0.4, 1, 0.5, Glow(T / 700)));
+        // Its buttons light up as he presses them.
+        int press = over ? -1 : (int)(ms / (hot ? 90 : 210)) * 7 % 5;
+        string[] keys = { "#6BB35A", "#D64545", "#5B8DEF", "#E9B93F" };
+        for (int i = 0; i < 4; i++)
+            props.Add(new Px(2 + (i == 0 || i == 3 ? 0 : i == 1 ? 0.55 : -0.55), dip(2) + (i == 0 ? 1.1 : i == 3 ? 0.1 : 0.6), 0.5, 0.5, press == i ? "#FFFFFF" : keys[i]));
+        props.Add(new Px(-2.6 + steer * 0.3, dip(-2) + 0.45, 0.9, 0.9, "#2B2F3A"));
+        // His hands hold it by its ends, the thumbs go up and down.
+        double left = over ? 0 : (int)(ms / (hot ? 90 : 260)) % 2 * 0.4, right = over ? 0 : press % 2 * 0.4;
+        props.Add(new Px(-4.9, dip(-4) + 0.3 - left, 1.6, 1.7, Sprite.Near));
+        props.Add(new Px(3.3, dip(4) + 0.3 - right, 1.6, 1.7, Sprite.Near));
+        // His feet, before the beanbag.
+        double tap = over && won ? 0.5 : 0.25 * Math.Sin(ms / (hot ? 70 : 330));
+        props.Add(new Px(-3.2, -1.3 - Math.Max(0, tap), 1.4, 1.3, Sprite.Body));
+        props.Add(new Px(1.8, -1.3 - Math.Max(0, -tap), 1.4, 1.3, Sprite.Body));
+    }
+
+    /// The lights on what a gamer has, from colour to colour.
+    static string Glow(double t) { return new[] { "#5BC0EB", "#B388EB", "#E55381", "#F2C14E", "#9BC53D" }[(int)t % 5]; }
 
     void File()
     {

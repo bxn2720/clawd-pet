@@ -119,6 +119,7 @@ test('every word is known, and means one thing in all languages', () => {
   expect(emoteOf(EMOTES, 'Breakdance')).toBe('breakdance')
   expect(emoteOf(EMOTES, 'Üzgün')).toBe('sad')
   expect(emoteOf(DESK, 'sapka')).toBe('hat')
+  expect(emoteOf(DESK, 'spielen')).toBe('game')
   expect(emoteOf(EMOTES, 'xyz')).toBe(undefined)
   expect(wordsIn(EMOTES, 'en')).toContain('confetti')
 })

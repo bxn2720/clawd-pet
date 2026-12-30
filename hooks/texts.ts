@@ -58,6 +58,7 @@ export const DESK: Record<string, string> = {
   hat: 'hut hat sombrero chapeau cappello chapéu hoed kapelusz şapka',
   train: 'trainieren train entrenar entraîner allena treinar trainen trenuj antrenman',
   watch: 'film movie película film film filme film film film',
+  game: 'spielen game jugar jouer gioca jogar gamen graj oyna',
   cook: 'kochen cook cocinar cuisiner cucina cozinhar koken gotuj pişir',
   pc: 'computer computer ordenador ordinateur computer computador computer komputer bilgisayar',
   code: 'laptop laptop portátil portable portatile notebook laptop laptop dizüstü',

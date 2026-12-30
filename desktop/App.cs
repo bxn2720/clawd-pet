@@ -564,7 +564,7 @@ static class Skin
 static class Muted
 {
     public static readonly string[][] Groups = {
-        new[] { "emotes", "flip party wave dance breakdance hula happy love train watch hat cocoa sad startle" },
+        new[] { "emotes", "flip party wave dance breakdance hula happy love train watch game hat cocoa sad startle" },
         new[] { "move", "walk crab stretch look yawn sleep" },
         new[] { "work", "type code pc matrix think search cook carry" } };
     static string file, was = "";
@@ -697,7 +697,7 @@ class PetWindow : Window
         tick.Tick += delegate {
             Tick();
             // Quick while he moves, unhurried while he only breathes or types.
-            var pace = TimeSpan.FromMilliseconds(world.Chute ? 20 : held || world.Falling || pet.Act != "" && pet.Act != "watch" ? 40 : pet.Asleep ? 120 : 80);
+            var pace = TimeSpan.FromMilliseconds(world.Chute ? 20 : held || world.Falling || pet.Act != "" && pet.Act != "watch" && pet.Act != "game" ? 40 : pet.Asleep ? 120 : 80);
             if (tick.Interval != pace) tick.Interval = pace;
         };
         tick.Start();
@@ -805,6 +805,7 @@ class PetWindow : Window
         world.InputIdle = Native.InputIdle();
         world.Music = Music.Playing;
         world.Video = Music.Video;
+        world.Game = Games.Playing;
         world.Stay = panel.IsVisible;
         world.Menu = ContextMenu.IsOpen; // he does not walk away from under it
         // He watches the mouse, until it has been lying still for a bit.
@@ -846,7 +847,7 @@ class PetWindow : Window
             double now = clock.ElapsedMilliseconds;
             // Back after a while he greets; not from a blink away, and never in the middle of a film.
             if (away) { panel.Hide(); goneAt = now; wasSent = sent; }
-            else if (!Busy && !world.Video && (wasSent || now - goneAt > 60000)) pet.Play("wave");
+            else if (!Busy && !world.Video && !world.Game && (wasSent || now - goneAt > 60000)) pet.Play("wave");
             Visibility = away ? Visibility.Hidden : Visibility.Visible;
         }
         if (!hidden && !ContextMenu.IsOpen && (covered || Native.FullScreen())) Native.OnTop(this);
@@ -1002,6 +1003,7 @@ class App : Application
         if (args.Length == 2 && args[0] == "--sheet") { Sheet(args[1]); return; }
         if (args.Length == 2 && args[0] == "--icon") { Icon(args[1]); return; }
         if (args.Length == 2 && args[0] == "--music") { Music.Report(args[1]); return; }
+        if (args.Length == 2 && args[0] == "--games") { Games.Report(args[1]); return; }
         bool test = args.Length >= 2 && args[0] == "--dir";
         string dir = test ? args[1] : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "clawd");
         Directory.CreateDirectory(dir);
@@ -1021,6 +1023,7 @@ class App : Application
             Update.Load(dir);
             if (!test) Update.Watch();
             Music.Watch();
+            if (!test) Games.Watch();
             var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             L.Load(dir);
             var clawd = new PetWindow(dir);
