@@ -7,27 +7,28 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: AssemblyVersion("0.5.5")]
+[assembly: AssemblyVersion("0.5.6")]
 [assembly: AssemblyTitle("Clawd")]
 [assembly: AssemblyProduct("Clawd")]
 
 static class Update
 {
     const string Site = "https://github.com/bxn2720/clawd-pet";
-    const int First = 30000, Every = 6 * 60 * 60 * 1000;
+    const int First = 30000, Step = 60000, Soon = 60000, Hour = 60 * 60 * 1000;
 
+    public static readonly Version Mine = Assembly.GetExecutingAssembly().GetName().Version;
     static string dir;
     static int looking;
     static Timer timer;
     static volatile string ready;
-    static readonly Stopwatch clock = Stopwatch.StartNew();
-    static long lookedAt = long.MinValue / 2; // not yet
+    static volatile Version have = Whole(Mine); // the newest one he has: himself, or the one that is ready
+    static long lookedAt; // 0: not yet
+    static volatile int failed; // so many times in a row
     static bool wasResting;
     const int Nap = 10 * 60 * 1000; // falling asleep again and again he does not ask each time
 
     static string Me { get { return Process.GetCurrentProcess().MainModule.FileName; } }
     static string Choice { get { return Path.Combine(dir, "update.txt"); } }
-    public static readonly Version Mine = Assembly.GetExecutingAssembly().GetName().Version;
 
     /// A newer Clawd.exe is here, whole and checked.
     public static bool Ready { get { return ready != null && On; } }
@@ -55,14 +56,24 @@ static class Update
         }
     }
 
-    static int Period { get { int h = Hours; return h == 0 ? Timeout.Infinite : Every / 6 * h; } }
+    /// The clock on the wall: a timer stands still while the PC sleeps.
+    static long Now { get { return DateTime.UtcNow.Ticks / 10000; } }
+
+    /// Whether `usual` has gone by since he last looked. Where that came to nothing, with no
+    /// network yet after the start for one, he tries again after 1, 2, 4... minutes.
+    static bool Due(long usual)
+    {
+        long gone = Now - Interlocked.Read(ref lookedAt);
+        if (failed > 0) usual = Math.Min(usual, Math.Min(Hour, (long)Soon << Math.Min(failed - 1, 10)));
+        return gone < 0 || gone >= usual; // below 0: the clock was put back
+    }
 
     /// Every `hours`, 0 for only while he sleeps, below 0 for never.
     public static void Set(int hours)
     {
         File.WriteAllText(Choice, hours < 0 ? "off" : "on");
         if (hours >= 0) File.WriteAllText(Pace, hours.ToString());
-        if (hours >= 0 && timer != null) timer.Change(0, Period);
+        if (hours >= 0 && timer != null) ThreadPool.QueueUserWorkItem(delegate { Look(); });
     }
 
     /// Told again and again whether he rests: as he falls asleep he looks, and in a long
@@ -72,9 +83,8 @@ static class Update
         bool began = resting && !wasResting;
         wasResting = resting;
         if (!resting || timer == null) return;
-        long at = Interlocked.Read(ref lookedAt), now = clock.ElapsedMilliseconds;
-        if (now - at < (began ? Nap : Every / 6)) { if (began) wasResting = now - at >= Nap; return; }
-        Interlocked.Exchange(ref lookedAt, now);
+        if (!Due(began ? Nap : Hour)) { wasResting = !began; return; }
+        Interlocked.Exchange(ref lookedAt, Now);
         ThreadPool.QueueUserWorkItem(delegate { Look(); });
     }
 
@@ -85,22 +95,30 @@ static class Update
         // Built from its source: whoever does that updates the source.
         if (File.Exists(Path.Combine(Path.GetDirectoryName(Me), "Pet.cs"))) return;
         ThreadPool.QueueUserWorkItem(delegate { Clean(); });
-        timer = new Timer(delegate { Look(); }, null, Hours == 0 ? Timeout.Infinite : First, Period);
+        timer = new Timer(delegate { int h = Hours; if (h > 0 && Due((long)h * Hour)) Look(); }, null, First, Step);
     }
 
     static void Look()
     {
-        if (!On || ready != null || Interlocked.Exchange(ref looking, 1) == 1) return;
-        Interlocked.Exchange(ref lookedAt, clock.ElapsedMilliseconds);
+        if (!On || Interlocked.Exchange(ref looking, 1) == 1) return;
+        Interlocked.Exchange(ref lookedAt, Now);
+        bool well = false;
         try
         {
             // .NET does not offer today's TLS by itself here.
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
             string tag = Newest();
-            if (tag != null && Whole(new Version(tag.Substring(1))) > Whole(Mine)) ready = Fetch(tag);
+            var version = tag == null ? null : new Version(tag.Substring(1));
+            if (version != null && version <= have) { well = true; failed = 0; }
+            // Also while one is ready and waits for its moment: he goes straight to the newest.
+            else if (version != null)
+            {
+                string file = Fetch(tag);
+                if (file != null) { have = version; ready = file; well = true; }
+            }
         }
-        catch (Exception) { } // no network, or GitHub is away: the next look will do
-        finally { looking = 0; }
+        catch (Exception) { } // no network, or GitHub is away: he tries again soon
+        finally { if (!well) failed++; looking = 0; }
     }
 
     static Version Whole(Version v) { return new Version(v.Major, v.Minor, Math.Max(0, v.Build)); }
@@ -127,7 +145,7 @@ static class Update
     /// The file only where it came whole and is the version it is said to be.
     static string Fetch(string tag)
     {
-        string folder = Path.Combine(dir, "update"), file = Path.Combine(folder, "Clawd.exe");
+        string folder = Path.Combine(dir, "update", tag), file = Path.Combine(folder, "Clawd.exe");
         Directory.CreateDirectory(folder);
         long size;
         using (var answer = Ask(Site + "/raw/" + tag + "/desktop/Clawd.exe").GetResponse())
@@ -175,6 +193,7 @@ static class Update
         catch (Exception)
         {
             try { File.Delete(fresh); } catch (Exception) { }
+            have = Whole(Mine); failed++; Interlocked.Exchange(ref lookedAt, Now);
             return false;
         }
     }

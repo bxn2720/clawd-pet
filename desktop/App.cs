@@ -392,6 +392,31 @@ static class Home
         try { return System.Reflection.AssemblyName.GetAssemblyName(file).Version; } catch (Exception) { return new Version(0, 0); }
     }
 
+    /// Whether an entry that leads there is to lead here instead: nothing is there any more,
+    /// or an older one, which would come back each time the PC starts.
+    public static bool Outdated(string path) { return !File.Exists(path) || Hidden(path) || Age(path) < Update.Mine; }
+
+    /// Started by hand while an older one from another folder runs: that one makes room.
+    public static bool Relieve(Mutex one)
+    {
+        bool gone = false;
+        int me = Process.GetCurrentProcess().Id, here = Process.GetCurrentProcess().SessionId;
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                // A second download is called "Clawd (1).exe".
+                if (p.Id == me || p.SessionId != here || !p.ProcessName.StartsWith("Clawd", StringComparison.OrdinalIgnoreCase)) continue;
+                var name = System.Reflection.AssemblyName.GetAssemblyName(p.MainModule.FileName);
+                if (name.Name != "Clawd" || name.Version >= Update.Mine) continue;
+                p.Kill(); p.WaitForExit(5000); gone = true;
+            }
+            catch (Exception) { } // another program, or gone already
+        }
+        if (!gone) return false;
+        try { return one.WaitOne(5000); } catch (AbandonedMutexException) { return true; }
+    }
+
     public static void Settle(string dir, string me)
     {
         try { File.WriteAllText(Path.Combine(dir, "programm.txt"), me); } catch (Exception) { }
@@ -399,11 +424,11 @@ static class Home
         {
             var shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             var link = Do(shell, "CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, Entry);
-            // One that leads to a program still there stays as it is.
+            // One that leads to a program still there, and no older one, stays as it is.
             if (File.Exists(Entry))
             {
                 string to = Do(link, "TargetPath", System.Reflection.BindingFlags.GetProperty) as string ?? "";
-                if (File.Exists(to) && !Hidden(to)) return;
+                if (!Outdated(to)) return;
             }
             Do(link, "TargetPath", System.Reflection.BindingFlags.SetProperty, me);
             Do(link, "WorkingDirectory", System.Reflection.BindingFlags.SetProperty, Path.GetDirectoryName(me));
@@ -455,14 +480,14 @@ static class Autostart
         catch (Exception) { } // not allowed on this PC: the switch stays where it was
     }
 
-    /// He was moved to another folder: the entry comes along.
+    /// He was moved to another folder, or the entry leads to an older one: it comes along.
     public static void Follow()
     {
         try
         {
             string was = Read(Runs) as string;
             string from = was == null ? "" : was.Split('"').ElementAtOrDefault(1) ?? "";
-            if (was == null || was == Command || File.Exists(from) && !Home.Hidden(from)) return;
+            if (was == null || was == Command || !Home.Outdated(from)) return;
             using (var k = Registry.CurrentUser.OpenSubKey(Root + Runs, true)) k.SetValue(Name, Command);
         }
         catch (Exception) { }
@@ -990,6 +1015,7 @@ class App : Application
         {
             // The one he takes over from is still leaving.
             if (!first && updated >= 0) try { first = one.WaitOne(15000); } catch (AbandonedMutexException) { first = true; }
+            if (!first && !test && updated < 0 && !args.Contains("--auto")) first = Home.Relieve(one);
             if (!first) return;
             if (!test) { Autostart.Follow(); Home.Settle(dir, Home.Me); }
             Update.Load(dir);
