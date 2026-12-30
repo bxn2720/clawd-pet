@@ -605,7 +605,7 @@ class PetWindow : Window
     public PetWindow(string dir)
     {
         link = new Link(dir);
-        InFull.Load(dir); InStep.Load(dir);
+        InFull.Load(dir); InStep.Load(dir); Call.Load(dir);
         Skin.Load(dir);
         Muted.Load(dir);
         world.Off = Muted.Off;
@@ -627,6 +627,13 @@ class PetWindow : Window
         panel.Room = Here;
         panel.Moved = delegate { PlaceAbove(panel); };
         panel.OnSent = delegate { pet.Play("happy"); };
+
+        caller.Called = delegate {
+            if (panel.IsVisible || hidden || held) return;
+            caller.Stop(); listening = false;
+            if (pet.Asleep) pet.Wake(); else if (!Busy) pet.Play("wave");
+            panel.OpenCalled(); PlaceAbove(panel);
+        };
 
         bubble.OnAnswer = a => { link.Answer(bubble.Key, a); HideBubble(); pet.Play("happy"); };
         bubble.OnDismiss = delegate { if (bubble.Key == "permission") permissionSeen = true; else link.Dismiss(bubble.Key); HideBubble(); };
@@ -672,6 +679,27 @@ class PetWindow : Window
         var look = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         look.Tick += delegate { Look(); };
         look.Start();
+    }
+
+    // ---- his name, called out loud
+
+    ICaller caller = new WindowsCaller();
+    bool listening;
+    string tongue;
+    double listenAt;
+
+    /// Not while his window is open: there the microphone belongs to the dictation, as while
+    /// the person dictates in the Claude app. And not
+    /// during games and films in full screen, which a window opening by itself would disturb.
+    void Listen(bool covered)
+    {
+        bool want = Call.On && !hidden && !covered && !panel.IsVisible && !AppDictation.Busy;
+        double now = clock.ElapsedMilliseconds;
+        if (!want) { if (listening) { caller.Stop(); listening = false; } return; }
+        // Without a microphone he tries again now and then.
+        if (listening && tongue == L.Code && (Call.Why == "" || now - listenAt < 30000)) return;
+        listening = true; tongue = L.Code; listenAt = now;
+        caller.Start(tongue);
     }
 
     bool Busy { get { return world.Working || world.Permission || world.Asking; } }
@@ -797,6 +825,7 @@ class PetWindow : Window
             Visibility = away ? Visibility.Hidden : Visibility.Visible;
         }
         if (!hidden && !ContextMenu.IsOpen && (covered || Native.FullScreen())) Native.OnTop(this);
+        Listen(covered);
         // The first time you see him he says hello.
         if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
         // A newer Clawd takes over where this one stands, once nobody needs him.

@@ -1,11 +1,15 @@
 // Speaking instead of typing: a talk with a session, out loud in both directions.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Automation;
 using System.Windows.Threading;
 using Windows.Foundation;
 using Windows.Media.SpeechRecognition;
@@ -320,5 +324,111 @@ class Talk
             if (end > 80) t = t.Substring(0, end + 1);
         }
         return t;
+    }
+}
+
+/// The dictation of the Claude app. It has no link and no key of its own that is always
+/// there, so he presses its button, the way a screen reader does: once the window shows
+/// the chat that was chosen, and never in another one.
+static class AppDictation
+{
+    // The button in each language of the app.
+    static readonly string[] Names = { "Diktieren", "Dictate", "Dictation", "Dictar", "Dictado", "Dicter", "Dictée", "Detta", "Dettatura", "Ditar", "Ditado", "Dikte", "音声入力", "받아쓰기", "음성 입력", "बोलकर लिखें", "डिक्टेशन" };
+    static int run;
+    static volatile bool busy;
+
+    /// From the choice of a chat until the dictation is over: he does not listen himself.
+    public static bool Busy { get { return busy; } }
+    public static TimeSpan Patience = TimeSpan.FromSeconds(25), Longest = TimeSpan.FromMinutes(10);
+    public static Func<List<IntPtr>> Windows = OfTheApp;
+
+    delegate bool Each(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+
+    static List<IntPtr> OfTheApp()
+    {
+        var ids = new HashSet<uint>(Process.GetProcessesByName("claude").Select(p => (uint)p.Id));
+        var found = new List<IntPtr>();
+        EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (ids.Contains(p) && IsWindowVisible(h)) found.Add(h); return true; }, IntPtr.Zero);
+        return found;
+    }
+
+    static string Flat(string t) { return Regex.Replace(t, @"\s+", " ").Trim(); }
+
+    /// The window is named after its chat: "Build a shop — Claude".
+    public static bool Shows(string window, string chat)
+    {
+        window = Flat(window); chat = Flat(chat);
+        return chat != "" && (window == chat || window.StartsWith(chat + " \u2014 ") || window.StartsWith(chat + " - "));
+    }
+
+    static IntPtr Find(string chat)
+    {
+        return Windows().FirstOrDefault(h => { var s = new StringBuilder(600); GetWindowText(h, s, s.Capacity); return Shows(s.ToString(), chat); });
+    }
+
+    /// The button while nothing is being recorded, or null.
+    static AutomationElement Button(IntPtr window)
+    {
+        var named = new OrCondition(Names.Select(n => (Condition)new PropertyCondition(AutomationElement.NameProperty, n)).ToArray());
+        var what = new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button), new PropertyCondition(AutomationElement.IsEnabledProperty, true), new PropertyCondition(AutomationElement.IsOffscreenProperty, false), named);
+        foreach (AutomationElement b in AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants, what))
+        {
+            object toggle;
+            if (!b.TryGetCurrentPattern(TogglePattern.Pattern, out toggle) || ((TogglePattern)toggle).Current.ToggleState == ToggleState.Off) return b;
+        }
+        return null;
+    }
+
+    static bool Press(AutomationElement b)
+    {
+        object how;
+        if (b.TryGetCurrentPattern(TogglePattern.Pattern, out how)) { ((TogglePattern)how).Toggle(); return true; }
+        if (b.TryGetCurrentPattern(InvokePattern.Pattern, out how)) { ((InvokePattern)how).Invoke(); return true; }
+        return false;
+    }
+
+    public static void Start(string chat)
+    {
+        int mine = Interlocked.Increment(ref run);
+        busy = true;
+        var t = new Thread(delegate () {
+            try { Work(chat, mine); }
+            catch (Exception) { } // the window went away in between: the chat is open, the person can press it
+            if (mine == run) busy = false;
+        }) { IsBackground = true };
+        t.Start();
+    }
+
+
+    static void Work(string chat, int mine)
+    {
+        var clock = Stopwatch.StartNew();
+        int seen = 0;
+        var window = IntPtr.Zero;
+        while (true)
+        {
+            if (mine != run || clock.Elapsed > Patience) return;
+            Thread.Sleep(250);
+            window = Find(chat);
+            // The name changes a moment before the page does.
+            if (window == IntPtr.Zero) { seen = 0; continue; }
+            if (++seen < 4) continue;
+            AutomationElement b = null;
+            try { b = Button(window); } catch (ElementNotAvailableException) { }
+            if (b != null && Find(chat) == window && Press(b)) break;
+        }
+        // Until the button waits to be pressed again.
+        clock.Restart();
+        Thread.Sleep(1500);
+        while (mine == run && clock.Elapsed < Longest && IsWindow(window))
+        {
+            try { if (Button(window) != null) return; } catch (ElementNotAvailableException) { }
+            Thread.Sleep(1500);
+        }
     }
 }

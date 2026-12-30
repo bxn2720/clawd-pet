@@ -4,12 +4,12 @@ $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $out = Join-Path $PSScriptRoot 'Clawd.exe'
 $options = @('/nologo', '/target:winexe', '/optimize+', '/codepage:65001', "/out:$out", "/lib:$net\WPF",
   '/r:PresentationCore.dll', '/r:PresentationFramework.dll', '/r:WindowsBase.dll', "/r:$net\System.Xaml.dll",
-  '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll', '/r:System.Core.dll',
+  '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll', '/r:System.Core.dll', '/r:System.Speech.dll', '/r:UIAutomationClient.dll', '/r:UIAutomationTypes.dll',
   "/r:$net\System.Runtime.dll", "/r:$net\System.Runtime.WindowsRuntime.dll", "/r:$net\System.Runtime.InteropServices.WindowsRuntime.dll",
   "/r:$env:WINDIR\System32\WinMetadata\Windows.Foundation.winmd", "/r:$env:WINDIR\System32\WinMetadata\Windows.Media.winmd",
   "/r:$env:WINDIR\System32\WinMetadata\Windows.Storage.winmd",
   "/r:$env:WINDIR\System32\WinMetadata\Windows.Globalization.winmd")
-$sources = "$PSScriptRoot\Pet.cs", "$PSScriptRoot\App.cs", "$PSScriptRoot\Music.cs", "$PSScriptRoot\Sessions.cs", "$PSScriptRoot\Panel.cs", "$PSScriptRoot\Lang.cs", "$PSScriptRoot\Update.cs", "$PSScriptRoot\Voice.cs"
+$sources = "$PSScriptRoot\Pet.cs", "$PSScriptRoot\App.cs", "$PSScriptRoot\Music.cs", "$PSScriptRoot\Sessions.cs", "$PSScriptRoot\Panel.cs", "$PSScriptRoot\Lang.cs", "$PSScriptRoot\Update.cs", "$PSScriptRoot\Voice.cs", "$PSScriptRoot\Call.cs"
 $ico = Join-Path $PSScriptRoot 'clawd.ico'
 if (-not (Test-Path $ico)) {
   & "$net\csc.exe" @options $sources

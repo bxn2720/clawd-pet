@@ -20,6 +20,7 @@ class Panel : Window
     public Action<string> Launch = link => Process.Start(link);
     public Action OnSent = delegate { };
     public Action Dictate = Native.VoiceTyping;
+    public Action<string> AppDictate = AppDictation.Start;
     public Func<IEar> Ear = () => new WindowsEar();
     public Func<IMouth> Mouth = () => new WindowsMouth();
     Talk talk;
@@ -56,6 +57,34 @@ class Panel : Window
         Show();
         Activate();
         ShowList();
+    }
+
+    /// He was called by his name: which chat is it for? It does not take the keyboard from
+    /// what the person is typing in, and goes by itself where he only misheard.
+    public void OpenCalled()
+    {
+        Fit();
+        ShowActivated = false;
+        Show();
+        ShowActivated = true;
+        ShowCalled();
+        int mine = view;
+        var wait = new DispatcherTimer { Interval = Unanswered };
+        wait.Tick += delegate {
+            if (mine != view || !IsVisible) { wait.Stop(); return; }
+            if (!IsMouseOver) { wait.Stop(); Hide(); }
+        };
+        wait.Start();
+    }
+
+    public TimeSpan Unanswered = TimeSpan.FromSeconds(20);
+
+    void ShowCalled()
+    {
+        Clear();
+        Head(L.T("whichchat"), null);
+        if (recent.Count == 0) list.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false)); else Rows(true);
+        Later(() => sessions.Recent(15), found => { recent = found ?? new List<Session>(); Rows(true); });
     }
 
     // ---- his window as large as the person wants it: `fenster.txt` holds the width, the
@@ -97,7 +126,7 @@ class Panel : Window
         {
             // Small screens keep room for the switches below the list.
             scroll.Height = double.NaN;
-            scroll.MaxHeight = Math.Max(160, Math.Min(400, room.Height / zoom - 696));
+            scroll.MaxHeight = Math.Max(160, Math.Min(400, room.Height / zoom - (Call.On ? 779 : 736)));
             Height = double.NaN; SizeToContent = SizeToContent.Height;
         }
         else
@@ -315,6 +344,9 @@ class Panel : Window
         Switch(L.T("askfull"), L.T("yes"), L.T("no"), InFull.Asks, on => InFull.Set(InFull.Front, on));
         Switch(L.T("autostart"), L.T("on"), L.T("off"), Autostart.On, Autostart.Set);
         Switch(L.T("instep"), L.T("on"), L.T("off"), InStep.On, InStep.Set);
+        Switch(L.T("call"), L.T("on"), L.T("off"), Call.On, on => { Call.Set(on); Fit(); });
+        if (Call.On) Switch(L.T("calldictate"), L.T("on"), L.T("off"), Call.Dictates, Call.SetDictates);
+        if (Call.On && Call.Why != "") foot.Children.Add(Ui.Label(Call.Why == "mic" ? L.T("needmic") : L.T("needpack"), Ui.Accent, 12, false));
         Updates();
     }
 
@@ -382,10 +414,19 @@ class Panel : Window
             list.Children.Add(Ui.Row(Ui.Two(L.T("nofolder"), L.T("newfree")), delegate { ShowProject(new Session(), recent.Where(s => s.Project == "").ToList()); }));
             return;
         }
+        Rows(false);
+    }
+
+    /// The chat opens in the Claude app, and the dictation there begins, if the person wants it.
+    void InApp(Session s) { Launch(Sessions.LinkTo(s)); Hide(); if (Call.Dictates) AppDictate(s.Title); }
+
+    void Rows(bool speak)
+    {
+        list.Children.Clear();
         foreach (var one in recent)
         {
             var s = one;
-            list.Children.Add(Ui.Row(Ui.Two(s.Title, (s.Project == "" ? L.T("nofolder") : s.Project) + "  \u00b7  " + s.When + (s.Live ? "  \u00b7  " + L.T("linked") : "")), delegate { ShowSession(s); }));
+            list.Children.Add(Ui.Row(Ui.Two(s.Title, (s.Project == "" ? L.T("nofolder") : s.Project) + "  \u00b7  " + s.When + (s.Live ? "  \u00b7  " + L.T("linked") : "")), delegate { if (speak) InApp(s); else ShowSession(s); }));
         }
         if (recent.Count == 0) list.Children.Add(Ui.Label(L.T("nosessions"), Ui.Dim, 13, false));
     }

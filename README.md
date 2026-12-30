@@ -32,6 +32,14 @@ Pick him up with the mouse and let go. From more than half the height of the scr
 
 Press the mouse wheel on Clawd to open it: your recent sessions, and all his settings below them. Pull an edge or a corner to resize it, or press **−** and **+** to make everything in it smaller or larger, from 70 % to 180 %. He remembers the size.
 
+## Say "Claude"
+
+<img src="docs/call.png" width="460" alt="Clawd's window after he was called: Which chat? Pick one and speak, with a list of recent chats">
+
+Call him by the name, "Claude", "Hey Claude" or "Hello Claude", and he waves and asks which chat it is for. Pick one: it opens in the Claude app, and the dictation of the app starts at once, so you can simply speak.
+
+This is off at first, because the microphone stays on for it. Switch on "Listens for 'Claude'" in his window; a second switch below it says whether the dictation starts by itself or the chat only opens. He listens on your PC alone, with the speech recognition that comes with Windows, and nothing he hears is kept or sent. He does not listen while a game or a film fills the screen, or while you dictate.
+
 ## Talk to him
 
 <img src="docs/talk.png" width="460" alt="A session in Clawd's window, with the two voice buttons in the prompt box and Clawd listening">
@@ -40,7 +48,7 @@ Two buttons in the prompt box: the microphone writes down what you say, and the 
 
 ## Updates when you want them
 
-<img src="docs/settings.png" width="454" alt="Settings: start with the PC, code the same in the app and on the desktop, update every 1, 6 or 24 hours, only asleep or off, window size">
+<img src="docs/settings.png" width="454" alt="Settings: start with the PC, code the same in the app and on the desktop, listen for his name, dictate in the Claude app, update every 1, 6 or 24 hours, only asleep or off, window size">
 
 The desktop Clawd updates himself. You choose how often he looks for a new version: every hour, every 6 or 24 hours, only while he sleeps, or never. Unless you choose never, he also looks when he falls asleep. Right above it you choose whether he starts with the PC, and whether he codes the same in the app and on the desktop.
 
@@ -55,6 +63,7 @@ The desktop Clawd updates himself. You choose how often he looks for a new versi
 - **Dances** most of the time while music plays, in Spotify and other players.
 - **Opens your recent sessions:** press the mouse wheel on him to look into them and to write a prompt.
 - **Listens and talks:** two buttons in that prompt box. The microphone opens the voice typing of Windows and writes down what you say. The waves start a talk in a connected session: you speak, he sends it after a short pause, waits for Claude, reads the answer aloud and listens again, until you press the button once more or say nothing. Of a long answer he reads the beginning, and he leaves out code. The talk needs "Online speech recognition" in the privacy settings of Windows; he shows you where.
+- **Comes when you call:** say "Claude", pick a chat, and dictate in the Claude app. Off until you switch it on in his window.
 - **Says hello** when he starts.
 - **Keeps you company in games:** he stays in view over games in full screen, too. If you would rather have him behind games and films, switch that in his window, and choose whether a question brings him forward there. Otherwise he only hides while you give a presentation, and from games in exclusive full screen, which a window above them would disturb.
 - **Wears your colour:** ten to choose from or any other, in his window or with `/clawd blue` and `/clawd #12ab9f`. The app and the desktop share it.
@@ -108,7 +117,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 |---|---|
 | Click | Backflip |
 | Drag | Carry him around, and drop him |
-| Mouse wheel press | Recent sessions, projects, where Clawd is, his colour, his emotes, in front of or behind full screen, whether he starts with the PC, whether he codes the same as in the app, and how often he looks for updates. Pull the edges of the window to resize it, or press − and + to make all of it smaller or larger |
+| Mouse wheel press | Recent sessions, projects, where Clawd is, his colour, his emotes, in front of or behind full screen, whether he starts with the PC, whether he codes the same as in the app, whether he listens for "Claude", and how often he looks for updates. Pull the edges of the window to resize it, or press − and + to make all of it smaller or larger |
 | Right click | Emotes, size, language, quit |
 
 | In Claude | |
@@ -124,7 +133,7 @@ A prompt goes straight into sessions marked "connected", the ones the mod runs i
 
 ## Privacy
 
-The desktop program asks GitHub for the latest release of this repository when it starts, every six hours or as often as you choose, and when he falls asleep, and downloads it when it is newer. It sends nothing about you; GitHub sees your IP address, as with any visit. With "Update automatically" off it never asks, and the mod makes no connection of its own. The microphone is used only after you press one of the two voice buttons; what you say is then recognised by the speech service of Windows, which sends the sound to Microsoft. The answers are read aloud by a voice on your own PC. To notice praise and blame, the mod compares what you send with a list of words on your PC; it neither keeps nor passes on any of it, and Claude gets your prompt just as you wrote it. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again. He also makes an entry in your Start menu, and notes in that folder where his program lies, so that `/clawd both` can start it.
+The desktop program asks GitHub for the latest release of this repository when it starts, every six hours or as often as you choose, and when he falls asleep, and downloads it when it is newer. It sends nothing about you; GitHub sees your IP address, as with any visit. With "Update automatically" off it never asks, and the mod makes no connection of its own. The microphone is used only after you press one of the two voice buttons, or all the time if you switch on "Listens for 'Claude'". Listening for the name happens on your PC alone; nothing of it is kept or sent. What you say after pressing a voice button is recognised by the speech service of Windows, which sends the sound to Microsoft. When you pick a chat after calling him, he presses the dictation button in the Claude app for you, and that dictation works as it always does there. The answers are read aloud by a voice on your own PC. To notice praise and blame, the mod compares what you send with a list of words on your PC; it neither keeps nor passes on any of it, and Claude gets your prompt just as you wrote it. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again. He also makes an entry in your Start menu, and notes in that folder where his program lies, so that `/clawd both` can start it.
 
 ## Contributors
 
@@ -145,4 +154,4 @@ claude plugin test .
 
 ---
 
-**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Neu: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter.
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Neu: "Claude" sagen, einen Chat auswählen und gleich in der Claude-App diktieren (im Mausrad-Fenster einschalten). Außerdem: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter.
