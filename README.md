@@ -44,6 +44,14 @@ Pick him up with the mouse and let go. From more than half the height of the scr
 
 Press the mouse wheel on Clawd to open it: your recent sessions, and all his settings below them. Pull an edge or a corner to resize it, or press **−** and **+** to make everything in it smaller or larger, from 70 % to 180 %. He remembers the size.
 
+## See how far Claude is
+
+<img src="docs/progress.png" width="720" alt="Two views of a session in Clawd's window: Claude's list of steps with 2 of 4 done, and a question with a Back button">
+
+Press the mouse wheel on Clawd and pick a session: you see what was said last and Claude's own list of steps, with what is done, what Claude is at, and what is still to come. It keeps up by itself while Claude works. For small tasks Claude makes no list; then it only says that Claude is working.
+
+When Claude has a question there, you answer it in the same place. With several questions at once, **Back** takes you to the one before: what you chose is still marked, and what you wrote is still there. Nothing is sent before the last answer. The pop-up at Clawd can do that, too.
+
 ## Say "Claude"
 
 <img src="docs/call.png" width="460" alt="Clawd's window after he was called: Which chat? Pick one and speak, with a list of recent chats">
@@ -67,14 +75,14 @@ The desktop Clawd updates himself. You choose how often he looks for a new versi
 ## What he does
 
 - **Shows what Claude is doing:** he stretches when you send a prompt, thinks, searches, and opens his laptop when Claude writes code or runs commands. A finished task is confetti.
-- **Brings you Claude's questions:** a pop-up at Clawd on the desktop, answered right there. When Claude only asks at the end of an answer ("Shall I upload it?"), he shows you that question, too, and takes you to Claude to answer it. For a question he gets up from a film or a game and stays in front of it.
+- **Brings you Claude's questions:** a pop-up at Clawd on the desktop, answered right there. With several questions you can go back to an earlier one. When Claude only asks at the end of an answer ("Shall I upload it?"), he shows you that question, too, and takes you to Claude to answer it. For a question he gets up from a film or a game and stays in front of it.
 - **Takes praise and blame to heart:** write "well done" and he does a backflip, dances or throws confetti; write "that is wrong" and he cries. He looks for such words on your own PC, in all nine languages, so it costs no tokens.
 - **Codes along:** while Claude writes code, he sits at his PC, types on the laptop before him, or gets one out from behind his back with a wink. In a long task he changes over every minute or two. The one in the app and the one on the desktop always do the same; if you would rather have each choose for himself, switch that off in his window.
 - **Watches films with you:** while a film or a video plays, in the browser, Netflix, Apple TV and other players, he sits down in a cinema seat with red and blue glasses and popcorn. He stays for full screen, and keeps his seat while you pause for up to two minutes.
 - **Plays along:** while a game is open, and neither Claude nor music nor a film wants him, he plays with a controller of his own until you close or minimize the game.
 - **Sleeps** in his nightcap when you are away.
 - **Dances** most of the time while music plays, in Spotify and other players, and now and then it is a breakdance.
-- **Opens your recent sessions:** press the mouse wheel on him to look into them and to write a prompt.
+- **Opens your recent sessions:** press the mouse wheel on him to look into them, to see how far Claude is, and to write a prompt.
 - **Listens and talks:** two buttons in that prompt box. The microphone opens the voice typing of Windows and writes down what you say. The waves start a talk in a connected session: you speak, he sends it after a short pause, waits for Claude, reads the answer aloud and listens again, until you press the button once more or say nothing. Of a long answer he reads the beginning, and he leaves out code. The talk needs "Online speech recognition" in the privacy settings of Windows; he shows you where.
 - **Comes when you call:** say "Claude", pick a chat, and dictate in the Claude app. Off until you switch it on in his window.
 - **Says hello** when he starts.
@@ -167,4 +175,4 @@ claude plugin test .
 
 ---
 
-**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Liegt noch eine alte `Clawd.exe` herum, einfach die neuere starten: Sie löst die alte ab, auch beim Start des PCs. "Claude" sagen, einen Chat auswählen und gleich in der Claude-App diktieren (im Mausrad-Fenster einschalten). Außerdem: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter. Läuft Musik, tanzt er auch mal Breakdance; sofort geht es mit `/clawd breakdance`. Läuft ein Spiel und Claude hat nichts zu tun, spielt er mit eigenem Controller mit (`/clawd spielen`).
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Liegt noch eine alte `Clawd.exe` herum, einfach die neuere starten: Sie löst die alte ab, auch beim Start des PCs. "Claude" sagen, einen Chat auswählen und gleich in der Claude-App diktieren (im Mausrad-Fenster einschalten). Außerdem: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter. Läuft Musik, tanzt er auch mal Breakdance; sofort geht es mit `/clawd breakdance`. Läuft ein Spiel und Claude hat nichts zu tun, spielt er mit eigenem Controller mit (`/clawd spielen`). Im Mausrad-Fenster siehst du in jeder Sitzung Claudes Aufgabenliste und wie weit sie ist, und bei mehreren Fragen geht es mit "Zurück" zur vorigen.

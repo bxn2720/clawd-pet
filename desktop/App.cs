@@ -219,7 +219,7 @@ class Link
                     if (began > 0 && (since == 0 || began < since)) since = began;
                 }
                 if (true.Equals(Get(d, "permission"))) permission = true;
-                if (ask == null) ask = Parse(Get(d, "ask") as Dictionary<string, object>);
+                if (ask == null) { ask = Parse(Get(d, "ask") as Dictionary<string, object>); if (ask != null && done.Contains(ask.Id)) ask = null; }
                 var left = Get(d, "wait") as Dictionary<string, object>;
                 if (left != null)
                 {
@@ -234,11 +234,11 @@ class Link
         Working = working; Permission = permission; Work = work; Ask = ask; Wait = wait; CodeSince = since;
     }
 
-    Ask Parse(Dictionary<string, object> d)
+    public static Ask Parse(Dictionary<string, object> d)
     {
         if (d == null) return null;
         var a = new Ask { Id = Str(d, "id") };
-        if (!Regex.IsMatch(a.Id, "^[A-Za-z0-9_-]{1,120}$") || done.Contains(a.Id)) return null;
+        if (!Regex.IsMatch(a.Id, "^[A-Za-z0-9_-]{1,120}$")) return null;
         foreach (var o in (object[])Get(d, "questions"))
         {
             var q = (Dictionary<string, object>)o;
@@ -266,6 +266,84 @@ class Link
     }
 }
 
+/// The answers given so far. They stay as long as the question does: so one can go back to an
+/// earlier question, and go on in the bubble or in the small chat where the other one stopped.
+class Reply
+{
+    static readonly Dictionary<string, Reply> all = new Dictionary<string, Reply>();
+    readonly Ask ask;
+    readonly List<string>[] picked;
+    readonly string[] own;
+    int step;
+
+    Reply(Ask a) { ask = a; picked = a.Questions.Select(q => new List<string>()).ToArray(); own = a.Questions.Select(q => "").ToArray(); }
+
+    public static Reply To(Ask a)
+    {
+        Reply r;
+        if (!all.TryGetValue(a.Id, out r)) all[a.Id] = r = new Reply(a);
+        return r;
+    }
+
+    public string Title { get { return L.T("question") + (own.Length > 1 ? "  (" + L.T("of", step + 1, own.Length) + ")" : ""); } }
+    public bool First { get { return step == 0; } }
+    public void Back() { if (step > 0) step--; }
+
+    string Value(int i)
+    {
+        var said = ask.Questions[i].Options.Select(o => o[0]).Where(picked[i].Contains).ToList();
+        if (own[i].Trim() != "") said.Add(own[i].Trim());
+        return string.Join(", ", said);
+    }
+
+    /// Puts the question he is at into `to`. `again` draws the next one, `end` takes all the answers.
+    public void Draw(StackPanel to, Action again, Action<Dictionary<string, string>> end)
+    {
+        int now = step;
+        var q = ask.Questions[now];
+        Action next = delegate {
+            if (Value(now) == "") return;
+            if (now + 1 < own.Length) { step = now + 1; again(); return; }
+            all.Remove(ask.Id);
+            var answers = new Dictionary<string, string>();
+            for (int i = 0; i < own.Length; i++) answers[ask.Questions[i].Text] = Value(i);
+            end(answers);
+        };
+        to.Children.Add(Ui.Label(q.Text, Ui.Ink, 15, true));
+        foreach (var option in q.Options)
+        {
+            string label = option[0];
+            var words = new StackPanel();
+            words.Children.Add(Ui.Label(label, Ui.Ink, 14, true));
+            if (option[1] != "") words.Children.Add(Ui.Label(option[1], Ui.Dim, 12.5, false));
+            Border row = null;
+            row = Ui.Row(words, delegate {
+                if (!q.Multi) { picked[now].Clear(); picked[now].Add(label); own[now] = ""; next(); return; }
+                if (!picked[now].Remove(label)) picked[now].Add(label);
+                row.BorderBrush = picked[now].Contains(label) ? Ui.Accent : Ui.Line;
+            });
+            // Back at a question, what was chosen is still marked.
+            if (picked[now].Contains(label)) row.BorderBrush = Ui.Accent;
+            row.Margin = new Thickness(0, 8, 0, 0);
+            if (option[2] != "") row.ToolTip = new TextBlock { Text = option[2], FontFamily = new FontFamily("Consolas"), MaxWidth = 600 };
+            to.Children.Add(row);
+        }
+        var or = Ui.Label(L.T("orown"), Ui.Dim, 12.5, false); or.Margin = new Thickness(0, 12, 0, -4);
+        to.Children.Add(or);
+        var line = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var box = new TextBox { Text = own[now], Background = Ui.Well, Foreground = Ui.Ink, CaretBrush = Ui.Ink, BorderBrush = Ui.Line, Padding = new Thickness(8, 6, 8, 6), FontSize = 14, ToolTip = L.T("own") };
+        box.TextChanged += delegate { own[now] = box.Text; };
+        // Of several answers one's own is one more; else it takes the place of the chosen one.
+        Action send = delegate { if (!q.Multi && box.Text.Trim() != "") picked[now].Clear(); next(); };
+        box.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; send(); } };
+        var go = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(8), Margin = new Thickness(8, 0, 0, 0), Child = Ui.Press(q.Multi ? L.T("done") : L.T("send"), send, Brushes.White, new Thickness(12, 6, 12, 6)) };
+        DockPanel.SetDock(go, Dock.Right);
+        line.Children.Add(go);
+        line.Children.Add(box);
+        to.Children.Add(line);
+    }
+}
+
 /// The speech bubble: a question with its answers, or a word that Claude waits.
 class Bubble : Window
 {
@@ -275,9 +353,6 @@ class Bubble : Window
     public string Key = "";
     public Action<Dictionary<string, string>> OnAnswer = delegate { };
     public Action OnDismiss = delegate { };
-    Ask ask;
-    int step;
-    Dictionary<string, string> answers;
 
     public Bubble()
     {
@@ -305,7 +380,7 @@ class Bubble : Window
         return r;
     }
 
-    void Head(string title)
+    void Head(string title, Action back = null)
     {
         body.Children.Clear();
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
@@ -313,14 +388,17 @@ class Bubble : Window
         x.MouseLeftButtonUp += delegate { OnDismiss(); };
         DockPanel.SetDock(x, Dock.Right);
         top.Children.Add(x);
+        if (back != null) { var b = Ui.Press("\u2039  " + L.T("back"), back); b.Padding = new Thickness(0, 0, 14, 0); DockPanel.SetDock(b, Dock.Left); top.Children.Add(b); }
         top.Children.Add(Label(title, Accent, 12.5, true));
         body.Children.Add(top);
     }
 
     public void ShowAsk(Ask a)
     {
-        ask = a; Key = a.Id; step = 0; answers = new Dictionary<string, string>();
-        Render();
+        var reply = Reply.To(a);
+        Key = a.Id;
+        Head(reply.Title, reply.First ? (Action)null : delegate { reply.Back(); ShowAsk(a); });
+        reply.Draw(body, delegate { ShowAsk(a); }, OnAnswer);
     }
 
     public void ShowPermission()
@@ -339,55 +417,6 @@ class Bubble : Window
         body.Children.Add(Label(w.Text, Ink, 15, true));
         body.Children.Add(Row(Label(L.T("switch"), Ink, 14, true), delegate { Native.ShowClaude(); OnDismiss(); }));
     }
-
-    void Take(string value)
-    {
-        if (value.Trim() == "") return;
-        answers[ask.Questions[step].Text] = value.Trim();
-        if (++step < ask.Questions.Count) Render(); else OnAnswer(answers);
-    }
-
-    void Render()
-    {
-        var q = ask.Questions[step];
-        string count = ask.Questions.Count > 1 ? "  (" + L.T("of", step + 1, ask.Questions.Count) + ")" : "";
-        Head(L.T("question") + count);
-        body.Children.Add(Label(q.Text, Ink, 15, true));
-        var picked = new List<string>();
-        foreach (var option in q.Options)
-        {
-            string label = option[0];
-            var words = new StackPanel();
-            words.Children.Add(Label(label, Ink, 14, true));
-            if (option[1] != "") words.Children.Add(Label(option[1], Dim, 12.5, false));
-            Border row = null;
-            row = Row(words, delegate {
-                if (!q.Multi) { Take(label); return; }
-                if (!picked.Remove(label)) picked.Add(label);
-                row.BorderBrush = picked.Contains(label) ? Accent : Line;
-            });
-            if (option[2] != "") row.ToolTip = new TextBlock { Text = option[2], FontFamily = new FontFamily("Consolas"), MaxWidth = 600 };
-            body.Children.Add(row);
-        }
-        var line = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
-        var box = new TextBox { Background = B("#262624"), Foreground = Ink, CaretBrush = Ink, BorderBrush = Line, Padding = new Thickness(8, 6, 8, 6), FontSize = 14, ToolTip = L.T("own") };
-        Action send = delegate {
-            var all = q.Options.Select(o => o[0]).Where(picked.Contains).ToList();
-            if (box.Text.Trim() != "") all.Add(box.Text.Trim());
-            Take(string.Join(", ", all));
-        };
-        var go = new Border { Background = Accent, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0), Cursor = Cursors.Hand, Child = Label(q.Multi ? L.T("done") : L.T("send"), Brushes.White, 14, true) };
-        go.MouseLeftButtonUp += delegate { send(); };
-        box.KeyDown += (s, e) => { if (e.Key == Key_.Enter) send(); };
-        DockPanel.SetDock(go, Dock.Right);
-        line.Children.Add(go);
-        line.Children.Add(box);
-        body.Children.Add(Label(L.T("orown"), Dim, 12.5, false));
-        ((TextBlock)body.Children[body.Children.Count - 1]).Margin = new Thickness(0, 12, 0, -4);
-        body.Children.Add(line);
-    }
-
-    static class Key_ { public const Key Enter = System.Windows.Input.Key.Enter; }
 
     protected override void OnClosing(CancelEventArgs e) { if (!App.Quitting) { e.Cancel = true; OnDismiss(); } }
 }
@@ -709,6 +738,7 @@ class PetWindow : Window
         panel.Room = Here;
         panel.Moved = delegate { PlaceAbove(panel); };
         panel.OnSent = delegate { pet.Play("happy"); };
+        panel.OnAnswer = (id, a) => { link.Answer(id, a); pet.Play("happy"); };
 
         caller.Called = delegate {
             if (panel.IsVisible || hidden || held) return;

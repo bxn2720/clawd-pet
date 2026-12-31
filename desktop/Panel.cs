@@ -19,6 +19,8 @@ class Panel : Window
     readonly ScrollViewer scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 400 };
     public Action<string> Launch = link => Process.Start(link);
     public Action OnSent = delegate { };
+    public Action<string, Dictionary<string, string>> OnAnswer = delegate { };
+    readonly HashSet<string> answered = new HashSet<string>();
     public Action Dictate = Native.VoiceTyping;
     public Action<string> AppDictate = AppDictation.Start;
     public Func<IEar> Ear = () => new WindowsEar();
@@ -124,9 +126,7 @@ class Panel : Window
         MaxHeight = room.Height - 16;
         if (tall == 0)
         {
-            // Small screens keep room for the switches below the list.
             scroll.Height = double.NaN;
-            scroll.MaxHeight = Math.Max(160, Math.Min(400, room.Height / zoom - (Call.On ? 779 : 736)));
             Height = double.NaN; SizeToContent = SizeToContent.Height;
         }
         else
@@ -134,16 +134,18 @@ class Panel : Window
             scroll.MaxHeight = double.PositiveInfinity;
             SizeToContent = SizeToContent.Manual;
             Height = Math.Min(tall * zoom, MaxHeight);
-            Stretch();
         }
+        Stretch();
     }
 
-    /// In a height of the person's own the list takes what the rest leaves; in a very low
-    /// one the whole page scrolls.
+    /// The list takes what the rest of the page leaves: of the person's own height, or else of
+    /// the screen, where he stands below it and it is never higher than 400. In a very low one the
+    /// whole page scrolls.
     void Stretch()
     {
-        if (tall == 0) return;
-        double left = Math.Max(90, (Height - 3) / zoom - 31 - top.ActualHeight - foot.ActualHeight);
+        double left = ((tall == 0 ? Room().Height - 120 : Height) - 3) / zoom - 31 - top.ActualHeight - foot.ActualHeight;
+        if (tall == 0) { scroll.MaxHeight = Math.Max(160, Math.Min(400, left)); return; }
+        left = Math.Max(90, left);
         if (double.IsNaN(scroll.Height) || Math.Abs(scroll.Height - left) > 0.5) scroll.Height = left;
     }
 
@@ -449,19 +451,11 @@ class Panel : Window
     {
         Clear();
         Head(s.Title, ShowList);
-        list.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false));
-        Later(() => sessions.Last(s, 8), said => {
-            list.Children.Clear();
-            foreach (var m in said ?? new List<Said>())
-            {
-                list.Children.Add(new Border {
-                    Background = m.You ? Ui.Lift : Brushes.Transparent, CornerRadius = new CornerRadius(10), Padding = new Thickness(m.You ? 11 : 2, 7, 11, 7),
-                    Margin = new Thickness(m.You ? 50 : 0, 6, 6, 0), HorizontalAlignment = m.You ? HorizontalAlignment.Right : HorizontalAlignment.Left, Child = Ui.Label(m.Text, Ui.Ink, 13, false),
-                });
-            }
-            if (list.Children.Count == 0) list.Children.Add(Ui.Label(L.T("empty"), Ui.Dim, 13, false));
-            scroll.UpdateLayout(); scroll.ScrollToEnd();
-        });
+        var talked = new StackPanel(); var asked = new Border(); var doing = new Border(); var write = new StackPanel();
+        talked.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false));
+        list.Children.Add(talked); list.Children.Add(asked);
+        foot.Children.Add(doing); foot.Children.Add(write);
+        Watch(s, talked, asked, doing, write);
         var open = Ui.Press(L.T("open"), delegate { Launch(Sessions.LinkTo(s)); Hide(); });
         open.HorizontalAlignment = HorizontalAlignment.Left; open.Padding = new Thickness(0, 10, 0, 0);
         Box(L.T(s.Live ? "prompt" : "promptcopy"), L.T(s.Live ? "send" : "copyopen"), (text, say) => {
@@ -479,8 +473,115 @@ class Panel : Window
                 else if (++tries > 20) { wait.Stop(); sessions.TakeBack(s); if (mine == view && IsVisible) Paste(s, text); }
             };
             wait.Start();
-        }, s);
+        }, s, write);
         foot.Children.Add(open);
+    }
+
+    /// Looks at the session each second while its page is open: what was said, what Claude asks,
+    /// and how far he is with his list. Only what changed is drawn anew.
+    void Watch(Session s, StackPanel talked, Border asked, Border doing, StackPanel write)
+    {
+        var look = sessions.Follow(s, 8);
+        int mine = view;
+        bool busy = false;
+        string said = null, steps = null, ask = null;
+        Action<News> show = n => {
+            busy = false;
+            if (n == null) return;
+            string now = string.Join("\n\n", n.Said.Select(m => (m.You ? "> " : "") + m.Text));
+            if (now != said) { bool first = said == null; said = now; Talked(talked, n.Said, first); }
+            now = n.Works + " " + n.Permission + " " + (n.Ask != null) + string.Join("\n", n.Steps.Select(i => i.State + i.Text));
+            if (now != steps) { steps = now; doing.Child = Progress(n); }
+            var one = n.Ask != null && !answered.Contains(n.Ask.Id) ? n.Ask : null;
+            now = one == null ? "" : one.Id;
+            if (now != ask) { ask = now; if (one == null) asked.Child = null; else Asked(asked, one); }
+            // The question has a box of its own; what stood in the other one waits there.
+            write.Visibility = one != null && (talk == null || !talk.On) ? Visibility.Collapsed : Visibility.Visible;
+        };
+        Action go = delegate { if (busy) return; busy = true; Later(look, show); };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += delegate { if (mine != view || !IsVisible) timer.Stop(); else go(); };
+        timer.Start();
+        go();
+    }
+
+    void Talked(StackPanel to, List<Said> said, bool first)
+    {
+        // Who scrolled up to read stays there.
+        bool below = first || scroll.VerticalOffset >= scroll.ScrollableHeight - 8;
+        to.Children.Clear();
+        foreach (var m in said)
+        {
+            to.Children.Add(new Border {
+                Background = m.You ? Ui.Lift : Brushes.Transparent, CornerRadius = new CornerRadius(10), Padding = new Thickness(m.You ? 11 : 2, 7, 11, 7),
+                Margin = new Thickness(m.You ? 50 : 0, 6, 6, 0), HorizontalAlignment = m.You ? HorizontalAlignment.Right : HorizontalAlignment.Left, Child = Ui.Label(m.Text, Ui.Ink, 13, false),
+            });
+        }
+        if (to.Children.Count == 0) to.Children.Add(Ui.Label(L.T("empty"), Ui.Dim, 13, false));
+        if (below) { scroll.UpdateLayout(); scroll.ScrollToEnd(); }
+    }
+
+    /// The question of this session, below what was said; the same answers count as in the bubble.
+    void Asked(Border to, Ask a)
+    {
+        var reply = Reply.To(a);
+        var body = new StackPanel();
+        var top = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        if (!reply.First)
+        {
+            var back = Ui.Press("\u2039  " + L.T("back"), delegate { reply.Back(); Asked(to, a); }); back.Padding = new Thickness(0, 0, 14, 0);
+            DockPanel.SetDock(back, Dock.Left); top.Children.Add(back);
+        }
+        top.Children.Add(Ui.Label(reply.Title, Ui.Accent, 12.5, true));
+        body.Children.Add(top);
+        reply.Draw(body, delegate { Asked(to, a); }, answers => { answered.Add(a.Id); to.Child = null; OnAnswer(a.Id, answers); });
+        to.Child = new Border { Child = body, BorderBrush = Ui.Accent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 12), Margin = new Thickness(0, 12, 6, 0) };
+        // A long one is read from its beginning.
+        scroll.UpdateLayout();
+        scroll.ScrollToVerticalOffset(to.TranslatePoint(new Point(0, 0), list).Y);
+    }
+
+    /// How far Claude is: his list with what is done, what he is at and what is still to come.
+    static UIElement Progress(News n)
+    {
+        string state = n.Ask != null ? L.T("waiting") : n.Permission ? L.T("permission") : n.Works ? L.T("claudeworks") : "";
+        if (state == "" && n.Steps.Count == 0) return null;
+        var card = new StackPanel();
+        var top = new DockPanel();
+        int done = n.Steps.Count(i => i.State == "completed");
+        if (n.Steps.Count > 0)
+        {
+            var count = Ui.Label(L.T("stepsdone", done, n.Steps.Count), Ui.Dim, 12.5, false); count.Margin = new Thickness(10, 0, 0, 0);
+            DockPanel.SetDock(count, Dock.Right); top.Children.Add(count);
+        }
+        top.Children.Add(Ui.Label(state == "" ? L.T("steps") : state, state == "" ? Ui.Ink : Ui.Accent, 12.5, true));
+        card.Children.Add(top);
+        if (n.Steps.Count > 0)
+        {
+            var bar = new Grid { Height = 4, Margin = new Thickness(0, 7, 0, 5) };
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(done, GridUnitType.Star) });
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(n.Steps.Count - done, GridUnitType.Star) });
+            var all = new Border { Background = Ui.Lift, CornerRadius = new CornerRadius(2) }; Grid.SetColumnSpan(all, 2);
+            bar.Children.Add(all); bar.Children.Add(new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(2) });
+            card.Children.Add(bar);
+            var rows = new StackPanel();
+            FrameworkElement at = null;
+            foreach (var i in n.Steps)
+            {
+                bool now = i.State == "in_progress", over = i.State == "completed";
+                var row = new DockPanel { Margin = new Thickness(0, 3, 6, 0) };
+                var sign = Ui.Label(over ? "\u2713" : now ? "\u25CF" : "\u25CB", over || now ? Ui.Accent : Ui.Dim, 12.5, true); sign.Width = 19;
+                DockPanel.SetDock(sign, Dock.Left); row.Children.Add(sign);
+                row.Children.Add(Ui.Label(i.Text, now ? Ui.Ink : Ui.Dim, 12.5, now));
+                rows.Children.Add(row);
+                if (now) at = row;
+            }
+            var room = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 136, Content = rows, Focusable = false };
+            // In a long list the step he is at stands in the middle.
+            room.Loaded += delegate { if (at != null) room.ScrollToVerticalOffset(at.TranslatePoint(new Point(0, 0), rows).Y - 55); };
+            card.Children.Add(room);
+        }
+        return new Border { Child = card, Background = Ui.Well, CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8, 8, 10), Margin = new Thickness(0, 12, 0, 0) };
     }
 
     /// For a session the mod does not run in: it opens, the prompt waits in the clipboard.
@@ -517,10 +618,11 @@ class Panel : Window
         return b;
     }
 
-    void Box(string title, string button, Action<string, Action<string>> send, Session with = null)
+    void Box(string title, string button, Action<string, Action<string>> send, Session with = null, StackPanel to = null)
     {
+        to = to ?? foot;
         var name = Ui.Label(title, Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 12, 0, 4);
-        foot.Children.Add(name);
+        to.Children.Add(name);
         var box = new TextBox { Background = Ui.Well, Foreground = Ui.Ink, CaretBrush = Ui.Ink, BorderBrush = Ui.Line, Padding = new Thickness(8, 6, 8, 6), FontSize = 14, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, MinHeight = 58, MaxHeight = 140, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var note = Ui.Label("", Ui.Dim, 12.5, false);
         var help = new Border { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
@@ -556,13 +658,13 @@ class Panel : Window
         }));
         box.Padding = new Thickness(8, 6, with != null ? 72 : 42, 6);
         field.Children.Add(icons);
-        foot.Children.Add(field);
+        to.Children.Add(field);
         var line = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         var press = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(8), Child = Ui.Press(button, go, Brushes.White, new Thickness(14, 6, 14, 6)) };
         DockPanel.SetDock(press, Dock.Right);
         line.Children.Add(press); line.Children.Add(note);
-        foot.Children.Add(line);
-        foot.Children.Add(help);
+        to.Children.Add(line);
+        to.Children.Add(help);
         Dispatcher.BeginInvoke(new Action(delegate { box.Focus(); }), DispatcherPriority.Input);
     }
 
