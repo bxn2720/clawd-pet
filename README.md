@@ -164,6 +164,7 @@ Thanks to everyone who helps with Clawd:
 
 - [bxn2720](https://github.com/bxn2720)
 - [TheTaptup](https://github.com/TheTaptup)
+- [ItsNiklasZockt](https://github.com/ItsNiklasZockt)
 
 ## Tests
 
