@@ -12,12 +12,13 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-class Panel : Window
+partial class Panel : Window
 {
     readonly Sessions sessions;
     readonly StackPanel top = new StackPanel(), list = new StackPanel(), foot = new StackPanel();
     readonly ScrollViewer scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 400 };
     public Action<string> Launch = link => Process.Start(link);
+
     public Action OnSent = delegate { };
     public Action<string, Dictionary<string, string>> OnAnswer = delegate { };
     readonly HashSet<string> answered = new HashSet<string>();
@@ -34,7 +35,8 @@ class Panel : Window
     public bool Written { get { return Boxes(this).Any(b => b.Text.Trim() != ""); } }
     static IEnumerable<TextBox> Boxes(DependencyObject o) { return LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>().SelectMany(c => c is TextBox ? new[] { (TextBox)c } : Boxes(c)); }
     List<Session> recent = new List<Session>();
-    bool byProject;
+    readonly StackPanel body = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
+    bool inPage; // one of the pages of the tabs is shown, no session
     int view; // counts the views, so that what loads late for an old one is dropped
 
     public Panel(Sessions sessions)
@@ -45,7 +47,6 @@ class Panel : Window
         SizeToContent = SizeToContent.Height; Width = Usual; Title = "Clawd";
         FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
         scroll.Content = list;
-        var body = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
         body.Children.Add(top); body.Children.Add(scroll); body.Children.Add(foot);
         body.LayoutTransform = scale;
         page.Content = body;
@@ -68,6 +69,7 @@ class Panel : Window
         Fit();
         Show();
         Activate();
+        if (!Loose) tab = "tabchats";
         ShowList();
     }
 
@@ -112,7 +114,7 @@ class Panel : Window
 
     public void Remember(string dir)
     {
-        sizeFile = System.IO.Path.Combine(dir, "fenster.txt");
+        sizeFile = System.IO.Path.Combine(dir, Loose ? "buehne.txt" : "fenster.txt");
         try
         {
             var n = System.IO.File.ReadAllText(sizeFile).Split(' ').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
@@ -153,7 +155,7 @@ class Panel : Window
     /// whole page scrolls.
     void Stretch()
     {
-        double left = ((tall == 0 ? Room().Height - 120 : Height) - 3) / zoom - 31 - top.ActualHeight - foot.ActualHeight;
+        double left = ((tall == 0 ? Room().Height - 120 : Height) - 3) / zoom - 31 - top.ActualHeight - foot.ActualHeight - (Loose ? Stage.Height + 12 : 0);
         if (tall == 0) { scroll.MaxHeight = Math.Max(160, Math.Min(most, left)); return; }
         left = Math.Max(90, left);
         if (double.IsNaN(scroll.Height) || Math.Abs(scroll.Height - left) > 0.5) scroll.Height = left;
@@ -162,7 +164,7 @@ class Panel : Window
     void Zoom(double by)
     {
         if (by == 0) { zoom = 1; wide = Usual; tall = 0; } else zoom = Math.Max(0.7, Math.Min(1.8, Math.Round(zoom + by, 1)));
-        Keep(); Fit(); ShowList();
+        Keep(); Fit(); Again();
     }
 
     /// An edge or a corner to pull at: `x` and `y` say which way it lies.
@@ -214,7 +216,7 @@ class Panel : Window
         });
     }
 
-    void Clear(double high = 400) { most = high; Hush(); view++; top.Children.Clear(); list.Children.Clear(); foot.Children.Clear(); scroll.ScrollToTop(); Stretch(); }
+    void Clear(double high = 400) { most = Loose ? Math.Min(high, 420) : high; inPage = false; Hush(); view++; top.Children.Clear(); list.Children.Clear(); foot.Children.Clear(); scroll.ScrollToTop(); Stretch(); }
 
     void Head(string title, Action back)
     {
@@ -227,58 +229,30 @@ class Panel : Window
 
     public void ShowList()
     {
-        Clear();
-        Head(L.T("last"), null);
+        bool chats = tab == "tabchats";
+        Clear(chats ? 400 : 560);
+        inPage = true;
+        Head(L.T(chats ? "last" : Loose ? "ownwindow" : tab), null);
         Tabs();
-        Places();
-        Colors();
-        Pages();
-        Switches();
-        Size();
+        if (!chats) { Page(); return; }
         if (recent.Count == 0) list.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false)); else Fill();
         Later(() => sessions.Recent(15), found => { recent = found ?? new List<Session>(); Fill(); });
-    }
-
-    void Tabs()
-    {
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
-        foreach (bool projects in new[] { false, true })
-        {
-            bool p = projects;
-            tabs.Children.Add(new Border { Background = p == byProject ? Ui.Lift : Brushes.Transparent, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 0), Child = Ui.Press(L.T(p ? "projects" : "sessions"), delegate { byProject = p; ShowList(); }, p == byProject ? Ui.Ink : Ui.Dim, new Thickness(12, 5, 12, 5)) });
-        }
-        top.Children.Add(tabs);
     }
 
     /// Where he shows himself: in the app, on the desktop, or both.
     void Places()
     {
-        var name = Ui.Label(L.T("place"), Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 14, 0, 4);
-        foot.Children.Add(name);
+        Title_(L.T("place"));
         var row = new WrapPanel();
-        Action<string, string> place = (text, to) => row.Children.Add(Chip(text, Whereabouts.Now == to, delegate { Whereabouts.Set(to); ShowList(); }));
+        Action<string, string> place = (text, to) => row.Children.Add(Chip(text, Whereabouts.Now == to, delegate { Whereabouts.Set(to); Again(); }));
         place(L.T("both"), "both"); place(L.T("apponly"), "app"); place(L.T("deskonly"), "desktop");
-        foot.Children.Add(row);
-        foot.Children.Add(Ui.Label(L.T("comeback"), Ui.Dim, 12, false));
-    }
-
-    /// What has a page of its own: his clothes, which emotes he may do, and the colours of this window.
-    void Pages()
-    {
-        var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        int off = Muted.Off.Count;
-        Action<string, Action> page = (text, go) => row.Children.Add(Chip(text + "  \u203A", false, go));
-        page(L.T("clothes"), ShowClothes);
-        page(L.T("emotes") + (off == 0 ? "" : " (" + L.T("somemuted", off) + ")"), ShowEmotes);
-        page(L.T("menucolors"), ShowInks);
-        foot.Children.Add(row);
+        list.Children.Add(row);
+        Hint(L.T("comeback"), 0);
     }
 
     /// Everything he can put on, each on a small picture of him.
-    void ShowClothes()
+    void Clothing()
     {
-        Clear(600);
-        Head(L.T("clothes"), ShowList);
         foreach (var k in Wear.Kinds)
         {
             var name = Ui.Label(L.T(k[0]), Ui.Dim, 12.5, true); name.Margin = new Thickness(0, 8, 0, 6);
@@ -287,7 +261,7 @@ class Panel : Window
             foreach (var one in k[1].Split(' ')) row.Children.Add(Piece(one));
             list.Children.Add(row);
         }
-        if (Wear.Now.Length > 0) foot.Children.Add(new Border { Child = Chip(L.T("undress"), false, delegate { Wear.Clear(); ShowClothes(); }), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) });
+        if (Wear.Now.Length > 0) Under(Chip(L.T("undress"), false, delegate { Wear.Clear(); Again(); }));
     }
 
     class Picture : FrameworkElement
@@ -313,28 +287,14 @@ class Panel : Window
         inside.Children.Add(him);
         var name = Ui.Label(L.T(id), on ? Ui.Ink : Ui.Dim, 10.5, on); name.TextAlignment = TextAlignment.Center; name.Margin = new Thickness(0, 3, 0, 0);
         inside.Children.Add(name);
-        var tile = new Border { Child = inside, Tag = id, Width = 63, Padding = new Thickness(0, 4, 0, 4), Margin = new Thickness(0, 0, 5, 5), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1.5), Background = on ? Ui.Lift : Brushes.Transparent, BorderBrush = on ? Ui.Title : Ui.Lift, Cursor = Cursors.Hand };
-        tile.MouseEnter += delegate { tile.Background = Ui.Lift; };
-        tile.MouseLeave += delegate { if (!on) tile.Background = Brushes.Transparent; };
-        tile.MouseLeftButtonUp += delegate { double at = scroll.VerticalOffset; Wear.Set(id); ShowClothes(); scroll.ScrollToVerticalOffset(at); };
-        return tile;
-    }
-
-    /// The colours of his windows; this one shows at once how they look.
-    void ShowInks()
-    {
-        Clear();
-        Head(L.T("menucolors"), ShowList);
-        Inks(L.T("buttons"), Ui.Buttons, () => Ui.Button, c => Ui.Set(c, Ui.Ground));
-        Inks(L.T("ground"), Ui.Grounds, () => Ui.Ground, c => Ui.Set(Ui.Button, c));
-        if (Ui.Button != Ui.Orange || Ui.Ground != Ui.Night) foot.Children.Add(new Border { Child = Chip(L.T("usual"), false, delegate { Ui.Set(Ui.Orange, Ui.Night); ShowInks(); }), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 0) });
+        return Tile(id, inside, 63, on, delegate { Wear.Set(id); Again(); });
     }
 
     void Inks(string title, string[] all, Func<string> now, Action<string> set)
     {
         var name = Ui.Label(title, Ui.Dim, 12.5, true); name.Margin = new Thickness(0, 8, 0, 6);
         list.Children.Add(name);
-        list.Children.Add(Dots(all, now, set, ShowInks));
+        list.Children.Add(Dots(all, now, set, Again));
     }
 
     /// Ten colours to press, and the last for any other.
@@ -348,7 +308,7 @@ class Panel : Window
             Hide();
             string c = PickColor(this, worn());
             if (c != null) set(c);
-            Open();
+            Fit(); Show(); Activate();
             show();
         });
         plus.ToolTip = L.T("owncolor");
@@ -356,10 +316,8 @@ class Panel : Window
         return row;
     }
 
-    void ShowEmotes()
+    void Toggles()
     {
-        Clear();
-        Head(L.T("emotes"), ShowList);
         list.Children.Add(Ui.Label(L.T("mutehint"), Ui.Dim, 12.5, false));
         foreach (var g in Muted.Groups)
         {
@@ -370,30 +328,19 @@ class Panel : Window
             foreach (var one in g[1].Split(' ').Where(n => n != "sleep")) row.Children.Add(Emote(one));
             list.Children.Add(row);
         }
-        if (Muted.Off.Count > 0) foot.Children.Add(new Border { Child = Chip(L.T("allon"), false, delegate { Muted.Clear(); ShowEmotes(); }), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) });
+        if (Muted.Off.Count > 0) Under(Chip(L.T("allon") + " (" + L.T("somemuted", Muted.Off.Count) + ")", false, delegate { Muted.Clear(); Again(); }));
     }
 
     Border Emote(string id)
     {
         bool off = Muted.Is(id);
-        var chip = Chip(L.T(id), !off, delegate { double at = scroll.VerticalOffset; Muted.Set(id, !off); ShowEmotes(); scroll.ScrollToVerticalOffset(at); });
+        var chip = Chip(L.T(id), !off, delegate { Muted.Set(id, !off); Again(); });
         if (off)
         {
             var text = (TextBlock)((Border)chip.Child).Child;
             text.TextDecorations = TextDecorations.Strikethrough; text.Foreground = Ui.Dim;
         }
         return chip;
-    }
-
-    void Colors()
-    {
-        var line = new DockPanel { Margin = new Thickness(0, 12, 0, 2) };
-        var row = Dots(Skin.All, () => Skin.Now, Skin.Set, ShowList);
-        DockPanel.SetDock(row, Dock.Right);
-        line.Children.Add(row);
-        var name = Ui.Label(L.T("color"), Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center;
-        line.Children.Add(name);
-        foot.Children.Add(line);
     }
 
     static Border Dot(string color, string text, bool on, Action press)
@@ -418,18 +365,13 @@ class Panel : Window
         }
     };
 
-    /// In front of games and films or behind them, forward for questions or not, and
-    /// whether he comes by himself when the PC starts.
+    /// Whether he comes by himself when the PC starts, and whether he listens for his name.
     void Switches()
     {
-        Switch(L.T("fullscreen"), L.T("front"), L.T("behind"), InFull.Front, on => InFull.Set(on, InFull.Asks));
-        Switch(L.T("askfull"), L.T("yes"), L.T("no"), InFull.Asks, on => InFull.Set(InFull.Front, on));
         Switch(L.T("autostart"), L.T("on"), L.T("off"), Autostart.On, Autostart.Set);
-        Switch(L.T("instep"), L.T("on"), L.T("off"), InStep.On, InStep.Set);
         Switch(L.T("call"), L.T("on"), L.T("off"), Call.On, on => { Call.Set(on); Fit(); });
         if (Call.On) Switch(L.T("calldictate"), L.T("on"), L.T("off"), Call.Dictates, Call.SetDictates);
-        if (Call.On && Call.Why != "") foot.Children.Add(Ui.Label(Call.Why == "mic" ? L.T("needmic") : L.T("needpack"), Ui.Title, 12, false));
-        Updates();
+        if (Call.On && Call.Why != "") list.Children.Add(Ui.Label(Call.Why == "mic" ? L.T("needmic") : L.T("needpack"), Ui.Title, 12, false));
     }
 
     /// How often he looks for a newer version of himself.
@@ -437,14 +379,14 @@ class Panel : Window
     {
         int now = Update.On ? Update.Hours : -1;
         var name = Ui.Label(L.T("autoupdate") + "  (" + Update.Mine.ToString(3) + ")" + (now > 0 ? "  \u00b7  " + L.T("alsoasleep") : ""), Ui.Dim, 12.5, false); name.Margin = new Thickness(0, 10, 0, 4);
-        foot.Children.Add(name);
+        list.Children.Add(name);
         var row = new WrapPanel();
         foreach (int one in new[] { 1, 6, 24, 0, -1 })
         {
             int h = one;
-            row.Children.Add(Chip(h > 0 ? L.T("hours", h) : L.T(h == 0 ? "onlyasleep" : "off"), h == now, delegate { Update.Set(h); ShowList(); }));
+            row.Children.Add(Chip(h > 0 ? L.T("hours", h) : L.T(h == 0 ? "onlyasleep" : "off"), h == now, delegate { Update.Set(h); Again(); }));
         }
-        foot.Children.Add(row);
+        list.Children.Add(row);
     }
 
     /// All of it larger or smaller; the number brings back the usual size.
@@ -459,7 +401,7 @@ class Panel : Window
         line.Children.Add(row);
         var name = Ui.Label(L.T("winsize"), Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(0, 0, 10, 6);
         line.Children.Add(name);
-        foot.Children.Add(line);
+        list.Children.Add(line);
     }
 
     void Switch(string title, string yes, string no, bool now, Action<bool> set)
@@ -469,13 +411,13 @@ class Panel : Window
         foreach (bool one in new[] { true, false })
         {
             bool on = one;
-            row.Children.Add(Chip(on ? yes : no, now == on, delegate { set(on); ShowList(); }));
+            row.Children.Add(Chip(on ? yes : no, now == on, delegate { set(on); Again(); }));
         }
         DockPanel.SetDock(row, Dock.Right);
         line.Children.Add(row);
         var name = Ui.Label(title, Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(0, 0, 10, 6);
         line.Children.Add(name);
-        foot.Children.Add(line);
+        list.Children.Add(line);
     }
 
     static Border Chip(string text, bool on, Action press)
@@ -486,7 +428,7 @@ class Panel : Window
     void Fill()
     {
         list.Children.Clear();
-        if (byProject)
+        if (under["tabchats"] == "projects")
         {
             foreach (var g in recent.Where(s => s.Project != "").GroupBy(s => s.Folder.ToLowerInvariant()))
             {

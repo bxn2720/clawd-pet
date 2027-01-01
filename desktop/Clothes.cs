@@ -17,6 +17,10 @@ static class Wear
     public static string[] Now = { };
     public static Action Changed = delegate { };
 
+    /// A birthday: who wears no hat of his own gets the one for parties.
+    public static bool Party;
+    public static string[] Worn { get { return Party && !Now.Any(Kinds[0][1].Split(' ').Contains) ? Now.Concat(new[] { "partyhat" }).ToArray() : Now; } }
+
     public static bool Is(string id) { return Now.Contains(id); }
     static string[] Kind(string id) { var k = Kinds.FirstOrDefault(x => x[1].Split(' ').Contains(id)); return k == null ? new string[0] : k[1].Split(' '); }
 

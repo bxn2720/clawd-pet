@@ -43,8 +43,14 @@ class World
     public double LookX, LookY;         // where the mouse is from him, -1..1
     public bool Working, Permission, Asking, Held, Falling, Music, Video, Game, Stay, Menu;
     public bool Chute;                  // he falls from high up, and his parachute is open
+    public bool Flung, Leap;            // thrown through the air; on his way up to a window or down from it
+    public double Tumble;               // how far he has turned over in that flight, in degrees
+    public bool Ledge, Perch;           // there is a window he could sit on; he is on one
+    public double RestFrom = 60000, RestTo = 292600; // how long he does nothing of his own, in ms; 0 is for good
     public string Work = "think";
     public double Now;                  // the time of day in ms, the same for him in the app
+    public string[] Friends = { };      // who comes along with him
+    public bool Birthday;               // today is his or the person's
     public bool Own;                    // he shall not do the same as the one in the app
     public double CodeSince;            // when Claude began to code in this turn, or 0
     public HashSet<string> Off = new HashSet<string>(); // emotes the person does not want to see
@@ -155,7 +161,7 @@ static class Sprite
     }
 
     /// The pose as rectangles in sprite pixels.
-    public static List<Px> Draw(Pose p) { return Draw(p, Wear.Now); }
+    public static List<Px> Draw(Pose p) { return Draw(p, Wear.Worn); }
 
     public static List<Px> Draw(Pose p, string[] worn)
     {
@@ -390,6 +396,13 @@ partial class Pet
     };
     readonly Random rnd = new Random();
 
+    /// How long an emote lasts, or 0 for none of this name.
+    public static double Lasts(string name)
+    {
+        double ms; Show show;
+        return Length.TryGetValue(name, out ms) ? ms : Shows.TryGetValue(name, out show) ? show.Long : 0;
+    }
+
     public double T, X;               // his clock in ms, his middle in pixels
     public bool Asleep;
     public string Act = "";
@@ -456,15 +469,19 @@ partial class Pet
             Go(name, X + (world.MaxX - X > X - world.MinX ? 1 : -1) * Rand(40, 80));
             return;
         }
-        if (!Length.ContainsKey(name)) return;
+        if (Lasts(name) == 0) return;
         Asleep = false;
         toMusic = toFilm = toGame = false;
         Begin(name);
     }
 
     /// Left alone he does something of his own now and then: after a minute, or after
-    /// five at most, never at a beat one could foresee.
-    void Rest() { idleAt = T + Rand(60000, 300000 - 7400); }
+    /// five at most, unless it is set otherwise, and never at a beat one could foresee.
+    void Rest() { restTo = world.RestTo; idleAt = restTo > 0 ? T + Rand(world.RestFrom, restTo) : double.MaxValue; }
+    double restTo = 292600;
+
+    /// He wants up onto a window, or down from it.
+    public Action Climbs = delegate { };
 
     void Begin(string name) { Act = name; actAt = T; began = Now; mark = 0; beatMark = -1; }
 
@@ -509,6 +526,7 @@ partial class Pet
         T += ms;
         double dt = ms / 1000;
         X = Math.Min(Math.Max(X, w.MinX), Math.Max(w.MinX, w.MaxX));
+        if (restTo != w.RestTo) Rest();
         bool busy = w.Working || w.Permission || w.Asking;
 
         if (Act != "" && Off(Act)) Act = "";
@@ -553,12 +571,12 @@ partial class Pet
         bool free = !busy && !w.Held && !w.Falling && !w.Stay;
         bool still = w.InputIdle > SleepAfterInput;
         // Nobody moves the mouse during a film, or with a controller in hand, so that is no reason to sleep.
-        if (free && !film && !game && !Asleep && !Off("yawn") && Act != "yawn" && (Act == "" || Going) && T - active > 8000 && (still || (T - active > SleepAfterClaude && !music)))
+        if (free && !film && !game && !Asleep && !Off("yawn") && Act != "yawn" && (Act == "" || Going) && T - active > 8000 && (still || (T - active > SleepAfterClaude * (restTo > 0 && restTo <= 120000 ? 6 : 1) && !music)))
         {
             byInput = still;
             Begin("yawn");
         }
-        if (Act != "" && !seated && Length.ContainsKey(Act) && T - actAt >= Length[Act])
+        if (Act != "" && !seated && Lasts(Act) > 0 && T - actAt >= Lasts(Act))
         {
             if (Act == "yawn") Asleep = true;
             Act = "";
@@ -569,7 +587,7 @@ partial class Pet
         {
             Begin(Wanted("hula", "breakdance", "dance", "dance", "dance"));
             toMusic = true;
-            danceAt = T + Length[Act] + (rnd.Next(3) == 0 ? Rand(2000, 5000) : 0);
+            danceAt = T + Lasts(Act) + (rnd.Next(3) == 0 ? Rand(2000, 5000) : 0);
         }
         if (free && film && Act == "" && !Asleep) { Begin("watch"); toFilm = true; }
         if (free && game && Act == "" && !Asleep) { Begin("game"); toGame = true; }
@@ -578,13 +596,18 @@ partial class Pet
             Rest();
             // No laptop and no computer: those he keeps for when Claude works.
             string next = Wanted("cook", "cook", "cook", "train", "train", "train", "cocoa", "cocoa", "stretch", "hat", "look", "walk", "crab", "wave", "flip",
-                "guitar", "guitar", "skate", "skate", "pizza", "pizza", "juggle", "juggle", "magic", "magic", "gum", "gum", "jetpack", "jetpack", "paint", "paint");
-            if (next == "") { }
+                "guitar", "guitar", "skate", "skate", "pizza", "pizza", "juggle", "juggle", "magic", "magic", "gum", "gum", "jetpack", "jetpack", "paint", "paint", "*");
+            // As often as all of those together one of the many others.
+            if ((w.Ledge || w.Perch) && rnd.Next(14) == 0) { Climbs(); next = ""; }
+            else if (w.Birthday && rnd.Next(3) == 0) next = Wanted("cake", "gift", "party");
+            else if (next == "*" || rnd.Next(2) == 0) next = Wanted(Shows.Keys.Where(n => n != "sad").ToArray());
+            if (next == null || next == "") { }
             else if (next == "walk" || next == "crab" || next == "carry") Go(next, X + (rnd.Next(2) == 0 ? -1 : 1) * Rand(15, 90));
             else Begin(next);
         }
 
         Animate(ms);
+        Together(ms);
 
         foreach (var q in parts)
         {
@@ -688,9 +711,10 @@ partial class Pet
     {
         var up = new Arm(0, true);
         pose = new Pose { LookX = world.LookX, LookY = world.LookY };
-        lift = 0; sx = 1; sy = 1;
+        lift = 0; sx = 1; sy = 1; slide = 0; vanished = false;
         props.Clear();
         behind.Clear();
+        Fore();
         // Big things stand on the side where the screen has room for them.
         if (X > world.MaxX - 12) side = -1; else if (X < world.MinX + 12) side = 1;
         double breath = Math.Sin(T / 520), ms = T - actAt;
@@ -727,8 +751,15 @@ partial class Pet
             return;
         }
 
+        if (world.Leap)
+        {
+            pose.Eyes = "happy"; pose.Left = up; pose.Right = up; pose.Legs = new[] { 1, 0, 0, 1 }; sy = 1.06;
+            return;
+        }
+
         if (world.Held || world.Falling)
         {
+            if (world.Flung) Tilt(world.Tumble);
             int kick = (int)(T / 110) % 2;
             pose.Eyes = "wide";
             pose.Left = new Arm(-kick, true);
@@ -816,11 +847,11 @@ partial class Pet
             case "hat":
                 double tip = ms > 700 && ms < 1900 ? Math.Sin(Math.PI * (ms - 700) / 1200) * 2.4 : 0;
                 // He lifts the one he wears, or puts on the black one for it.
-                if (Clothes.Height(Wear.Now) > 0) pose.Tip = (int)Math.Round(tip); else { pose.Without = "hats"; Hat(tip); }
+                if (Clothes.Height(Wear.Worn) > 0) pose.Tip = (int)Math.Round(tip); else { pose.Without = "hats"; Hat(tip); }
                 pose.Right = new Arm(tip > 1 ? -1 : 0, true);
                 if (tip > 0) pose.Eyes = "happy";
                 return;
-            case "type": Typing(ms, Length["type"] - ms); return;
+            case "type": Typing(ms, Lasts("type") - ms); return;
             case "matrix": Work("code", breath); return;
             case "think": case "code": case "pc": case "search": case "cook": Work(Act, breath); return;
             case "crab": case "carry":
@@ -877,10 +908,23 @@ partial class Pet
             if (kind == "" || Off(kind)) kind = "think";
             if (Off(kind)) sy = 1 + breath * 0.02; else Work(kind, breath);
         }
-        else sy = 1 + breath * 0.02;
+        else
+        {
+            sy = 1 + breath * 0.02;
+            if (world.Perch) Dangle();
+        }
     }
 
-    /// His parachute, red and white: its middle, its lower edge, how wide and how high it is.
+    /// He sits on the edge of a window, and his legs swing before it.
+    void Dangle()
+    {
+        pose.Sink = 2;
+        double a = Math.Sin(T / 620) * 0.5, b = Math.Sin(T / 620 + 1.2) * 0.5;
+        int[] at = { -4, -2, 1, 3 };
+        for (int i = 0; i < 4; i++) props.Add(new Px(at[i], 0, 1, 1.7 + (i % 2 == 0 ? a : b), i == 0 || i == 3 ? Sprite.Body : Sprite.Near));
+    }
+
+    /// His parachute, in its two colours: its middle, its lower edge, how wide and how high it is.
     static void Canopy(List<Px> to, double x, double y, double wide, double high)
     {
         double[] half = { 4, 7, 9, 10, 10, 10, 10 };
@@ -890,8 +934,22 @@ partial class Pet
                 double a = Math.Max(-10 + 4 * i, -half[row]), b = Math.Min(-6 + 4 * i, half[row]);
                 // The lower edge is open between the stripes.
                 if (row == 6) { a += 0.7; b -= 0.7; }
-                if (b > a) to.Add(new Px(x + a * wide, y - (half.Length - row) * high, (b - a) * wide, high, i % 2 == 0 ? "#D64545" : "#F4EFE6"));
+                if (b > a) to.Add(new Px(x + a * wide, y - (half.Length - row) * high, (b - a) * wide, high, Chutes.Now[i % 2]));
             }
+    }
+
+    /// Him below it, for the window where its colours are chosen.
+    public static List<Px> Hanging()
+    {
+        var l = Sprite.Draw(new Pose { Eyes = "happy", Left = new Arm(0, true), Right = new Arm(0, true) }).Select(q => new Px(q.X - Sprite.Mid, q.Y - Sprite.Ground, q.W, q.H, q.Color)).ToList();
+        foreach (int hand in new[] { -1, 1 })
+            for (int i = 0; i <= 12; i++)
+            {
+                l.Add(new Px(hand * (5 + i / 3.0) - 0.25, -9.4 - 6.4 * i / 12, 0.5, 0.7, "#D8D2C6"));
+                if (i > 0) l.Add(new Px(hand * (5 - 2.5 * i / 12) - 0.25, -9.4 - 6.4 * i / 12, 0.5, 0.7, "#D8D2C6"));
+            }
+        Canopy(l, 0, -16, 1, 1);
+        return l;
     }
 
     /// Places a prop, mirrored when he has it on his other side.
@@ -1253,7 +1311,7 @@ partial class Pet
             props.Add(new Px(-4 + i + sway * 0.7, -2.4, 1, 1.9 + i % 2 * 0.4, i % 2 == 0 ? "#6FA83A" : "#9BC53D"));
         }
         props.Add(new Px(-4.3, -3, 8.6, 0.7, "#C99A5B"));
-        if (!Clothes.Hatted(Wear.Now))
+        if (!Clothes.Hatted(Wear.Worn))
         {
             props.Add(new Px(2, -9, 2, 1, "#E55381"));
             props.Add(new Px(2.5, -9.5, 1, 2, "#E55381"));
@@ -1288,7 +1346,7 @@ partial class Pet
     }
 
     /// How much higher than usual a sign over his head has to be, for his hat.
-    public static double Above { get { return Math.Max(0, Clothes.Height(Wear.Now) - 1); } }
+    public static double Above { get { return Math.Max(0, Clothes.Height(Wear.Worn) - 1); } }
 
     /// This frame in pixels: x from his middle, y down from the ground he stands on.
     public List<Px> Frame()
@@ -1296,9 +1354,10 @@ partial class Pet
         var list = new List<Px>();
         double wet = WetSince();
         if (wet >= 0) Beat.Rain(list, Now, wet);
+        list.AddRange(company);
         list.AddRange(behind);
-        foreach (var r in Sprite.Draw(pose))
-            list.Add(new Px((r.X - Sprite.Mid) * sx, -lift - (Sprite.Ground - r.Y) * sy, r.W * sx, r.H * sy, r.Color));
+        if (!vanished) foreach (var r in Sprite.Draw(pose))
+            list.Add(new Px(slide + (r.X - Sprite.Mid) * sx, -lift - (Sprite.Ground - r.Y) * sy, r.W * sx, r.H * sy, r.Color));
         list.AddRange(props);
         if (Act == "" && !world.Held && !world.Falling && (world.Asking || world.Permission))
             Sprite.Glyph(list, world.Asking ? "quest" : "bang", world.Asking ? -1.9 : -0.9, -lift - 15 - Above + Math.Sin(T / 260) * 0.4, 0.95, "#F2C14E");
@@ -1318,7 +1377,7 @@ partial class Pet
 /// Draws a frame; what he does not cover stays see-through and passes clicks on.
 class PetView : FrameworkElement
 {
-    public const int W = 90, H = 46; // the room around him, in pixels
+    public const int W = 90, H = 46, Low = 3; // the room around him, in pixels, and that below his feet
     static readonly Dictionary<string, Brush> Brushes = new Dictionary<string, Brush>();
     public double Scale = 6;
     public List<Px> Frame = new List<Px>();
@@ -1361,7 +1420,7 @@ class PetView : FrameworkElement
         foreach (var r in Frame)
         {
             var q = Snap(r, midX, ground);
-            if (q.W > 0 && q.H > 0) dc.DrawRectangle(Paint(q.Color), null, new Rect(q.X, q.Y, q.W, q.H));
+            if (q.W > 0 && q.H > 0 && q.Y > -2000) dc.DrawRectangle(Paint(q.Color), null, new Rect(q.X, q.Y, q.W, q.H));
         }
     }
 

@@ -18,6 +18,14 @@ export type Show = {
   wear?: string
   /** The emotes switched off, as "code sad". */
   off?: string
+  /** Who comes along with him, as "ladybug bee". */
+  friends?: string
+  /** How many seconds lie between two emotes of his own, as "60 295"; "0 0" is never. */
+  lively?: string
+  /** How many pictures a second he moves with. */
+  fps?: number
+  /** True on his birthday and on the person's: he wears a party hat. */
+  isBirthday?: boolean
 }
 
 declare module 'claude-code' {

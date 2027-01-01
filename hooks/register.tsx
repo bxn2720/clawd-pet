@@ -4,7 +4,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Show, Work } from '../types'
 import { asking } from './ask'
 import { moodOf } from './mood'
-import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, TEXTS, WEAR, dressed, emoteOf, wordsIn } from './texts'
+import { birthdays } from './day'
+import { COLORS, DESK, EMOTES, FRIENDS, LANGUAGES, PLACES, TEXTS, WEAR, WISHES, dressed, emoteOf, joined, wordsIn } from './texts'
 import type { Language } from './texts'
 import { questionIn } from './wait'
 
@@ -117,6 +118,20 @@ const skin = (color = ORANGE): Record<string, string> => {
   }
 }
 
+/** Once on the day itself, in the first session that sees it. */
+const congratulate = async ($: EngineInterface, today: ReturnType<typeof birthdays>) => {
+  if (today.length === 0) return
+  const date = new Date(await $.clock.now()).toDateString()
+  const path = `${root}/gratuliertapp.txt`
+  const told = (await $.fs.exists(path)) ? (await $.fs.read(path)).split('\n') : []
+  const next = today.find(day => told[0] !== date || !told.includes(`${day.who} ${day.name}`))
+  if (next === undefined) return
+  await $.fs.write(path, [date, ...(told[0] === date ? told.slice(1) : []), `${next.who} ${next.name}`].join('\n'))
+  const say = WISHES[language]
+  await $.ui.toast(next.who === 'name' ? say.name.replace('{0}', next.name) : say[next.who])
+  await play($, 'cake')
+}
+
 let isPlacing = false
 /** Where the person wants him, in which colour and clothes, and what he shall not do: the desktop's window and `/clawd` write the same files. */
 const place = async ($: EngineInterface) => {
@@ -124,23 +139,29 @@ const place = async ($: EngineInterface) => {
   isPlacing = true
   try {
     if (!(await find($))) return
-    const path = `${root}/ort.txt`
-    const isAway = (await $.fs.exists(path)) && (await $.fs.read(path)).trim() === 'desktop'
-    const dye = `${root}/farbe.txt`
-    const left = (await $.fs.exists(dye)) ? (await $.fs.read(dye)).trim().toUpperCase() : ORANGE
-    const step = `${root}/gleich.txt`
-    const isOwn = (await $.fs.exists(step)) && (await $.fs.read(step)).trim() === 'off'
-    const list = `${root}/aus.txt`
-    const muted = (await $.fs.exists(list)) ? (await $.fs.read(list)).trim() : ''
-    const wardrobe = `${root}/kleidung.txt`
-    const worn = (await $.fs.exists(wardrobe)) ? (await $.fs.read(wardrobe)).trim() : ''
+    const note = async (name: string) => ((await $.fs.exists(`${root}/${name}.txt`)) ? (await $.fs.read(`${root}/${name}.txt`)).trim() : '')
+    const isAway = (await note('ort')) === 'desktop'
+    const left = (await note('farbe')).toUpperCase() || ORANGE
+    const isOwn = (await note('gleich')) === 'off'
+    const [muted, worn, along, pace, frames, days] = [await note('aus'), await note('kleidung'), await note('begleiter'), await note('lebhaft'), await note('fps'), await note('geburtstage')]
+    const today = birthdays(days, new Date(await $.clock.now()))
     await update($, show, s => {
-      const wear = /^[a-z ]*$/.test(worn) ? worn : (s.wear ?? '')
-      const off = /^[a-z ]*$/.test(muted) ? muted : (s.off ?? '')
-      const color = /^#[0-9A-F]{6}$/.test(left) ? left : (s.color ?? ORANGE)
+      const now: Show = {
+        ...s,
+        isAway,
+        isOwn,
+        color: /^#[0-9A-F]{6}$/.test(left) ? left : (s.color ?? ORANGE),
+        off: /^[a-z ]*$/.test(muted) ? muted : (s.off ?? ''),
+        wear: /^[a-z ]*$/.test(worn) ? worn : (s.wear ?? ''),
+        friends: along.split(' ').filter(id => id in FRIENDS).slice(0, 3).join(' '),
+        lively: /^\d{1,4} \d{1,4}$/.test(pace) ? pace : '',
+        fps: Number(/^\d{2,3}$/.exec(frames)?.[0] ?? 60),
+        isBirthday: today.some(day => day.who !== 'name'),
+      }
 
-      return (s.isAway ?? false) === isAway && (s.isOwn ?? false) === isOwn && (s.color ?? ORANGE) === color && (s.off ?? '') === off && (s.wear ?? '') === wear ? s : { ...s, isAway, isOwn, color, off, wear }
+      return JSON.stringify(now) === JSON.stringify(s) ? s : now
     })
+    await congratulate($, today)
   } catch {
     // Half written: the next look has it whole.
   } finally {
@@ -255,6 +276,15 @@ export const register: Register = (on, options) => {
 
       return { text: now.includes(piece) ? `Clawd: ${word}` : piece === 'undress' ? `Clawd: ${say.bare}` : `${say.bare}: ${word}` }
     }
+    const friend = emoteOf(FRIENDS, word)
+    if (friend !== undefined && (await find($))) {
+      await place($)
+      const now = joined(((await read($, show)).friends ?? '').split(' ').filter(Boolean), friend)
+      await $.fs.write(`${root}/begleiter.txt`, now.join(' '))
+      await place($)
+
+      return { text: `Clawd ${now.includes(friend) ? '+' : '−'} ${word}` }
+    }
     const atDesk = emoteOf(DESK, word)
     const does = atDesk ?? (word === '' ? 'flip' : emoteOf(EMOTES, word))
     await place($)
@@ -268,7 +298,7 @@ export const register: Register = (on, options) => {
     }
     const emote = word === '' ? 'flip' : emoteOf(EMOTES, word)
     if (emote === undefined) {
-      return { text: `${say.unknown}: ${wordsIn(EMOTES, language)}. ${say.deskOnly}: ${wordsIn(DESK, language)}. ${wordsIn(PLACES, language).replaceAll(', ', ' | ')}. ${wordsIn(WEAR, language).replaceAll(', ', ' | ')}. ${wordsIn(COLORS, language).replaceAll(', ', ' | ')}` }
+      return { text: `${say.unknown}: ${wordsIn(EMOTES, language)}. ${say.deskOnly}: ${wordsIn(DESK, language)}. ${wordsIn(PLACES, language).replaceAll(', ', ' | ')}. ${wordsIn(WEAR, language).replaceAll(', ', ' | ')}. ${wordsIn(FRIENDS, language).replaceAll(', ', ' | ')}. ${wordsIn(COLORS, language).replaceAll(', ', ' | ')}` }
     }
     await play($, emote)
     tell($, { emote, nonce: told.nonce + 1 })
@@ -414,7 +444,7 @@ export const register: Register = (on, options) => {
     if (columns < 20 || rows < 6) {
       return next(e)
     }
-    const { emote, nonce, activity, work, codeSince, isAway, isOwn, color, wear, off } = await read($, show)
+    const { emote, nonce, activity, work, codeSince, isAway, isOwn, color, wear, off, friends, lively, fps, isBirthday } = await read($, show)
     if (isAway) {
       return next(e)
     }
@@ -438,6 +468,10 @@ export const register: Register = (on, options) => {
               skin: skin(color),
               wear: wear ?? '',
               off: off ?? '',
+              friends: friends ?? '',
+              lively: lively ?? '',
+              fps: fps ?? 60,
+              isBirthday: isBirthday ?? false,
               isWorking: e.props.isWorking,
               sleepAfter,
               ratio,

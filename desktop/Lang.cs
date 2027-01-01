@@ -73,6 +73,154 @@ menucolors|Menüfarben|Menu colours|Colores del menú|Couleurs du menu|Colori de
 buttons|Knöpfe und Rand|Buttons and edge|Botones y borde|Boutons et bord|Pulsanti e bordo|Botões e borda|Knoppen en rand|Przyciski i ramka|Düğmeler ve kenar
 ground|Hintergrund|Background|Fondo|Fond|Sfondo|Fundo|Achtergrond|Tło|Arka plan
 usual|Wie am Anfang|As at the start|Como al principio|Comme au début|Come all'inizio|Como no começo|Zoals in het begin|Jak na początku|Baştaki gibi
+music|Musik|Music|Música|Musique|Musica|Música|Muziek|Muzyka|Müzik
+sing|Singen|Sing|Cantar|Chanter|Cantare|Cantar|Zingen|Śpiewać|Şarkı söyle
+drums|Schlagzeug|Drums|Batería|Batterie|Batteria|Bateria|Drummen|Perkusja|Davul
+dj|DJ|DJ|DJ|DJ|DJ|DJ|DJ|DJ|DJ
+piano|Klavier|Piano|Piano|Piano|Pianoforte|Piano|Piano|Pianino|Piyano
+conga|Polonäse|Conga line|Conga|Farandole|Trenino|Trenzinho|Polonaise|Wężyk|Konga
+robot|Roboter|Robot|Robot|Robot|Robot|Robô|Robot|Robot|Robot
+sport|Sport|Sport|Deporte|Sport|Sport|Esporte|Sport|Sport|Spor
+soccer|Fußball|Football|Fútbol|Football|Calcio|Futebol|Voetbal|Piłka nożna|Futbol
+basket|Basketball|Basketball|Baloncesto|Basket|Pallacanestro|Basquete|Basketbal|Koszykówka|Basketbol
+boxing|Boxen|Boxing|Boxeo|Boxe|Pugilato|Boxe|Boksen|Boks|Boks
+rope|Seilspringen|Skipping|Saltar a la comba|Corde à sauter|Saltare la corda|Pular corda|Touwtjespringen|Skakanka|İp atla
+hoop|Hula-Hoop|Hula hoop|Hula-hoop|Hula-hoop|Hula-hoop|Bambolê|Hoelahoep|Hula-hoop|Hulahop
+trampoline|Trampolin|Trampoline|Cama elástica|Trampoline|Trampolino|Trampolim|Trampoline|Trampolina|Trambolin
+surf|Surfen|Surf|Surf|Surf|Surf|Surfe|Surfen|Surfing|Sörf
+yoga|Yoga|Yoga|Yoga|Yoga|Yoga|Ioga|Yoga|Joga|Yoga
+swing|Schaukeln|Swing|Columpio|Balançoire|Altalena|Balanço|Schommelen|Huśtawka|Salıncak
+fish|Angeln|Fishing|Pescar|Pêche|Pescare|Pescar|Vissen|Wędkowanie|Balık tut
+race|Rennauto|Race car|Coche de carreras|Voiture de course|Auto da corsa|Carro de corrida|Raceauto|Wyścigówka|Yarış arabası
+adventure|Abenteuer|Adventure|Aventura|Aventure|Avventura|Aventura|Avontuur|Przygoda|Macera
+coaster|Achterbahn|Rollercoaster|Montaña rusa|Montagnes russes|Montagne russe|Montanha-russa|Achtbaan|Kolejka górska|Lunapark treni
+firework|Feuerwerk|Fireworks|Fuegos artificiales|Feu d'artifice|Fuochi d'artificio|Fogos de artifício|Vuurwerk|Fajerwerki|Havai fişek
+rocket|Raketenwerfer|Rocket launcher|Lanzacohetes|Lance-roquettes|Lanciarazzi|Lança-foguetes|Raketwerper|Wyrzutnia rakiet|Roketatar
+moon|Mondlandung|Moon landing|Alunizaje|Alunissage|Allunaggio|Pouso na Lua|Maanlanding|Lądowanie na Księżycu|Ay'a iniş
+ufo|UFO|UFO|Ovni|Ovni|UFO|Óvni|Ufo|Ufo|Ufo
+balloon|Luftballons|Balloons|Globos|Ballons|Palloncini|Balões|Ballonnen|Baloniki|Balonlar
+cannon|Kanone|Cannon|Cañón|Canon|Cannone|Canhão|Kanon|Armata|Top
+hero|Superheld|Superhero|Superhéroe|Super-héros|Supereroe|Super-herói|Superheld|Superbohater|Süper kahraman
+treasure|Schatzsuche|Treasure hunt|Tesoro|Trésor|Caccia al tesoro|Tesouro|Schat zoeken|Skarb|Hazine
+ninja|Ninja|Ninja|Ninja|Ninja|Ninja|Ninja|Ninja|Ninja|Ninja
+saber|Lichtschwert|Lightsaber|Sable láser|Sabre laser|Spada laser|Sabre de luz|Lichtzwaard|Miecz świetlny|Işın kılıcı
+tornado|Wirbelsturm|Tornado|Tornado|Tornade|Tornado|Tornado|Tornado|Tornado|Kasırga
+cosy|Gemütlich|Cosy|A gusto|Tranquille|Relax|Aconchego|Gezellig|Przytulnie|Keyifli
+campfire|Lagerfeuer|Campfire|Hoguera|Feu de camp|Falò|Fogueira|Kampvuur|Ognisko|Kamp ateşi
+rain|Regenschirm|Umbrella|Paraguas|Parapluie|Ombrello|Guarda-chuva|Paraplu|Parasol|Şemsiye
+snowman|Schneemann|Snowman|Muñeco de nieve|Bonhomme de neige|Pupazzo di neve|Boneco de neve|Sneeuwpop|Bałwan|Kardan adam
+garden|Blume gießen|Water a flower|Regar una flor|Arroser une fleur|Annaffiare un fiore|Regar uma flor|Bloem water geven|Podlać kwiatek|Çiçek sula
+kite|Drachen|Kite|Cometa|Cerf-volant|Aquilone|Pipa|Vlieger|Latawiec|Uçurtma
+bubbles|Seifenblasen|Bubbles|Burbujas|Bulles de savon|Bolle di sapone|Bolhas de sabão|Bellen blazen|Bańki mydlane|Baloncuk
+selfie|Selfie|Selfie|Selfi|Selfie|Selfie|Selfie|Selfie|Selfie|Özçekim
+gift|Geschenk|Gift|Regalo|Cadeau|Regalo|Presente|Cadeau|Prezent|Hediye
+cake|Geburtstagstorte|Birthday cake|Tarta|Gâteau|Torta|Bolo|Taart|Tort|Doğum günü pastası
+icecream|Eis essen|Ice cream|Helado|Glace|Gelato|Sorvete|IJsje|Lody|Dondurma
+read|Buch lesen|Read a book|Leer un libro|Lire un livre|Leggere un libro|Ler um livro|Boek lezen|Czytać książkę|Kitap oku
+stars|Sterne gucken|Stargazing|Mirar las estrellas|Regarder les étoiles|Guardare le stelle|Ver as estrelas|Sterren kijken|Oglądać gwiazdy|Yıldızlara bak
+silly|Quatsch|Silly|Tonterías|Bêtises|Sciocchezze|Bobagens|Onzin|Wygłupy|Şaka
+stack|Stapeln|Stack up|Apilarse|S'empiler|Impilarsi|Empilhar|Stapelen|Wieża|Üst üste
+twins|Zwillinge|Twins|Gemelos|Jumeaux|Gemelli|Gêmeos|Tweeling|Bliźniaki|İkizler
+ghost|Gespenst|Ghost|Fantasma|Fantôme|Fantasma|Fantasma|Spook|Duch|Hayalet
+giant|Riese|Giant|Gigante|Géant|Gigante|Gigante|Reus|Olbrzym|Dev
+laugh|Lachen|Laugh|Reír|Rire|Ridere|Rir|Lachen|Śmiech|Kahkaha
+sneeze|Niesen|Sneeze|Estornudar|Éternuer|Starnutire|Espirrar|Niezen|Kichnąć|Hapşır
+dizzy|Schwindlig|Dizzy|Mareado|Étourdi|Stordito|Tonto|Duizelig|Zawroty głowy|Başı dönüyor
+companions|Begleiter|Companions|Compañeros|Compagnons|Compagni|Companheiros|Metgezellen|Towarzysze|Yoldaşlar
+ladybug|Marienkäfer|Ladybug|Mariquita|Coccinelle|Coccinella|Joaninha|Lieveheersbeestje|Biedronka|Uğur böceği
+beetle|Käfer|Beetle|Escarabajo|Scarabée|Scarabeo|Besouro|Kever|Żuk|Böcek
+bee|Biene|Bee|Abeja|Abeille|Ape|Abelha|Bij|Pszczoła|Arı
+butterfly|Schmetter­ling|Butterfly|Mariposa|Papillon|Farfalla|Borboleta|Vlinder|Motyl|Kelebek
+firefly|Glüh­würmchen|Firefly|Luciérnaga|Luciole|Lucciola|Vaga-lume|Vuurvliegje|Świetlik|Ateş böceği
+snail|Schnecke|Snail|Caracol|Escargot|Lumaca|Caracol|Slak|Ślimak|Salyangoz
+caterpillar|Raupe|Caterpillar|Oruga|Chenille|Bruco|Lagarta|Rups|Gąsienica|Tırtıl
+frog|Frosch|Frog|Rana|Grenouille|Rana|Sapo|Kikker|Żaba|Kurbağa
+chick|Küken|Chick|Pollito|Poussin|Pulcino|Pintinho|Kuiken|Kurczaczek|Civciv
+mini|Mini-Clawd|Mini Clawd|Mini-Clawd|Mini-Clawd|Mini Clawd|Mini-Clawd|Mini-Clawd|Mini-Clawd|Mini Clawd
+companionhint|Bis zu drei kommen mit. Sie laufen ihm nach, auf dem Desktop und in der App.|Up to three come along. They follow him, on the desktop and in the app.|Hasta tres lo acompañan. Lo siguen en el escritorio y en la app.|Jusqu'à trois l'accompagnent. Ils le suivent, sur le bureau et dans l'app.|Fino a tre lo accompagnano. Lo seguono sul desktop e nell'app.|Até três vão junto. Eles o seguem na área de trabalho e no app.|Er kunnen er drie mee. Ze volgen hem, op het bureaublad en in de app.|Może ich być troje. Idą za nim na pulpicie i w aplikacji.|En fazla üçü gelir. Onu masaüstünde ve uygulamada izlerler.
+nocompanion|Alle nach Hause schicken|Send them all home|Mandarlos a casa|Les renvoyer chez eux|Mandali tutti a casa|Mandar todos para casa|Allemaal naar huis sturen|Odeślij wszystkich do domu|Hepsini eve gönder
+tabchats|Chats|Chats|Chats|Chats|Chat|Chats|Chats|Czaty|Sohbetler
+tablook|Aussehen|Look|Aspecto|Apparence|Aspetto|Aparência|Uiterlijk|Wygląd|Görünüm
+tabfun|Spaß|Fun|Diversión|Plaisir|Svago|Diversão|Plezier|Zabawa|Eğlence
+tabset|Einstellungen|Settings|Ajustes|Réglages|Impostazioni|Ajustes|Instellingen|Ustawienia|Ayarlar
+show|Vorführen|Show|Mostrar|Montrer|Mostra|Mostrar|Laten zien|Pokaż|Göster
+onoff|Ein- und ausschalten|Switch on and off|Activar y desactivar|Activer ou désactiver|Attiva e disattiva|Ligar e desligar|Aan- en uitzetten|Włącz i wyłącz|Aç ve kapat
+showhint|Klick auf ein Emote, und er macht es sofort.|Click an emote and he does it at once.|Haz clic en un emote y lo hará al momento.|Clique sur un emote et il le fait aussitôt.|Fai clic su un'emote e la fa subito.|Clique em um emote e ele faz na hora.|Klik op een emote en hij doet het meteen.|Kliknij emotkę, a od razu ją pokaże.|Bir ifadeye tıkla, hemen yapsın.
+surprise|Überrasch mich|Surprise me|Sorpréndeme|Surprends-moi|Sorprendimi|Me surpreenda|Verras me|Zaskocz mnie|Beni şaşırt
+colors|Farben|Colours|Colores|Couleurs|Colori|Cores|Kleuren|Kolory|Renkler
+parachute|Fallschirm|Parachute|Paracaídas|Parachute|Paracadute|Paraquedas|Parachute|Spadochron|Paraşüt
+firstcolor|Erste Farbe|First colour|Primer color|Première couleur|Primo colore|Primeira cor|Eerste kleur|Pierwszy kolor|Birinci renk
+secondcolor|Zweite Farbe|Second colour|Segundo color|Deuxième couleur|Secondo colore|Segunda cor|Tweede kleur|Drugi kolor|İkinci renk
+chutehint|Er geht auf, wenn du Clawd von weit oben fallen lässt.|It opens when you drop Clawd from high up.|Se abre cuando sueltas a Clawd desde muy arriba.|Il s'ouvre quand tu lâches Clawd de très haut.|Si apre quando lasci cadere Clawd dall'alto.|Ele abre quando você solta o Clawd lá do alto.|Hij gaat open als je Clawd van hoog laat vallen.|Otwiera się, gdy upuścisz Clawda z wysoka.|Clawd'ı yüksekten bırakınca açılır.
+facts|Unnützes Wissen|Useless facts|Datos inútiles|Savoir inutile|Curiosità inutili|Fatos inúteis|Nutteloze weetjes|Zbędna wiedza|Gereksiz bilgiler
+birthdays|Geburtstage|Birthdays|Cumpleaños|Anniversaires|Compleanni|Aniversários|Verjaardagen|Urodziny|Doğum günleri
+behaviour|Verhalten|Behaviour|Comportamiento|Comportement|Comportamento|Comportamento|Gedrag|Zachowanie|Davranış
+general|Allgemein|General|General|Général|Generale|Geral|Algemeen|Ogólne|Genel
+howlively|Wie lebhaft ist er?|How lively is he?|¿Qué tan animado es?|Est-il remuant ?|Quanto è vivace?|Quão animado ele é?|Hoe levendig is hij?|Jak bardzo jest żywy?|Ne kadar hareketli?
+never|Nie|Never|Nunca|Jamais|Mai|Nunca|Nooit|Nigdy|Asla
+calm|Ruhig|Calm|Tranquilo|Calme|Calmo|Calmo|Rustig|Spokojny|Sakin
+usualpace|Normal|Normal|Normal|Normal|Normale|Normal|Normaal|Normalny|Normal
+lively|Lebhaft|Lively|Animado|Vif|Vivace|Animado|Levendig|Żywy|Hareketli
+verylively|Sehr lebhaft|Very lively|Muy animado|Très vif|Molto vivace|Muito animado|Heel levendig|Bardzo żywy|Çok hareketli
+everyso|Er macht von selbst alle {0} bis {1} ein Emote.|He does an emote of his own every {0} to {1}.|Hace un emote por su cuenta cada {0} a {1}.|Il fait de lui-même un emote toutes les {0} à {1}.|Fa un'emote da solo ogni {0}-{1}.|Ele faz um emote sozinho a cada {0} a {1}.|Hij doet uit zichzelf elke {0} tot {1} een emote.|Sam robi emotkę co {0} do {1}.|Kendiliğinden {0} ile {1} arasında bir ifade yapar.
+neverso|Von selbst macht er kein Emote.|He does no emotes of his own.|No hace emotes por su cuenta.|Il ne fait aucun emote de lui-même.|Da solo non fa emote.|Ele não faz emotes sozinho.|Uit zichzelf doet hij geen emotes.|Sam nie robi emotek.|Kendiliğinden ifade yapmaz.
+earliest|Frühestens nach|At the earliest after|Como pronto tras|Au plus tôt après|Al più presto dopo|No mínimo após|Op zijn vroegst na|Najwcześniej po|En erken
+latest|Spätestens nach|At the latest after|Como tarde tras|Au plus tard après|Al più tardi dopo|No máximo após|Op zijn laatst na|Najpóźniej po|En geç
+seconds|{0} Sek.|{0} s|{0} s|{0} s|{0} s|{0} s|{0} sec.|{0} s|{0} sn
+mins|{0} Min.|{0} min|{0} min|{0} min|{0} min|{0} min|{0} min.|{0} min|{0} dk
+fps|Bilder pro Sekunde (FPS)|Frames per second (FPS)|Imágenes por segundo (FPS)|Images par seconde (FPS)|Fotogrammi al secondo (FPS)|Quadros por segundo (FPS)|Beelden per seconde (FPS)|Klatki na sekundę (FPS)|Saniyedeki kare (FPS)
+fpshint|Mehr ist flüssiger, kostet aber Leistung. Dein Bildschirm zeigt höchstens {0}.|More is smoother but takes more power. Your screen shows {0} at most.|Más es más fluido, pero consume más. Tu pantalla muestra {0} como máximo.|Plus, c'est plus fluide, mais plus gourmand. Ton écran en affiche {0} au plus.|Di più è più fluido ma consuma di più. Il tuo schermo ne mostra al massimo {0}.|Mais é mais fluido, mas consome mais. Sua tela mostra no máximo {0}.|Meer is vloeiender, maar kost meer kracht. Je scherm toont er hoogstens {0}.|Więcej to płynniej, ale kosztuje moc. Twój ekran pokazuje najwyżej {0}.|Fazlası daha akıcıdır ama güç harcar. Ekranın en çok {0} gösterir.
+hops|Springt herum und prallt ab|Jumps and bounces around|Salta y rebota por ahí|Saute et rebondit partout|Salta e rimbalza in giro|Pula e quica por aí|Springt en stuitert rond|Skacze i odbija się|Zıplar ve sekerek gezer
+sits|Setzt sich auf Fenster|Sits on windows|Se sienta en las ventanas|S'assoit sur les fenêtres|Si siede sulle finestre|Senta nas janelas|Gaat op vensters zitten|Siada na oknach|Pencerelerin üstüne oturur
+climb|Auf ein Fenster springen|Jump onto a window|Saltar a una ventana|Sauter sur une fenêtre|Saltare su una finestra|Pular numa janela|Op een venster springen|Wskocz na okno|Bir pencereye atla
+bdyou|Dein Geburtstag|Your birthday|Tu cumpleaños|Ton anniversaire|Il tuo compleanno|Seu aniversário|Jouw verjaardag|Twoje urodziny|Doğum günün
+bdclawd|Clawds Geburtstag|Clawd's birthday|Cumpleaños de Clawd|Anniversaire de Clawd|Compleanno di Clawd|Aniversário do Clawd|Clawds verjaardag|Urodziny Clawda|Clawd'ın doğum günü
+bdother|Jemand anderes|Someone else|Otra persona|Quelqu'un d'autre|Qualcun altro|Outra pessoa|Iemand anders|Ktoś inny|Başka biri
+bdname|Wie heißt die Person?|What is their name?|¿Cómo se llama?|Comment s'appelle cette personne ?|Come si chiama?|Como a pessoa se chama?|Hoe heet die persoon?|Jak ma na imię?|Adı ne?
+bdmonth|In welchem Monat?|In which month?|¿En qué mes?|En quel mois ?|In che mese?|Em que mês?|In welke maand?|W którym miesiącu?|Hangi ayda?
+bdday|An welchem Tag?|On which day?|¿Qué día?|Quel jour ?|In che giorno?|Em que dia?|Op welke dag?|Którego dnia?|Hangi gün?
+bdenter|Eintragen|Enter|Añadir|Ajouter|Aggiungi|Adicionar|Invoeren|Wpisz|Ekle
+bdchange|Ändern|Change|Cambiar|Modifier|Cambia|Alterar|Wijzigen|Zmień|Değiştir
+bdremove|Löschen|Delete|Borrar|Supprimer|Elimina|Excluir|Verwijderen|Usuń|Sil
+bdnone|Noch nicht eingetragen|Not entered yet|Aún sin añadir|Pas encore indiqué|Non ancora inserito|Ainda não informado|Nog niet ingevuld|Jeszcze nie wpisano|Henüz girilmedi
+bdtoday|heute!|today!|¡hoy!|aujourd'hui !|oggi!|hoje!|vandaag!|dzisiaj!|bugün!
+bdtomorrow|morgen|tomorrow|mañana|demain|domani|amanhã|morgen|jutro|yarın
+bdin|in {0} Tagen|in {0} days|en {0} días|dans {0} jours|tra {0} giorni|em {0} dias|over {0} dagen|za {0} dni|{0} gün sonra
+bdhint|An dem Tag trägt Clawd einen Partyhut, backt Torte und gratuliert.|On that day Clawd wears a party hat, bakes a cake and congratulates.|Ese día Clawd lleva gorro de fiesta, hace una tarta y felicita.|Ce jour-là, Clawd met un chapeau de fête, fait un gâteau et félicite.|Quel giorno Clawd mette il cappellino, fa la torta e gli auguri.|Nesse dia o Clawd usa chapéu de festa, faz um bolo e dá os parabéns.|Op die dag draagt Clawd een feesthoed, bakt hij taart en feliciteert hij.|Tego dnia Clawd zakłada czapeczkę, piecze tort i składa życzenia.|O gün Clawd parti şapkası takar, pasta yapar ve kutlar.
+bdhappy|Alles Gute zum Geburtstag!|Happy birthday!|¡Feliz cumpleaños!|Joyeux anniversaire !|Buon compleanno!|Feliz aniversário!|Gefeliciteerd met je verjaardag!|Wszystkiego najlepszego!|Doğum günün kutlu olsun!
+bdyoutext|Clawd hat dir eine Torte gebacken. Lass dich heute richtig feiern!|Clawd baked you a cake. Have a wonderful day!|Clawd te ha hecho una tarta. ¡Que tengas un día genial!|Clawd t'a fait un gâteau. Passe une super journée !|Clawd ti ha fatto una torta. Passa una splendida giornata!|O Clawd fez um bolo para você. Tenha um ótimo dia!|Clawd heeft een taart voor je gebakken. Maak er een mooie dag van!|Clawd upiekł ci tort. Miłego świętowania!|Clawd sana pasta yaptı. Harika bir gün geçir!
+bdclawdtext|Clawd hat heute Geburtstag und freut sich über jeden Klick.|It is Clawd's birthday today, and every click makes him happy.|Hoy es el cumpleaños de Clawd y cada clic lo alegra.|C'est l'anniversaire de Clawd, et chaque clic lui fait plaisir.|Oggi è il compleanno di Clawd e ogni clic lo rende felice.|Hoje é aniversário do Clawd, e cada clique o deixa feliz.|Clawd is vandaag jarig en is blij met elke klik.|Clawd ma dziś urodziny i cieszy się z każdego kliknięcia.|Bugün Clawd'ın doğum günü, her tıklama onu sevindirir.
+bdnametext|{0} hat heute Geburtstag. Vergiss nicht zu gratulieren!|It is {0}'s birthday today. Don't forget to congratulate!|Hoy es el cumpleaños de {0}. ¡No olvides felicitar!|C'est l'anniversaire de {0}. N'oublie pas de le souhaiter !|Oggi è il compleanno di {0}. Non dimenticare gli auguri!|Hoje é aniversário de {0}. Não se esqueça de dar os parabéns!|{0} is vandaag jarig. Vergeet niet te feliciteren!|{0} ma dziś urodziny. Nie zapomnij o życzeniach!|Bugün {0} için doğum günü. Kutlamayı unutma!
+bdsoon|Morgen hat {0} Geburtstag.|It is {0}'s birthday tomorrow.|Mañana es el cumpleaños de {0}.|Demain, c'est l'anniversaire de {0}.|Domani è il compleanno di {0}.|Amanhã é aniversário de {0}.|Morgen is {0} jarig.|Jutro {0} ma urodziny.|Yarın {0} için doğum günü.
+thanks|Danke, Clawd!|Thanks, Clawd!|¡Gracias, Clawd!|Merci, Clawd !|Grazie, Clawd!|Valeu, Clawd!|Dank je, Clawd!|Dzięki, Clawd!|Teşekkürler Clawd!
+another|Noch eins|Another one|Otro|Encore un|Un altro|Mais um|Nog een|Jeszcze jedno|Bir tane daha
+factwait|Clawd zählt noch …|Clawd is still counting …|Clawd sigue contando …|Clawd compte encore …|Clawd sta ancora contando …|O Clawd ainda está contando …|Clawd is nog aan het tellen …|Clawd jeszcze liczy …|Clawd hâlâ sayıyor …
+factnone|Clawd weiß noch nichts. Mach erst ein bisschen was mit Claude.|Clawd knows nothing yet. Do a little with Claude first.|Clawd aún no sabe nada. Haz primero algo con Claude.|Clawd ne sait encore rien. Fais d'abord un peu de choses avec Claude.|Clawd non sa ancora nulla. Prima fai qualcosa con Claude.|O Clawd ainda não sabe nada. Faça algo com o Claude primeiro.|Clawd weet nog niets. Doe eerst iets met Claude.|Clawd jeszcze nic nie wie. Zrób najpierw coś z Claude.|Clawd henüz bir şey bilmiyor. Önce Claude ile biraz çalış.
+factlocal|Clawd zählt das auf diesem PC aus deinen Claude-Sitzungen. Nichts davon verlässt ihn.|Clawd counts this on this PC from your Claude sessions. None of it leaves it.|Clawd lo cuenta en este PC a partir de tus sesiones de Claude. Nada sale de él.|Clawd compte cela sur ce PC dans tes sessions Claude. Rien n'en sort.|Clawd lo conta su questo PC dalle tue sessioni di Claude. Nulla ne esce.|O Clawd conta isso neste PC, nas suas sessões do Claude. Nada sai dele.|Clawd telt dit op deze pc uit je Claude-sessies. Niets ervan verlaat hem.|Clawd liczy to na tym komputerze z twoich sesji Claude. Nic go nie opuszcza.|Clawd bunu bu bilgisayarda Claude oturumlarından sayar. Hiçbiri dışarı çıkmaz.
+ownwindow|Clawds Fenster|Clawd's window|La ventana de Clawd|La fenêtre de Clawd|La finestra di Clawd|A janela do Clawd|Clawds venster|Okno Clawda|Clawd'ın penceresi
+openwindow|Eigenes Fenster öffnen|Open his own window|Abrir su propia ventana|Ouvrir sa propre fenêtre|Apri la sua finestra|Abrir a janela dele|Zijn eigen venster openen|Otwórz jego okno|Kendi penceresini aç
+windowhint|Dort hat er eine kleine Bühne: Du kannst ihn packen und herumwerfen und alles ausprobieren.|There he has a little stage: you can grab him, throw him around and try everything.|Allí tiene un pequeño escenario: puedes agarrarlo, lanzarlo y probarlo todo.|Il y a une petite scène : tu peux l'attraper, le lancer et tout essayer.|Lì ha un piccolo palco: puoi prenderlo, lanciarlo e provare tutto.|Lá ele tem um pequeno palco: você pode pegá-lo, jogá-lo e testar tudo.|Daar heeft hij een klein podium: je kunt hem pakken, gooien en alles proberen.|Ma tam małą scenę: możesz go chwytać, rzucać i wszystko wypróbować.|Orada küçük bir sahnesi var: onu tutup fırlatabilir, her şeyi deneyebilirsin.
+f_prompts|Du hast Claude schon {0} Nachrichten geschrieben.|You have written Claude {0} messages so far.|Ya le has escrito {0} mensajes a Claude.|Tu as déjà écrit {0} messages à Claude.|Hai già scritto {0} messaggi a Claude.|Você já escreveu {0} mensagens ao Claude.|Je hebt Claude al {0} berichten geschreven.|Liczba twoich wiadomości do Claude: {0}.|Claude'a şimdiye kadar {0} mesaj yazdın.
+f_answers|Claude hat dir {0}-mal geantwortet. Gemeckert hat er dabei nie.|Claude has answered you {0} times. Never once did it complain.|Claude te ha respondido {0} veces. Nunca se ha quejado.|Claude t'a répondu {0} fois. Sans jamais râler.|Claude ti ha risposto {0} volte. Senza mai lamentarsi.|O Claude respondeu a você {0} vezes. Nunca reclamou.|Claude heeft je {0} keer geantwoord. Zonder ooit te klagen.|Liczba odpowiedzi Claude: {0}. Ani jednej skargi.|Claude sana {0} kez yanıt verdi. Hiç şikâyet etmedi.
+f_commands|Claude hat auf diesem PC {0} Befehle ausgeführt.|Claude has run {0} commands on this PC.|Claude ha ejecutado {0} comandos en este PC.|Claude a exécuté {0} commandes sur ce PC.|Claude ha eseguito {0} comandi su questo PC.|O Claude executou {0} comandos neste PC.|Claude heeft op deze pc {0} opdrachten uitgevoerd.|Liczba poleceń wykonanych przez Claude na tym komputerze: {0}.|Claude bu bilgisayarda {0} komut çalıştırdı.
+f_lines|Claude hat {0} Zeilen für dich geschrieben. Ausgedruckt wären das {1} Seiten.|Claude has written {0} lines for you. Printed, that would be {1} pages.|Claude ha escrito {0} líneas para ti. Impresas serían {1} páginas.|Claude a écrit {0} lignes pour toi. Imprimées, cela ferait {1} pages.|Claude ha scritto {0} righe per te. Stampate sarebbero {1} pagine.|O Claude escreveu {0} linhas para você. Impressas, seriam {1} páginas.|Claude heeft {0} regels voor je geschreven. Geprint zijn dat {1} pagina's.|Liczba wierszy napisanych przez Claude: {0}. W druku: {1} stron.|Claude senin için {0} satır yazdı. Yazdırılsa {1} sayfa olurdu.
+f_paper|Alle Zeilen von Claude untereinander wären {0} Meter lang.|All of Claude's lines one below the other would be {0} metres long.|Todas las líneas de Claude, una bajo otra, medirían {0} metros.|Toutes les lignes de Claude mises bout à bout feraient {0} mètres.|Tutte le righe di Claude una sotto l'altra sarebbero lunghe {0} metri.|Todas as linhas do Claude, uma abaixo da outra, teriam {0} metros.|Alle regels van Claude onder elkaar zijn {0} meter lang.|Wszystkie wiersze Claude jeden pod drugim miałyby {0} m długości.|Claude'un tüm satırları alt alta {0} metre ederdi.
+f_words|Claude hat dir {0} Wörter geschrieben. Ein dicker Roman hat ungefähr 100.000.|Claude has written you {0} words. A thick novel has about 100,000.|Claude te ha escrito {0} palabras. Una novela gruesa tiene unas 100.000.|Claude t'a écrit {0} mots. Un gros roman en compte environ 100 000.|Claude ti ha scritto {0} parole. Un grosso romanzo ne ha circa 100.000.|O Claude escreveu {0} palavras para você. Um romance grosso tem umas 100.000.|Claude heeft je {0} woorden geschreven. Een dikke roman heeft er zo'n 100.000.|Liczba słów, które napisał ci Claude: {0}. Gruba powieść ma ich około 100 000.|Claude sana {0} sözcük yazdı. Kalın bir romanda yaklaşık 100.000 vardır.
+f_aloud|Wollte Clawd dir alles vorlesen, was Claude geschrieben hat, bräuchte er {0} Stunden.|If Clawd read you everything Claude wrote, it would take him {0} hours.|Si Clawd te leyera todo lo que escribió Claude, tardaría {0} horas.|Si Clawd te lisait tout ce que Claude a écrit, il lui faudrait {0} heures.|Se Clawd ti leggesse tutto ciò che Claude ha scritto, ci metterebbe {0} ore.|Se o Clawd lesse tudo o que o Claude escreveu, levaria {0} horas.|Als Clawd alles zou voorlezen wat Claude schreef, duurde dat {0} uur.|Przeczytanie na głos wszystkiego, co napisał Claude, zajęłoby Clawdowi {0} godz.|Clawd, Claude'un yazdığı her şeyi okusaydı {0} saat sürerdi.
+f_files|Claude hat {0} verschiedene Dateien für dich bearbeitet.|Claude has worked on {0} different files for you.|Claude ha trabajado en {0} archivos distintos para ti.|Claude a travaillé sur {0} fichiers différents pour toi.|Claude ha lavorato su {0} file diversi per te.|O Claude mexeu em {0} arquivos diferentes para você.|Claude heeft {0} verschillende bestanden voor je bewerkt.|Liczba plików, nad którymi pracował Claude: {0}.|Claude senin için {0} farklı dosya üzerinde çalıştı.
+f_reads|Claude hat {0}-mal in eine Datei geschaut.|Claude has looked into a file {0} times.|Claude ha mirado un archivo {0} veces.|Claude a regardé dans un fichier {0} fois.|Claude ha guardato in un file {0} volte.|O Claude olhou um arquivo {0} vezes.|Claude heeft {0} keer in een bestand gekeken.|Ile razy Claude zajrzał do pliku: {0}.|Claude {0} kez bir dosyaya baktı.
+f_web|Claude hat {0}-mal für dich im Internet nachgesehen.|Claude has looked something up online for you {0} times.|Claude ha buscado algo en internet por ti {0} veces.|Claude a cherché {0} fois quelque chose en ligne pour toi.|Claude ha cercato qualcosa online per te {0} volte.|O Claude pesquisou na internet para você {0} vezes.|Claude heeft {0} keer iets voor je opgezocht op internet.|Ile razy Claude szukał czegoś dla ciebie w internecie: {0}.|Claude senin için {0} kez internete baktı.
+f_hour|Am liebsten schreibst du Claude gegen {0} Uhr.|Your favourite time to write to Claude is around {0}:00.|Tu hora favorita para escribir a Claude es sobre las {0}:00.|Ton heure préférée pour écrire à Claude : vers {0} h.|La tua ora preferita per scrivere a Claude è verso le {0}.|Seu horário favorito para escrever ao Claude é por volta das {0}h.|Het liefst schrijf je Claude rond {0} uur.|Najchętniej piszesz do Claude około {0}:00.|Claude'a en çok saat {0} civarında yazıyorsun.
+f_night|{0} Nachrichten kamen zwischen Mitternacht und 5 Uhr. Schläfst du eigentlich?|{0} messages came between midnight and 5 am. Do you ever sleep?|{0} mensajes llegaron entre medianoche y las 5. ¿Tú duermes?|{0} messages sont arrivés entre minuit et 5 h. Tu dors, parfois ?|{0} messaggi sono arrivati tra mezzanotte e le 5. Ma dormi?|{0} mensagens chegaram entre meia-noite e 5h. Você dorme?|{0} berichten kwamen tussen middernacht en 5 uur. Slaap je wel?|Wiadomości między północą a 5 rano: {0}. Czy ty w ogóle śpisz?|{0} mesaj gece yarısı ile 05.00 arasında geldi. Hiç uyuyor musun?
+f_streak|Deine längste Serie: {0} Tage hintereinander mit Claude.|Your longest streak: {0} days in a row with Claude.|Tu racha más larga: {0} días seguidos con Claude.|Ta plus longue série : {0} jours d'affilée avec Claude.|La tua serie più lunga: {0} giorni di fila con Claude.|Sua maior sequência: {0} dias seguidos com o Claude.|Je langste reeks: {0} dagen achter elkaar met Claude.|Twoja najdłuższa seria z Claude, w dniach: {0}.|En uzun serin: Claude ile art arda {0} gün.
+f_days|An {0} Tagen hast du etwas mit Claude gemacht, zum ersten Mal am {1}.|You did something with Claude on {0} days, first on {1}.|Has hecho algo con Claude en {0} días, el primero el {1}.|Tu as fait quelque chose avec Claude {0} jours, la première fois le {1}.|Hai fatto qualcosa con Claude in {0} giorni, la prima volta il {1}.|Você fez algo com o Claude em {0} dias, o primeiro em {1}.|Op {0} dagen heb je iets met Claude gedaan, voor het eerst op {1}.|Liczba dni z Claude: {0}, pierwszy raz {1}.|Claude ile {0} gün bir şeyler yaptın, ilki {1}.
+f_busiest|Dein fleißigster Tag war der {0}: {1} Nachrichten.|Your busiest day was {0}: {1} messages.|Tu día más activo fue el {0}: {1} mensajes.|Ta journée la plus active : le {0}, avec {1} messages.|Il tuo giorno più intenso è stato il {0}: {1} messaggi.|Seu dia mais ativo foi {0}: {1} mensagens.|Je drukste dag was {0}: {1} berichten.|Twój najbardziej pracowity dzień: {0}, wiadomości: {1}.|En yoğun günün {0}: {1} mesaj.
+f_please|Du hast {0}-mal Bitte oder Danke gesagt. Das merkt sich Clawd.|You said please or thank you {0} times. Clawd remembers that.|Has dicho por favor o gracias {0} veces. Clawd lo recuerda.|Tu as dit merci ou s'il te plaît {0} fois. Clawd s'en souvient.|Hai detto per favore o grazie {0} volte. Clawd se lo ricorda.|Você disse por favor ou obrigado {0} vezes. O Clawd se lembra.|Je zei {0} keer alsjeblieft of bedankt. Clawd onthoudt dat.|Ile razy padło proszę lub dziękuję: {0}. Clawd to pamięta.|{0} kez lütfen ya da teşekkürler dedin. Clawd bunu unutmaz.
+f_longest|Deine längste Nachricht an Claude hatte {0} Wörter.|Your longest message to Claude had {0} words.|Tu mensaje más largo a Claude tenía {0} palabras.|Ton plus long message à Claude comptait {0} mots.|Il tuo messaggio più lungo a Claude aveva {0} parole.|Sua mensagem mais longa ao Claude tinha {0} palavras.|Je langste bericht aan Claude had {0} woorden.|Twoja najdłuższa wiadomość do Claude, w słowach: {0}.|Claude'a en uzun mesajın {0} sözcüktü.
+f_tokens|Claude hat für dich {0} Tokens geschrieben. Ein Token ist ein Stückchen Wort.|Claude has written {0} tokens for you. A token is a little piece of a word.|Claude ha escrito {0} tokens para ti. Un token es un trocito de palabra.|Claude a écrit {0} tokens pour toi. Un token est un petit bout de mot.|Claude ha scritto {0} token per te. Un token è un pezzetto di parola.|O Claude escreveu {0} tokens para você. Um token é um pedacinho de palavra.|Claude heeft {0} tokens voor je geschreven. Een token is een stukje woord.|Liczba tokenów napisanych przez Claude: {0}. Token to kawałek słowa.|Claude senin için {0} token yazdı. Token, sözcüğün küçük bir parçasıdır.
+f_sessions|Ihr hattet schon {0} Sitzungen zusammen.|You have had {0} sessions together.|Ya habéis tenido {0} sesiones juntos.|Vous avez déjà eu {0} sessions ensemble.|Avete già avuto {0} sessioni insieme.|Vocês já tiveram {0} sessões juntos.|Jullie hadden al {0} sessies samen.|Liczba waszych wspólnych sesji: {0}.|Birlikte {0} oturumunuz oldu.
+f_tools|Claude hat {0}-mal zu einem Werkzeug gegriffen. Einen Hammer hatte er nie dabei.|Claude has reached for a tool {0} times. It was never a hammer.|Claude ha usado una herramienta {0} veces. Nunca fue un martillo.|Claude a pris un outil {0} fois. Ce n'était jamais un marteau.|Claude ha usato uno strumento {0} volte. Mai un martello.|O Claude usou uma ferramenta {0} vezes. Nunca foi um martelo.|Claude pakte {0} keer een gereedschap. Het was nooit een hamer.|Ile razy Claude sięgnął po narzędzie: {0}. Nigdy nie był to młotek.|Claude {0} kez bir alete uzandı. Hiçbiri çekiç değildi.
+f_thrown|Du hast Clawd schon {0}-mal geworfen. Ihm ist immer noch ein bisschen schwindlig.|You have thrown Clawd {0} times. He is still a little dizzy.|Has lanzado a Clawd {0} veces. Sigue un poco mareado.|Tu as lancé Clawd {0} fois. Il a encore un peu le tournis.|Hai lanciato Clawd {0} volte. Gli gira ancora un po' la testa.|Você já jogou o Clawd {0} vezes. Ele ainda está meio tonto.|Je hebt Clawd al {0} keer gegooid. Hij is nog een beetje duizelig.|Ile razy Clawd latał: {0}. Wciąż kręci mu się w głowie.|Clawd'ı {0} kez fırlattın. Başı hâlâ biraz dönüyor.
 move|Bewegen|Move|Moverse|Bouger|Muoversi|Mover-se|Bewegen|Ruch|Hareket
 walk|Laufen|Walk|Caminar|Marcher|Camminare|Andar|Lopen|Spacerować|Yürü
 crab|Krabbengang|Crab walk|Andar como cangrejo|Marcher en crabe|Camminare come un granchio|Andar de lado|Krabbenloop|Krabi chód|Yengeç yürüyüşü

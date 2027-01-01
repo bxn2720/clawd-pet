@@ -398,6 +398,15 @@ class Bubble : Window
         body.Children.Add(Row(Ui.Label(L.T("switch"), Ui.Ink, 14, true), Native.ShowClaude));
     }
 
+    /// Something he tells by himself, and a button below it if there is more.
+    public void ShowCard(string key, string title, string text, string button, Action press)
+    {
+        Key = key;
+        Head(title);
+        body.Children.Add(Ui.Label(text, Ui.Ink, 15, true));
+        if (button != "") body.Children.Add(Row(Ui.Label(button, Ui.Ink, 14, true), press));
+    }
+
     /// The question at the end of an answer; once you go there he has done his part.
     public void ShowWait(Wait w)
     {
@@ -641,6 +650,11 @@ static class Muted
     public static readonly string[][] Groups = {
         new[] { "emotes", "flip party wave dance breakdance hula happy love sad startle" },
         new[] { "hobby", "guitar skate jetpack magic juggle paint gum pizza cocoa train watch game hat" },
+        new[] { "music", "sing drums dj piano conga robot" },
+        new[] { "sport", "soccer basket boxing rope hoop trampoline surf yoga swing fish race" },
+        new[] { "adventure", "coaster firework rocket moon ufo balloon cannon hero treasure ninja saber tornado" },
+        new[] { "cosy", "campfire rain snowman garden kite bubbles selfie gift cake icecream read stars" },
+        new[] { "silly", "stack twins ghost giant laugh sneeze dizzy" },
         new[] { "move", "walk crab stretch look yawn sleep" },
         new[] { "work", "type code pc matrix think search cook carry" } };
     static string file, was = "";
@@ -694,11 +708,19 @@ class PetWindow : Window
     readonly string sizeFile;
     double chosen = 6; // his size as it is on a Full HD screen
     readonly Stopwatch clock = Stopwatch.StartNew();
+    Ticker ticker;
     double last, footY = double.NaN, fall, dpi = 1, lookAt, loveAt = -1e9;
     bool pressed, held, hidden, permissionSeen, wasSent;
     int inTheWay;
     bool high; // let go of from high up
     double air; // ms since
+    Vector speed;           // how he flies, in units a second
+    bool flung; int bounces; double hardest;
+    readonly Queue<KeyValuePair<double, Point>> swung = new Queue<KeyValuePair<double, Point>>(); // where the mouse was while it held him
+    List<Ledge> ledges = new List<Ledge>(); double ledgesAt = -1e9;
+    Ledge perch;            // the window he is on
+    int lost;               // looks since something lies before it
+    bool leaping; double leapAt, leapLong, leapHigh; Point leapFrom, leapTo; Ledge leapOn;
     double goneAt;
     Point grip;
     Point? stand;
@@ -711,10 +733,13 @@ class PetWindow : Window
     {
         link = new Link(dir);
         InFull.Load(dir); InStep.Load(dir); Call.Load(dir);
-        Skin.Load(dir); Wear.Load(dir); Ui.Load(dir);
+        Skin.Load(dir); Wear.Load(dir); Ui.Load(dir); Wishes.Load(dir);
+        Facts.Load(dir, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dir).TrimEnd('\\')) ?? dir, "projects"));
+        greeted = Path.Combine(dir, "gratuliert.txt");
         Muted.Load(dir);
         world.Off = Muted.Off;
-        Muted.Changed = Wear.Changed = delegate { ContextMenu = Menu(); };
+        Muted.Changed = Wear.Changed = Companions.Changed = delegate { ContextMenu = Menu(); };
+        pet.Climbs = delegate { if (Hops.On) Climb(); };
         link.OnEmote = pet.Play;
         sizeFile = Path.Combine(dir, "groesse.txt");
         double size;
@@ -733,6 +758,10 @@ class PetWindow : Window
         panel.Moved = delegate { PlaceAbove(panel); };
         panel.OnSent = delegate { pet.Play("happy"); };
         panel.OnAnswer = (id, a) => { link.Answer(id, a); pet.Play("happy"); };
+        panel.Shown = () => Hertz.Of(HisScreen().DeviceName);
+        panel.Perform = Perform; panel.Fall = LetFall;
+        panel.OwnWindow = delegate { OpenOwn(dir); };
+        panel.IsVisibleChanged += delegate { aside = false; };
 
         // Called with his window open: away with it, as with the wheel. But not with what is
         // written in it, unless he is told goodbye.
@@ -748,7 +777,7 @@ class PetWindow : Window
         panel.Speaking = delegate { caller.Stop(); listening = false; };
 
         bubble.OnAnswer = a => { link.Answer(bubble.Key, a); HideBubble(); pet.Play("happy"); };
-        bubble.OnDismiss = delegate { if (bubble.Key == "permission") permissionSeen = true; else link.Dismiss(bubble.Key); HideBubble(); };
+        bubble.OnDismiss = delegate { if (bubble.Key == "permission") permissionSeen = true; else if (card != null && bubble.Key == card.Key) card = null; else link.Dismiss(bubble.Key); HideBubble(); };
 
         SourceInitialized += delegate {
             Native.Quiet(this);
@@ -765,7 +794,7 @@ class PetWindow : Window
             if (pet.Asleep) pet.Wake();
             else if (pet.Act == "" && !Busy && !held && clock.ElapsedMilliseconds - loveAt > 60000) { loveAt = clock.ElapsedMilliseconds; pet.Play("love"); }
         };
-        MouseLeftButtonDown += (s, e) => { pressed = true; grip = Mouse_(); CaptureMouse(); };
+        MouseLeftButtonDown += (s, e) => { pressed = true; grip = Mouse_(); swung.Clear(); CaptureMouse(); };
         // The wheel, pressed: your sessions; pressed again: away with them.
         MouseDown += (s, e) => {
             if (e.ChangedButton != MouseButton.Middle) return;
@@ -780,18 +809,110 @@ class PetWindow : Window
         LostMouseCapture += delegate { if (held) { held = false; LetGo(); } pressed = false; };
         ContextMenuOpening += delegate { Native.SetForegroundWindow(new WindowInteropHelper(this).Handle); };
 
-        var tick = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(Swift) };
-        tick.Tick += delegate {
+        ticker = new Ticker(Swift, delegate {
             Tick();
-            // Quick while he moves, unhurried while he only breathes or types, and beside a game
+            // (A timer of 20 ms comes 31 times a second, one of 33 only 21 times.) Quick while he moves, unhurried while he only breathes or types, and beside a game
             // or a film, which need the computer more than he does.
-            var pace = TimeSpan.FromMilliseconds(held || world.Falling || pet.Act != "" && pet.Act != "watch" && pet.Act != "game" ? Swift : pet.Asleep ? 40 : 20);
-            if (tick.Interval != pace) tick.Interval = pace;
-        };
-        tick.Start();
+            bool moves = held || world.Falling || pet.Act != "" && pet.Act != "watch" && pet.Act != "game";
+            ticker.Every = moves ? Smooth.Now == 60 ? Swift : Smooth.Now == 30 ? 20 : 1000.0 / Smooth.Now : pet.Asleep ? 40 : 20;
+        });
         var look = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         look.Tick += delegate { Look(); };
         look.Start();
+    }
+
+    // ---- what he is asked to show out of his window
+
+    bool aside;       // he stands beside the window and not below it
+    double panelFoot; // where its lower edge stays meanwhile
+    string after = ""; // what he shows once he has landed there
+
+    /// Beside his window, where nothing of what he shows is hidden behind it.
+    double Beside()
+    {
+        var area = Here();
+        double half = PetView.W / 2 * view.Scale, x = pet.X * view.Scale;
+        if (aside || !panel.IsVisible) return x;
+        double left = panel.Left - half, right = panel.Left + panel.ActualWidth + half;
+        bool l = left - half * 0.7 > area.Left, r = right + half * 0.7 < area.Right;
+        if (!l && !r) return x;
+        aside = true; panelFoot = panel.Top + panel.ActualHeight;
+        return l && (!r || Math.Abs(left - x) < Math.Abs(right - x)) ? left : right;
+    }
+
+    void Perform(string id)
+    {
+        if (held || world.Falling) { after = id; return; }
+        double x = Beside();
+        if (Math.Abs(x - pet.X * view.Scale) < 4) { pet.Play(id); return; }
+        after = id;
+        LeapTo(new Point(x, Here().Bottom), null);
+    }
+
+    /// From the top of the screen, for the look of his parachute.
+    void LetFall()
+    {
+        if (held) return;
+        pet.X = Beside() / view.Scale;
+        footY = Here().Top + 30 * view.Scale;
+        LetGo();
+        flung = false; speed = new Vector(); high = true;
+    }
+
+    Panel own;
+
+    void OpenOwn(string dir)
+    {
+        if (own == null)
+        {
+            own = new Panel(Sessions.OfThisPc(dir));
+            own.Free();
+            own.Remember(dir);
+            own.Room = Here; own.Shown = panel.Shown;
+            own.OnSent = panel.OnSent; own.OnAnswer = panel.OnAnswer; own.Speaking = panel.Speaking;
+        }
+        panel.Hide();
+        if (own.WindowState == WindowState.Minimized) own.WindowState = WindowState.Normal;
+        own.Open();
+    }
+
+    // ---- what he has to say by himself: a birthday, or something useless
+
+    class Card { public string Key = "", Title = "", Text = "", Button = ""; public Action Press; }
+    Card card;
+    int cards;
+    string greeted;
+
+    void Say(string title, string text, string button, Action press) { card = new Card { Key = "card" + ++cards, Title = title, Text = text, Button = button, Press = press }; }
+
+    void TellFact()
+    {
+        Facts.Count(30, delegate { Dispatcher.BeginInvoke(new Action(delegate { if (card != null && card.Title == L.T("facts") && card.Button == "") TellFact(); })); });
+        string one = Facts.One();
+        if (one == "") Say(L.T("facts"), L.T(Facts.Known ? "factnone" : "factwait"), "", null); else Say(L.T("facts"), one, L.T("another"), TellFact);
+        Look();
+    }
+
+    /// Each birthday of today once, and those of other people also the day before.
+    void Congratulate()
+    {
+        var all = Birthdays.Today;
+        world.Birthday = Wear.Party = all.Any(d => d.Who != "name");
+        if (card != null || Birthdays.All.Count == 0) return;
+        string day = Birthdays.Clock().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string[] told;
+        try { told = File.Exists(greeted) ? File.ReadAllLines(greeted) : new string[0]; } catch (Exception) { return; }
+        if (told.Length == 0 || told[0] != day) told = new[] { day };
+        var soon = Birthdays.All.Where(d => d.Who == "name" && Birthdays.Until(d) == 1);
+        var next = all.Select(d => new { Day = d, Id = d.Who + " " + d.Name }).Concat(soon.Select(d => new { Day = d, Id = "soon " + d.Name })).FirstOrDefault(d => !told.Contains(d.Id));
+        if (next == null) return;
+        try { File.WriteAllLines(greeted, told.Concat(new[] { next.Id })); } catch (Exception) { return; }
+        bool early = next.Id.StartsWith("soon ");
+        string who = next.Day.Who, name = next.Day.Name;
+        if (who == "you") Say(L.T("bdhappy"), L.T("bdyoutext"), L.T("thanks"), null);
+        else if (who == "clawd") Say(L.T("bdclawd"), L.T("bdclawdtext"), L.T("bdhappy"), null);
+        else Say(L.T("birthdays"), L.T(early ? "bdsoon" : "bdnametext", name), "", null);
+        pet.Play(early ? "wave" : "cake");
     }
 
     // ---- his name, called out loud
@@ -845,25 +966,138 @@ class PetWindow : Window
     {
         pet.X = pet.X * view.Scale / scale;
         view.Scale = scale;
-        Width = PetView.W * scale; Height = PetView.H * scale;
+        Width = PetView.W * scale; Height = (PetView.H + PetView.Low) * scale;
         view.InvalidateVisual();
     }
 
     void Place()
     {
         Left = Math.Round(pet.X * view.Scale - Width / 2);
-        Top = Math.Round(footY - Height);
+        Top = Math.Round(footY - PetView.H * view.Scale);
     }
 
-    /// Let go of: from more than half the height of the screen he takes his parachute.
+    /// Let go of: from more than half the height of the screen he takes his parachute, and
+    /// out of a swinging hand he flies.
     void LetGo()
     {
         var area = Here();
-        fall = air = 0;
+        fall = air = hardest = 0;
+        bounces = 0;
         world.Falling = true;
-        world.Chute = false;
+        world.Chute = world.Leap = false;
+        world.Tumble = 0;
+        perch = null;
         high = area.Bottom - footY > area.Height / 2;
+        speed = Swing();
+        flung = Hops.On && speed.Length > 500;
+        if (!flung) speed = new Vector();
+        if (flung) Facts.Throw();
     }
+
+    /// How fast the hand that held him moved in its last tenth of a second.
+    Vector Swing()
+    {
+        double now = clock.Elapsed.TotalMilliseconds;
+        while (swung.Count > 0 && now - swung.Peek().Key > 110) swung.Dequeue();
+        if (swung.Count < 2) return new Vector();
+        var a = swung.First(); var b = swung.Last();
+        if (b.Key - a.Key < 8) return new Vector();
+        var v = (b.Value - a.Value) * (1000 / (now - a.Key));
+        return v.Length > 5200 ? v * (5200 / v.Length) : v;
+    }
+
+    /// Up onto a window, or down from the one he is on: in one leap.
+    public void Climb()
+    {
+        if (held || world.Falling || hidden) return;
+        var area = Here();
+        double s = view.Scale, x = pet.X * s;
+        Point to;
+        Ledge on = null;
+        if (perch != null)
+        {
+            // Beside the window if there is room, so that he does not fall past his own legs.
+            to = new Point(Math.Max(area.Left + 8 * s, Math.Min(area.Right - 8 * s, x + (x > area.Left + area.Width / 2 ? -1 : 1) * 14 * s)), area.Bottom);
+        }
+        else
+        {
+            double where;
+            on = Ledges.Pick(ledges = Ledges.Look(dpi), x, footY, area, out where);
+            if (on == null) return;
+            to = new Point(where, on.At.Top);
+        }
+        LeapTo(to, on);
+    }
+
+    void LeapTo(Point to, Ledge on)
+    {
+        var area = Here();
+        double s = view.Scale;
+        leapFrom = new Point(pet.X * s, footY); leapTo = to; leapOn = on; leapAt = clock.Elapsed.TotalMilliseconds;
+        double far = (to - leapFrom).Length;
+        leapLong = 480 + Math.Min(900, far * 0.75);
+        leapHigh = Math.Min(Math.Max(20, Math.Min(footY, to.Y) - area.Top - 14 * s), 60 + far * 0.18);
+        perch = null;
+        leaping = world.Falling = world.Leap = true;
+        world.Flung = flung = high = false;
+    }
+
+    /// The leap goes on: up, over, and there he is.
+    void Leap(double now)
+    {
+        double k = Math.Min(1, (now - leapAt) / leapLong);
+        // The window may have moved meanwhile.
+        if (leapOn != null) { var is_ = Ledges.Again(leapOn, dpi); if (is_ != null) { leapTo.Offset(is_.At.Left - leapOn.At.Left, is_.At.Top - leapOn.At.Top); leapOn = is_; } else leapOn = null; }
+        pet.X = (leapFrom.X + (leapTo.X - leapFrom.X) * k) / view.Scale;
+        footY = leapFrom.Y + (leapTo.Y - leapFrom.Y) * k - 4 * leapHigh * k * (1 - k);
+        if (k < 1) return;
+        leaping = world.Leap = false;
+        fall = 0; speed = new Vector(); air = 0;
+        if (leapOn != null) { Sit(leapOn); pet.Play("land"); return; }
+        if (footY < Here().Bottom - 0.5) return; // the window is gone: he falls
+        world.Falling = false;
+        pet.Play("land");
+    }
+
+    void Sit(Ledge on)
+    {
+        perch = on; lost = 0;
+        footY = on.At.Top;
+        world.Falling = world.Flung = world.Chute = flung = high = false;
+        fall = 0; speed = new Vector();
+    }
+
+    /// On his window: he goes where it goes, and falls when it is gone.
+    void Ride(Rect area)
+    {
+        var now = Sits.On ? Ledges.Again(perch, dpi) : null;
+        if (now == null || now.At.Top < area.Top + 12 || now.At.Width < 120) { perch = null; return; }
+        double by = now.At.Left - perch.At.Left;
+        // Made smaller from the left it only pushes him.
+        if (Math.Abs(now.At.Width - perch.At.Width) < 1) pet.X += by / view.Scale;
+        perch = now;
+        footY = now.At.Top;
+    }
+
+    void Fly(double ms, Rect area)
+    {
+        double s = view.Scale, dt = ms / 1000;
+        speed.Y += 2600 * dt;
+        speed.X *= 1 - 0.3 * dt;
+        double x = pet.X * s + speed.X * dt;
+        footY += speed.Y * dt;
+        world.Tumble += speed.X * dt * 0.55;
+        double left = area.Left + 6 * s, right = area.Right - 6 * s;
+        if (x < left && !Open(area.Left - 4)) { x = left; speed.X = Math.Abs(speed.X) * 0.72; Bump(); }
+        else if (x > right && !Open(area.Right + 4)) { x = right; speed.X = -Math.Abs(speed.X) * 0.72; Bump(); }
+        if (footY < area.Top + 9 * s && speed.Y < 0 && !Forms.Screen.AllScreens.Any(o => Area(o).Contains(x, area.Top - 4))) { footY = area.Top + 9 * s; speed.Y = Math.Abs(speed.Y) * 0.5; Bump(); }
+        pet.X = x / s;
+    }
+
+    void Bump() { bounces++; hardest = Math.Max(hardest, speed.Length); }
+
+    /// Whether another screen goes on there.
+    bool Open(double x) { return Forms.Screen.AllScreens.Any(o => Area(o).Contains(x, footY - 10)); }
 
     void Tick()
     {
@@ -872,32 +1106,58 @@ class PetWindow : Window
         if (!held) Suit(); // not in the hand: at the edge of two screens he would flicker
         double s = view.Scale;
         var mouse = Mouse_();
-        if (held) { pet.X = mouse.X / s; footY = mouse.Y + 4 * s; }
+        if (held)
+        {
+            pet.X = mouse.X / s; footY = mouse.Y + 4 * s;
+            swung.Enqueue(new KeyValuePair<double, Point>(now, mouse));
+            while (now - swung.Peek().Key > 110) swung.Dequeue();
+            perch = null; leaping = world.Leap = flung = aside = false; after = "";
+        }
         var area = Here();
         world.Held = held;
+        world.MinX = -1e6; world.MaxX = 1e6;
         if (held) world.Chute = false;
-        if (held) { world.MinX = -1e6; world.MaxX = 1e6; }
+        else if (leaping) Leap(now);
         else
         {
-            world.MinX = area.Left / s + 7; world.MaxX = area.Right / s - 7;
-            if (footY < area.Bottom - 0.5)
+            if (perch != null) Ride(area);
+            if (perch != null)
             {
-                world.Falling = true;
-                air += ms;
-                // A short fright first, then it opens and brakes him; no screen takes him longer than some seconds.
-                if (high && air > 250) world.Chute = true;
-                if (world.Chute) fall += (Math.Max(160, area.Height / 4.5) - fall) * Math.Min(1, ms / 130);
-                else fall += 2600 * ms / 1000;
-                footY = Math.Min(area.Bottom, footY + fall * ms / 1000);
+                world.MinX = Math.Max(perch.At.Left, area.Left) / s + 7; world.MaxX = Math.Min(perch.At.Right, area.Right) / s - 7;
             }
-            else footY = area.Bottom;
-            if (world.Falling && footY >= area.Bottom) { world.Falling = false; if (world.Chute) pet.Play("touch"); else if (fall > 300) pet.Play("land"); fall = 0; high = world.Chute = false; }
+            else
+            {
+                if (!flung) { world.MinX = area.Left / s + 7; world.MaxX = area.Right / s - 7; }
+                if (footY < area.Bottom - 0.5 || flung)
+                {
+                    world.Falling = true;
+                    air += ms;
+                    double from = footY;
+                    // A short fright first, then it opens and brakes him; no screen takes him longer than some seconds.
+                    if (high && !flung && air > 250) world.Chute = true;
+                    // Thrown high, he takes it on his way down, unless he has hit something.
+                    if (flung && bounces == 0 && speed.Y > 250 && air > 800 && area.Bottom - footY > area.Height / 2) { flung = false; fall = speed.Y; world.Chute = true; }
+                    if (flung) Fly(ms, area);
+                    else
+                    {
+                        if (world.Chute) fall += (Math.Max(160, area.Height / 4.5) - fall) * Math.Min(1, ms / 130);
+                        else fall += 2600 * ms / 1000;
+                        footY = Math.Min(area.Bottom, footY + fall * ms / 1000);
+                    }
+                    area = Here();
+                    Meet(from, area, now);
+                }
+                else footY = area.Bottom;
+            }
         }
+        world.Flung = flung;
+        world.Perch = perch != null;
+        if (after != "" && !held && !world.Falling && pet.Act == "") { string id = after; after = ""; pet.Play(id); }
         world.InputIdle = Native.InputIdle();
         world.Music = Music.Playing;
         world.Video = Music.Video;
         world.Game = Games.Playing;
-        world.Stay = panel.IsVisible;
+        world.Stay = panel.IsVisible && !aside;
         world.Menu = ContextMenu.IsOpen; // he does not walk away from under it
         // He watches the mouse, until it has been lying still for a bit.
         lookAt = world.InputIdle < 3000 ? 1 : 0;
@@ -909,12 +1169,56 @@ class PetWindow : Window
         if (hidden) return;
         view.Show(pet.Frame());
         if (bubble.IsVisible) PlaceAbove(bubble);
-        if (panel.IsVisible) PlaceAbove(panel);
+        if (panel.IsVisible) { if (aside) panel.Top = Math.Max(area.Top + 8, Math.Min(area.Bottom - 8, panelFoot) - panel.ActualHeight); else PlaceAbove(panel); }
+    }
+
+    /// What he comes down on between `from` and where he is now: a window, or the ground.
+    void Meet(double from, Rect area, double now)
+    {
+        double x = pet.X * view.Scale, down = flung ? speed.Y : fall;
+        Ledge on = null;
+        if (Sits.On && down > 0 && footY < area.Bottom - 1)
+        {
+            if (now - ledgesAt > 180) { ledges = Ledges.Look(dpi); ledgesAt = now; }
+            on = Ledges.Under(ledges, x, from, footY, area);
+            if (on != null) footY = on.At.Top;
+        }
+        if (on == null && footY < area.Bottom) return;
+        if (on == null) footY = area.Bottom;
+        if (flung && speed.Y > 620)
+        {
+            // Up again, lower each time.
+            speed.Y *= -0.48; speed.X *= 0.74; footY -= 1;
+            Bump();
+            return;
+        }
+        bool hard = flung && (bounces > 1 || hardest > 1800), soft = world.Chute;
+        world.Falling = flung = false;
+        if (on != null) Sit(on);
+        if (hard) pet.Play("dizzy"); else if (soft) pet.Play("touch"); else if (down > 300 || on != null) pet.Play("land");
+        fall = 0; speed = new Vector(); high = world.Chute = false; world.Tumble = 0;
     }
 
     void Look()
     {
         link.Read();
+        Wishes.Look();
+        world.RestFrom = Lively.From * 1000.0; world.RestTo = Lively.To * 1000.0;
+        world.Friends = Companions.Now;
+        world.Ledge = false;
+        if (Sits.On && !hidden && !held && !world.Falling)
+        {
+            ledges = Ledges.Look(dpi); ledgesAt = clock.Elapsed.TotalMilliseconds;
+            double where;
+            world.Ledge = perch == null && Ledges.Pick(ledges, pet.X * view.Scale, footY, Here(), out where) != null;
+            // Another window came before his: after a moment he goes, he would stand on nothing.
+            if (perch != null)
+            {
+                var mine = ledges.FirstOrDefault(o => o.Window == perch.Window);
+                lost = mine == null || !Ledges.Holds(ledges, mine, pet.X * view.Scale, Here()) ? lost + 1 : 0;
+                if (lost > 2) perch = null;
+            }
+        }
         world.Working = link.Working; world.Work = link.Work; world.CodeSince = link.CodeSince; world.Own = !InStep.On;
         Update.Rest(!Busy && (pet.Asleep || world.InputIdle > Pet.SleepAfterInput));
         world.Permission = link.Permission && link.Ask == null;
@@ -944,17 +1248,21 @@ class PetWindow : Window
         }
         if (!hidden && !ContextMenu.IsOpen && (covered || Native.FullScreen())) Native.OnTop(this);
         Listen(covered);
+        if (!covered && clock.ElapsedMilliseconds > 180000) Facts.Count(360, delegate { });
+        if (!hidden && !covered && !Busy && !held && !world.Falling && Opacity > 0 && pet.Act == "" && world.InputIdle < 60000) Congratulate();
         // The first time you see him he says hello.
         if (!hidden && Opacity == 0) { Opacity = 1; pet.Play("hello"); }
         // A newer Clawd takes over where this one stands, once nobody needs him.
-        if (Update.Ready && !Busy && !held && !world.Falling && !pressed && !covered && !panel.IsVisible && !bubble.IsVisible && !ContextMenu.IsOpen
+        if (Update.Ready && !Busy && !held && !world.Falling && !pressed && !covered && !panel.IsVisible && (own == null || !own.IsVisible) && !bubble.IsVisible && !ContextMenu.IsOpen
             && Update.Swap(string.Format(CultureInfo.InvariantCulture, "{0:0} {1:0}", pet.X * view.Scale, footY))) { App.Quit(); return; }
         // While you look through your sessions, the question waits; he shows its mark.
         string want = hidden || held || panel.IsVisible || covered && !InFull.Asks ? "" : link.Ask != null ? link.Ask.Id : world.Permission && !permissionSeen ? "permission" : link.Wait != null ? link.Wait.Id : "";
+        if (want == "" && card != null && !hidden && !held && !panel.IsVisible && !covered) want = card.Key;
         if (want == "") { if (bubble.IsVisible) HideBubble(); return; }
         if (!bubble.IsVisible || bubble.Key != want)
         {
-            if (link.Ask != null) bubble.ShowAsk(link.Ask); else if (want == "permission") bubble.ShowPermission(); else bubble.ShowWait(link.Wait);
+            if (card != null && want == card.Key) { var c = card; bubble.ShowCard(c.Key, c.Title, c.Text, c.Button, delegate { card = null; if (c.Press != null) c.Press(); else { HideBubble(); pet.Play("happy"); } }); }
+            else if (link.Ask != null) bubble.ShowAsk(link.Ask); else if (want == "permission") bubble.ShowPermission(); else bubble.ShowWait(link.Wait);
             bubble.Show();
             PlaceAbove(bubble);
         }
@@ -976,6 +1284,7 @@ class PetWindow : Window
         L.Set(code);
         ContextMenu = Menu();
         if (panel.IsVisible) panel.ShowList();
+        if (own != null && own.IsVisible) own.ShowList();
         HideBubble();
     }
 
@@ -1002,7 +1311,7 @@ class PetWindow : Window
         // Always above him, never on him, wherever on him the click was.
         m.Placement = PlacementMode.Custom;
         m.CustomPopupPlacementCallback = (menu, him, offset) => new[] {
-            new CustomPopupPlacement(new Point((him.Width - menu.Width) / 2, him.Height * (1 - (15 + Pet.Above) / PetView.H) - menu.Height), PopupPrimaryAxis.Horizontal) };
+            new CustomPopupPlacement(new Point((him.Width - menu.Width) / 2, him.Height * (PetView.H - 15 - Pet.Above) / (PetView.H + PetView.Low) - menu.Height), PopupPrimaryAxis.Horizontal) };
         Action<ItemsControl, string, Action> add = (to, name, run) => {
             var i = new MenuItem { Header = name };
             i.Click += delegate { run(); };
@@ -1028,6 +1337,18 @@ class PetWindow : Window
             }
         }
         m.Items.Add(clothes);
+        var friends = new MenuItem { Header = L.T("companions") };
+        foreach (var one in Companions.All)
+        {
+            string id = one;
+            add(friends, L.T(id), delegate { Companions.Set(id); });
+            ((MenuItem)friends.Items[friends.Items.Count - 1]).IsChecked = Companions.Is(id);
+        }
+        m.Items.Add(friends);
+        m.Items.Add(new Separator());
+        add(m, L.T("climb"), Climb);
+        add(m, L.T("facts"), TellFact);
+        add(m, L.T("ownwindow"), delegate { panel.OwnWindow(); });
         m.Items.Add(new Separator());
         add(m, L.T("menusessions"), delegate { panel.Open(); PlaceAbove(panel); });
         var sizes = new MenuItem { Header = L.T("size") };

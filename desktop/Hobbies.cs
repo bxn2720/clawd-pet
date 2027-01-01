@@ -21,7 +21,10 @@ partial class Pet
             case "jetpack": Jetpack(ms, step); return true;
             case "paint": Paint(ms); return true;
         }
-        return false;
+        Show show;
+        if (!Shows.TryGetValue(Act, out show)) return false;
+        show.Plays(this, ms);
+        return true;
     }
 
     void Other(Arm a) { if (side > 0) pose.Left = a; else pose.Right = a; }
@@ -153,7 +156,7 @@ partial class Pet
     void Juggle(double ms)
     {
         const double End = 4900, Air = 900;
-        double t = Math.Min(ms, End) / Air, head = 9 + Clothes.Height(Wear.Now), after = Math.Max(0, ms - End) / 1000;
+        double t = Math.Min(ms, End) / Air, head = 9 + Clothes.Height(Wear.Worn), after = Math.Max(0, ms - End) / 1000;
         pose.LookY = -1; pose.LookX = Math.Sin(t * Math.PI * 1.5) * 0.7;
         if (ms < End)
         {
@@ -307,7 +310,7 @@ partial class Pet
             Put(Cx + q.X, Cy + q.Y, q.W * k, q.H, q.Color);
             if (k < 1) { tx = q.X + q.W * k; ty = q.Y + q.H / 2; wet = q.Color; }
         }
-        if (!Clothes.Hatted(Wear.Now))
+        if (!Clothes.Hatted(Wear.Worn))
         {
             props.Add(new Px(-4.4, -9, 8, 1.2, "#B23B42")); props.Add(new Px(-3.6, -9.9, 6.4, 1, "#B23B42")); props.Add(new Px(-0.7, -10.6, 0.7, 0.8, "#8E2F35"));
         }

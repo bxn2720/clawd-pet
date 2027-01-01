@@ -8,7 +8,7 @@ A small pixel crab that keeps you company while you use Claude Code: on the prom
 
 ![Clawd on a desktop: he walks in, works along with Claude, brings a question, celebrates, lifts weights, dances, watches a film and falls asleep](docs/desktop.gif)
 
-He stands on your taskbar and gets on with his own life. Most of the time he just stands there and blinks; every one to five minutes he finds something to do, such as cooking, playing the guitar, riding his skateboard or drinking cocoa. When you give Claude something to do, he works along; when Claude needs you, he raises his arm. You can pick him up, drop him somewhere else, or send him to the app if you want your desktop to yourself.
+He stands on your taskbar and gets on with his own life. Most of the time he just stands there and blinks; every one to five minutes he finds something to do, such as cooking, playing the guitar, riding his skateboard or drinking cocoa. When you give Claude something to do, he works along; when Claude needs you, he raises his arm. You can pick him up, drop him somewhere else, throw him, or send him to the app if you want your desktop to yourself.
 
 ### Everything he can do
 
@@ -16,11 +16,45 @@ He stands on your taskbar and gets on with his own life. Most of the time he jus
 
 Any of them at once: right click him and choose Emotes, or type `/clawd guitar`, `/clawd jetpack`, `/clawd magic` and so on in Claude.
 
+### And 48 more
+
+![Sixteen of the new animations: Clawds stack up, a rollercoaster, a rocket launcher, fireworks, a UFO, a trampoline, drums, a DJ, a lightsaber, a cannon, surfing, a snowman, balloons, fishing, a giant and a birthday cake](docs/emotes.gif)
+
+He stacks up with three other Clawds, rides a rollercoaster, lets off rockets and fireworks, plays drums and piano, boxes, does yoga, flies off with a UFO, sits by a campfire, and much more. In his window they are under Emotes, sorted by music, sport, adventure, cosy and silly; "Surprise me" picks one. In Claude, `/clawd rollercoaster` or `/clawd fireworks` does it.
+
+## He brings friends
+
+<img src="docs/companions.png" width="460" alt="The page Companions in Clawd's window: ladybug, beetle, bee, butterfly, firefly, snail, caterpillar, frog, chick and mini Clawd">
+
+Ten little companions, and up to three of them follow him, on the desktop and in the app. Choose them in his window under Look, or type `/clawd ladybug`; the same again sends it home.
+
+## Throw him
+
+Pick him up, swing and let go: he flies, bounces off the edges of the screen, and is dizzy after a hard throw. Drop him on a window, and he sits on it, rides along when you move it, and falls when it is gone. Now and then he jumps up there by himself. Both can be switched off in his window, under Settings.
+
+## As lively as you like
+
+<img src="docs/behaviour.png" width="460" alt="Settings, Behaviour: how lively he is, from never to very lively, frames per second from 30 to 240, and switches for jumping around, sitting on windows and full screen">
+
+From never to very lively, which is an emote of his own every 10 to 50 seconds, or any time in between that you set. Here you also choose how smoothly he moves: 30 to 240 frames a second on the desktop. In the Claude app about 60 is the most there is.
+
+## Birthdays and useless facts
+
+Enter your birthday, Clawd's and those of your friends, in his window under Fun. On the day he congratulates and bakes a cake, and on yours and his own he wears a party hat.
+
+Next to it are the useless facts: how many lines Claude has written for you, how many pages that would be, and when you like to write to it. He counts that on your own PC.
+
+## A window of his own
+
+<img src="docs/stage.png" width="460" alt="Clawd's own window: a little stage on which he rides a rollercoaster with his companions, and the emotes below">
+
+Under Fun, "Open his own window" gives him a little stage, where you can throw him around and try out everything.
+
 ## Dress him up
 
 ![Clawd in twelve hats, with sunglasses, glasses, a moustache, a bow tie and a scarf, and in several of them at once](docs/clothes.gif)
 
-Twelve hats, three things for his face and two for his neck; he wears one of each kind, so a cowboy hat goes with sunglasses and a scarf. Press the mouse wheel on Clawd and choose Clothes, or right click him. In Claude, `/clawd crown` puts the crown on, the same again takes it off, and `/clawd undress` takes off everything. He wears it in the app and on the desktop.
+Twelve hats, three things for his face and two for his neck; he wears one of each kind, so a cowboy hat goes with sunglasses and a scarf. Press the mouse wheel on Clawd and choose Look, or right click him. In Claude, `/clawd crown` puts the crown on, the same again takes it off, and `/clawd undress` takes off everything. He wears it in the app and on the desktop.
 
 ## He breakdances
 
@@ -38,25 +72,25 @@ While a game runs and Claude has nothing to do, he drops into his beanbag with h
 
 ![Clawd in ten colours](docs/colors.gif)
 
-Press the mouse wheel on Clawd and choose one of the ten, or press **+** for any other colour. In Claude, `/clawd blue` or `/clawd #12ab9f` does the same. He wears it in the app and on the desktop.
+Press the mouse wheel on Clawd, choose Look and then Colours, and pick one of the ten, or press **+** for any other colour. In Claude, `/clawd blue` or `/clawd #12ab9f` does the same. He wears it in the app and on the desktop.
 
 ## Drop him, he has a parachute
 
 ![Clawd is picked up with the mouse, dropped from high up, and floats down under a red and white parachute](docs/parachute.gif)
 
-Pick him up with the mouse and let go. From more than half the height of the screen he opens his parachute, floats down and lands softly.
+Pick him up with the mouse and let go. From more than half the height of the screen he opens his parachute, floats down and lands softly. Its two colours are yours to choose, in his window under Look.
 
 ## His window, as large as you like
 
 ![Clawd's window is pulled larger at its corner, then made smaller and larger with the minus and plus buttons](docs/window.gif)
 
-Press the mouse wheel on Clawd to open it: your recent sessions, and all his settings below them. Pull an edge or a corner to resize it, or press **−** and **+** to make everything in it smaller or larger, from 70 % to 180 %. He remembers the size.
+Press the mouse wheel on Clawd to open it. It has five tabs: Chats, Emotes, Look, Fun and Settings. Pull an edge or a corner to resize it, or press **−** and **+** under Settings to make everything in it smaller or larger, from 70 % to 180 %. He remembers the size.
 
 ## His window, in your colours
 
-<img src="docs/menu.png" width="720" alt="Clawd's window in three sets of colours: blue on cream, teal on dark blue, and orange on dark grey, with the pages Menu colours and Clothes">
+<img src="docs/menu.png" width="720" alt="Clawd's window in three sets of colours: blue on cream, teal on dark blue, and orange on dark grey, with the pages Sessions, Colours and Clothes">
 
-Choose Menu colours in his window: one colour for the buttons and the edge, one for the background, from ten each or any other with **+**. The writing turns light or dark by itself, so that you can always read it, and the pop-ups with Claude's questions wear the same colours.
+Choose Look and then Colours in his window: one colour for the buttons and the edge, one for the background, from ten each or any other with **+**. The writing turns light or dark by itself, so that you can always read it, and the pop-ups with Claude's questions wear the same colours.
 
 ## See how far Claude is
 
@@ -84,9 +118,9 @@ Two buttons in the prompt box: the microphone writes down what you say, and the 
 
 ## Updates when you want them
 
-<img src="docs/settings.png" width="454" alt="Settings: start with the PC, code the same in the app and on the desktop, listen for his name, dictate in the Claude app, update every 1, 6 or 24 hours, only asleep or off, window size">
+<img src="docs/settings.png" width="460" alt="Settings, General: where Clawd is, start with the PC, listen for his name, dictate in the Claude app, update every 1, 6 or 24 hours, only asleep or off, window size">
 
-The desktop Clawd updates himself. You choose how often he looks for a new version: every hour, every 6 or 24 hours, only while he sleeps, or never. Unless you choose never, he also looks when he falls asleep. Without a network he tries again a few minutes later, and time the PC spends in standby counts too. Right above it you choose whether he starts with the PC, and whether he codes the same in the app and on the desktop.
+The desktop Clawd updates himself. You choose how often he looks for a new version: every hour, every 6 or 24 hours, only while he sleeps, or never. Unless you choose never, he also looks when he falls asleep. Without a network he tries again a few minutes later, and time the PC spends in standby counts too. On the same page you choose where he is and whether he starts with the PC.
 
 ## What he does
 
@@ -106,7 +140,8 @@ The desktop Clawd updates himself. You choose how often he looks for a new versi
 - **Wears your colour:** ten to choose from or any other, in his window or with `/clawd blue` and `/clawd #12ab9f`. The app and the desktop share it.
 - **Dresses up:** hats, glasses, a moustache, a bow tie or a scarf, the same in the app and on the desktop. For cooking he changes into his chef's hat, and at night into his nightcap.
 - **Has hobbies:** guitar, skateboard, juggling, magic, painting, bubble gum, pizza and a jetpack.
-- **Moves smoothly:** about 60 frames a second while he does something, and far fewer while he only stands there, to go easy on your PC.
+- **Brings companions, sits on windows, lets himself be thrown, and remembers birthdays:** all of it in his window.
+- **Moves smoothly:** 60 frames a second while he does something, up to 240 if you choose so, and far fewer while he only stands there, to go easy on your PC.
 - **Leaves out what you do not like:** switch single emotes off in his window, and they no longer appear, neither on the desktop nor in the app. Without the laptop before him, say, he codes at his PC or on the one at his side.
 - **Comes down by parachute** when you drop him from more than half the height of the screen.
 - **Fits your screen:** small, normal and large follow the resolution, so he is as large on a 4K screen as on a Full HD one, and changes when you carry him from one to the other.
@@ -156,9 +191,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 | On the desktop | |
 |---|---|
 | Click | Backflip |
-| Drag | Carry him around, and drop him |
-| Mouse wheel press | Recent sessions, projects, where Clawd is, his colour, his clothes, his emotes, the colours of the window, in front of or behind full screen, whether he starts with the PC, whether he codes the same as in the app, whether he listens for "Claude", and how often he looks for updates. Pull the edges of the window to resize it, or press − and + to make all of it smaller or larger |
-| Right click | Emotes, clothes, size, language, quit |
+| Drag | Carry him around, drop him, or throw him |
+| Mouse wheel press | His window. Chats: recent sessions and projects. Emotes: show them, or switch single ones off. Look: clothes, companions, colours, parachute. Fun: useless facts, birthdays, his own window. Settings: how lively he is, frames per second, jumping around, sitting on windows, full screen, where he is, start with the PC, listening for "Claude", updates, size. Pull the edges of the window to resize it |
+| Right click | Emotes, clothes, jump onto a window, size, language, quit |
 
 | In Claude | |
 |---|---|
@@ -168,6 +203,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1
 | `/clawd breakdance` | An emote; `/clawd ?` lists them all |
 | `/clawd crown` | Puts it on, or takes it off again; `/clawd undress` takes off everything |
 | `/clawd blue` | His colour |
+| `/clawd ladybug` | A companion comes along, or goes home again |
 
 Where he lives counts for all chats: choose it in one, and the others follow.
 
@@ -175,7 +211,7 @@ A prompt goes straight into sessions marked "connected", the ones the mod runs i
 
 ## Privacy
 
-The desktop program asks GitHub for the latest release of this repository when it starts, every six hours or as often as you choose, when he falls asleep, and again soon after a try that failed, and downloads it when it is newer. It sends nothing about you; GitHub sees your IP address, as with any visit. With "Update automatically" off it never asks, and the mod makes no connection of its own. The microphone is used only after you press one of the two voice buttons, or all the time if you switch on "Listens for 'Claude'". Listening for the name happens on your PC alone; nothing of it is kept or sent. What you say after pressing a voice button is recognised by the speech service of Windows, which sends the sound to Microsoft. When you pick a chat after calling him, he presses the dictation button in the Claude app for you, and that dictation works as it always does there. The answers are read aloud by a voice on your own PC. To notice praise and blame, the mod compares what you send with a list of words on your PC; it neither keeps nor passes on any of it, and Claude gets your prompt just as you wrote it. To know when a game is running, the desktop program looks every two seconds which programs have a window open, and at the list of games Windows keeps; that stays on your PC, and he does not touch the game, except for that one pixel with Minecraft. When an answer of Claude ends with a question, the mod notes that question in `~/.claude/clawd`, so that he can show it to you. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again. He also makes an entry in your Start menu, and notes in that folder where his program lies, so that `/clawd both` can start it.
+The desktop program asks GitHub for the latest release of this repository when it starts, every six hours or as often as you choose, when he falls asleep, and again soon after a try that failed, and downloads it when it is newer. It sends nothing about you; GitHub sees your IP address, as with any visit. With "Update automatically" off it never asks, and the mod makes no connection of its own. The microphone is used only after you press one of the two voice buttons, or all the time if you switch on "Listens for 'Claude'". Listening for the name happens on your PC alone; nothing of it is kept or sent. What you say after pressing a voice button is recognised by the speech service of Windows, which sends the sound to Microsoft. When you pick a chat after calling him, he presses the dictation button in the Claude app for you, and that dictation works as it always does there. The answers are read aloud by a voice on your own PC. To notice praise and blame, the mod compares what you send with a list of words on your PC; it neither keeps nor passes on any of it, and Claude gets your prompt just as you wrote it. To know when a game is running, the desktop program looks every two seconds which programs have a window open, and at the list of games Windows keeps; that stays on your PC, and he does not touch the game, except for that one pixel with Minecraft. When an answer of Claude ends with a question, the mod notes that question in `~/.claude/clawd`, so that he can show it to you. The desktop program reads the list of your Claude sessions and their conversations from your own disk to show them to you, and shares small files with the mod in `~/.claude/clawd`. For the useless facts he counts in those conversations and keeps only the numbers. The birthdays you enter are in that folder, too. To sit on windows he looks where they are, not what is in them. If you switch on "Start with the PC", he adds himself to the programs Windows starts for you; switching it off removes him again. He also makes an entry in your Start menu, and notes in that folder where his program lies, so that `/clawd both` can start it.
 
 ## Contributors
 
@@ -191,10 +227,12 @@ Thanks to everyone who helps with Clawd:
 claude plugin test .
 ```
 
+The 48 newer emotes and the companions are drawn once, in `desktop/Emotes.cs` and `desktop/Friends.cs`. `hooks/more.js` is made from them: after a change there, run `perl twin.pl . ../hooks/more.js` in `desktop`.
+
 ## License
 
 [MIT](LICENSE) for the code of this project. Clawd and Claude themselves belong to Anthropic.
 
 ---
 
-**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Liegt noch eine alte `Clawd.exe` herum, einfach die neuere starten: Sie löst die alte ab, auch beim Start des PCs. "Claude" sagen, einen Chat auswählen und gleich in der Claude-App diktieren (im Mausrad-Fenster einschalten). Außerdem: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter. Läuft Musik, tanzt er auch mal Breakdance; sofort geht es mit `/clawd breakdance`. Läuft ein Spiel und Claude hat nichts zu tun, spielt er mit eigenem Controller mit (`/clawd spielen`). Im Mausrad-Fenster siehst du in jeder Sitzung Claudes Aufgabenliste und wie weit sie ist, und bei mehreren Fragen geht es mit "Zurück" zur vorigen. Er hat 17 Sachen zum Anziehen, zum Beispiel Krone, Cowboyhut, Sonnenbrille und Schal: im Mausrad-Fenster unter "Kleidung" oder mit `/clawd krone`, und `/clawd ausziehen` nimmt alles ab. Unter "Menüfarben" bekommt das Fenster deine Farben. Neue Hobbys: Gitarre, Skateboard, Jonglieren, Zaubern, Malen, Kaugummi, Pizza und Jetpack (`/clawd gitarre`).
+**Deutsch:** Clawd ist eine kleine Pixel-Krabbe für Claude Code, in der Claude-App und auf dem Windows-Desktop. Mod installieren wie oben, dann in Claude `/clawd both` eingeben, und er startet auch auf dem Desktop (oder `desktop/Clawd.exe` herunterladen und starten). Beendet? `/clawd both` oder "Clawd" in der Windows-Suche holt ihn zurück. Einmal installiert, ist er in allen Chats. Er spricht automatisch die Sprache von Windows und aktualisiert sich selbst. Liegt noch eine alte `Clawd.exe` herum, einfach die neuere starten: Sie löst die alte ab, auch beim Start des PCs. "Claude" sagen, einen Chat auswählen und gleich in der Claude-App diktieren (im Mausrad-Fenster einschalten). Außerdem: diktieren oder mit Claude sprechen, die Größe seines Fensters ändern und einstellen, wie oft er nach Updates schaut. Lässt du ihn von weit oben fallen, kommt er am Fallschirm herunter. Läuft Musik, tanzt er auch mal Breakdance; sofort geht es mit `/clawd breakdance`. Läuft ein Spiel und Claude hat nichts zu tun, spielt er mit eigenem Controller mit (`/clawd spielen`). Im Mausrad-Fenster siehst du in jeder Sitzung Claudes Aufgabenliste und wie weit sie ist, und bei mehreren Fragen geht es mit "Zurück" zur vorigen. Er hat 17 Sachen zum Anziehen, zum Beispiel Krone, Cowboyhut, Sonnenbrille und Schal: im Mausrad-Fenster unter "Kleidung" oder mit `/clawd krone`, und `/clawd ausziehen` nimmt alles ab. Unter "Menüfarben" bekommt das Fenster deine Farben. Neue Hobbys: Gitarre, Skateboard, Jonglieren, Zaubern, Malen, Kaugummi, Pizza und Jetpack (`/clawd gitarre`). Dazu kommen 48 weitere Emotes, zum Beispiel Stapeln, Achterbahn und Raketenwerfer (`/clawd achterbahn`), und zehn Begleiter wie Marienkäfer und Frosch (`/clawd marienkäfer`). Du kannst ihn werfen und auf Fenster setzen, Geburtstage eintragen, unnützes Wissen lesen, die Farben des Fallschirms wählen und einstellen, wie lebhaft er ist, ob er herumspringt und wie viele Bilder pro Sekunde er zeigt (bis 240 auf dem Desktop). Alles steht im Mausrad-Fenster, das jetzt Unterreiter hat.

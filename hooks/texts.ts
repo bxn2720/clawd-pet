@@ -57,6 +57,54 @@ export const EMOTES: Record<string, string> = {
   paint: 'malen paint pintar peindre dipingi pintar schilderen maluj boya',
   gum: 'kaugummi gum chicle chewinggum gomma chiclete kauwgom guma sakız',
   pizza: 'pizza pizza pizza pizza pizza pizza pizza pizza pizza',
+  stack: 'stapeln stack apilar empiler impila empilhar stapelen wieża üstüste',
+  twins: 'zwillinge twins gemelos jumeaux gemelli gêmeos tweeling bliźniaki ikizler',
+  ghost: 'gespenst ghost fantasma fantôme fantasma fantasma spook duch hayalet',
+  laugh: 'lachen laugh reír rire ridere rir lachen śmiech kahkaha',
+  sneeze: 'niesen sneeze estornudar éternuer starnutire espirrar niezen kichnąć hapşır',
+  dizzy: 'schwindlig dizzy mareado étourdi stordito tonto duizelig zawroty başdönmesi',
+  robot: 'roboter robot robot robot robot robô robot robot robot',
+  giant: 'riese giant gigante géant gigante gigante reus olbrzym dev',
+  tornado: 'wirbelsturm tornado tornado tornade tornado tornado tornado tornado kasırga',
+  sing: 'singen sing cantar chanter cantare cantar zingen śpiewać şarkı-söyle',
+  drums: 'schlagzeug drums batería batterie batteria bateria drummen perkusja davul',
+  dj: 'dj dj dj dj dj dj dj dj dj',
+  piano: 'klavier piano piano piano pianoforte piano piano pianino piyano',
+  conga: 'polonäse conga-line conga farandole trenino trenzinho polonaise wężyk konga',
+  soccer: 'fußball football fútbol football calcio futebol voetbal piłka-nożna futbol',
+  basket: 'basketball basketball baloncesto basket pallacanestro basquete basketbal koszykówka basketbol',
+  boxing: 'boxen boxing boxeo boxe pugilato boxe boksen boks boks',
+  rope: 'seilspringen skipping saltar-a-la-comba corde-à-sauter saltare-la-corda pular-corda touwtjespringen skakanka ip-atla',
+  hoop: 'hula-hoop hula-hoop hula-hoop hula-hoop hula-hoop bambolê hoelahoep hula-hoop hulahop',
+  trampoline: 'trampolin trampoline cama-elástica trampoline trampolino trampolim trampoline trampolina trambolin',
+  surf: 'surfen surf surf surf surf surfe surfen surfing sörf',
+  yoga: 'yoga yoga yoga yoga yoga ioga yoga joga yoga',
+  swing: 'schaukeln swing columpio balançoire altalena balanço schommelen huśtawka salıncak',
+  fish: 'angeln fishing pescar pêche pescare pescar vissen wędkowanie balık-tut',
+  race: 'rennauto race-car coche-de-carreras voiture-de-course auto-da-corsa carro-de-corrida raceauto wyścigówka yarış-arabası',
+  coaster: 'achterbahn rollercoaster montaña-rusa montagnes-russes montagne-russe montanha-russa achtbaan kolejka-górska lunapark-treni',
+  firework: 'feuerwerk fireworks fuegos-artificiales feu-dartifice fuochi-dartificio fogos-de-artifício vuurwerk fajerwerki havai-fişek',
+  rocket: 'raketenwerfer rocket-launcher lanzacohetes lance-roquettes lanciarazzi lança-foguetes raketwerper wyrzutnia-rakiet roketatar',
+  moon: 'mondlandung moon-landing alunizaje alunissage allunaggio pouso-na-lua maanlanding lądowanie-na-księżycu aya-iniş',
+  ufo: 'ufo ufo ovni ovni ufo óvni ufo ufo ufo',
+  balloon: 'luftballons balloons globos ballons palloncini balões ballonnen baloniki balonlar',
+  cannon: 'kanone cannon cañón canon cannone canhão kanon armata top',
+  hero: 'superheld superhero superhéroe super-héros supereroe super-herói superheld superbohater süper-kahraman',
+  treasure: 'schatzsuche treasure-hunt tesoro trésor caccia-al-tesoro tesouro schat-zoeken skarb hazine',
+  ninja: 'ninja ninja ninja ninja ninja ninja ninja ninja ninja',
+  saber: 'lichtschwert lightsaber sable-láser sabre-laser spada-laser sabre-de-luz lichtzwaard miecz-świetlny işın-kılıcı',
+  campfire: 'lagerfeuer campfire hoguera feu-de-camp falò fogueira kampvuur ognisko kamp-ateşi',
+  rain: 'regenschirm umbrella paraguas parapluie ombrello guarda-chuva paraplu parasol şemsiye',
+  snowman: 'schneemann snowman muñeco-de-nieve bonhomme-de-neige pupazzo-di-neve boneco-de-neve sneeuwpop bałwan kardan-adam',
+  garden: 'blume-gießen water-a-flower regar-una-flor arroser-une-fleur annaffiare-un-fiore regar-uma-flor bloem-water-geven podlać-kwiatek çiçek-sula',
+  kite: 'drachen kite cometa cerf-volant aquilone pipa vlieger latawiec uçurtma',
+  bubbles: 'seifenblasen bubbles burbujas bulles-de-savon bolle-di-sapone bolhas-de-sabão bellen-blazen bańki-mydlane baloncuk',
+  selfie: 'selfie selfie selfi selfie selfie selfie selfie selfie özçekim',
+  gift: 'geschenk gift regalo cadeau regalo presente cadeau prezent hediye',
+  cake: 'torte cake tarta gâteau torta bolo taart tort pasta',
+  icecream: 'eis icecream helado glace gelato sorvete ijsje lody dondurma',
+  read: 'lesen read leer lire leggi ler lezen czytaj oku',
+  stars: 'sterne stars estrellas étoiles stelle estrelas sterren gwiazdy yıldızlar',
 }
 /** The same for what only Clawd on the desktop can do. */
 export const DESK: Record<string, string> = {
@@ -107,6 +155,22 @@ const kindOf = (id: string) => KINDS.findIndex(kind => kind.includes(id))
 export const dressed = (worn: readonly string[], id: string) =>
   id === 'undress' ? [] : worn.includes(id) ? worn.filter(one => one !== id) : [...worn.filter(one => kindOf(one) !== kindOf(id)), id]
 
+/** His small companions; up to three come along. */
+export const FRIENDS: Record<string, string> = {
+  ladybug: 'marienkäfer ladybug mariquita coccinelle coccinella joaninha lieveheersbeestje biedronka uğurböceği',
+  beetle: 'käfer beetle escarabajo scarabée scarabeo besouro kever żuk böcek',
+  bee: 'biene bee abeja abeille ape abelha bij pszczoła arı',
+  butterfly: 'schmetterling butterfly mariposa papillonnette farfalla borboleta vlinder motyl kelebek',
+  firefly: 'glühwürmchen firefly luciérnaga luciole lucciola vagalume vuurvliegje świetlik ateşböceği',
+  snail: 'schnecke snail caracol escargot lumaca caracol slak ślimak salyangoz',
+  caterpillar: 'raupe caterpillar oruga chenille bruco lagarta rups gąsienica tırtıl',
+  frog: 'frosch frog rana grenouille rana sapo kikker żaba kurbağa',
+  chick: 'küken chick pollito poussin pulcino pintinho kuiken kurczaczek civciv',
+  mini: 'mini mini mini mini mini mini mini mini mini',
+}
+/** Who comes along once `id` is called, or sent home where it is with him. */
+export const joined = (now: readonly string[], id: string) => (now.includes(id) ? now.filter(one => one !== id) : [...now, id].slice(-3))
+
 /** Where he shows himself. */
 export const PLACES: Record<string, string> = {
   app: 'app app app app app app app aplikacja uygulama',
@@ -126,6 +190,19 @@ export const COLORS: Record<string, string> = {
   '#E9B93F': 'gelb yellow amarillo jaune giallo amarelo geel żółty sarı',
   '#9A9A98': 'grau gray gris gris grigio cinza grijs szary gri',
   '#3A3A3D': 'schwarz black negro noir nero preto zwart czarny siyah',
+}
+
+/** What he says on a birthday; {0} is a name. */
+export const WISHES: Record<Language, { you: string; clawd: string; name: string }> = {
+  de: { you: "Alles Gute zum Geburtstag! Clawd hat dir eine Torte gebacken. Lass dich heute richtig feiern!", clawd: "Clawd hat heute Geburtstag und freut sich über jeden Klick.", name: "{0} hat heute Geburtstag. Vergiss nicht zu gratulieren!" },
+  en: { you: "Happy birthday! Clawd baked you a cake. Have a wonderful day!", clawd: "It is Clawd's birthday today, and every click makes him happy.", name: "It is {0}'s birthday today. Don't forget to congratulate!" },
+  es: { you: "¡Feliz cumpleaños! Clawd te ha hecho una tarta. ¡Que tengas un día genial!", clawd: "Hoy es el cumpleaños de Clawd y cada clic lo alegra.", name: "Hoy es el cumpleaños de {0}. ¡No olvides felicitar!" },
+  fr: { you: "Joyeux anniversaire ! Clawd t'a fait un gâteau. Passe une super journée !", clawd: "C'est l'anniversaire de Clawd, et chaque clic lui fait plaisir.", name: "C'est l'anniversaire de {0}. N'oublie pas de le souhaiter !" },
+  it: { you: "Buon compleanno! Clawd ti ha fatto una torta. Passa una splendida giornata!", clawd: "Oggi è il compleanno di Clawd e ogni clic lo rende felice.", name: "Oggi è il compleanno di {0}. Non dimenticare gli auguri!" },
+  pt: { you: "Feliz aniversário! O Clawd fez um bolo para você. Tenha um ótimo dia!", clawd: "Hoje é aniversário do Clawd, e cada clique o deixa feliz.", name: "Hoje é aniversário de {0}. Não se esqueça de dar os parabéns!" },
+  nl: { you: "Gefeliciteerd met je verjaardag! Clawd heeft een taart voor je gebakken. Maak er een mooie dag van!", clawd: "Clawd is vandaag jarig en is blij met elke klik.", name: "{0} is vandaag jarig. Vergeet niet te feliciteren!" },
+  pl: { you: "Wszystkiego najlepszego! Clawd upiekł ci tort. Miłego świętowania!", clawd: "Clawd ma dziś urodziny i cieszy się z każdego kliknięcia.", name: "{0} ma dziś urodziny. Nie zapomnij o życzeniach!" },
+  tr: { you: "Doğum günün kutlu olsun! Clawd sana pasta yaptı. Harika bir gün geçir!", clawd: "Bugün Clawd'ın doğum günü, her tıklama onu sevindirir.", name: "Bugün {0} için doğum günü. Kutlamayı unutma!" },
 }
 
 /** A word as it is compared: small, and without its accents. */

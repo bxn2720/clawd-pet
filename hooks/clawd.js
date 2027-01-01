@@ -1,11 +1,13 @@
 // Clawd, drawn as pixels out of coloured Boxes: he lives on top of the message box.
 
 import { DESKS, GLYPHS, LONG, deskAt, hash, rain, stretchAt } from './beat.js'
-import { HOBBIES, LENGTHS, ROOMS } from './hobby.js'
-import { but, front, head, spinning, tall, turning } from './wear.js'
+import { HOBBIES, LENGTHS as FUN, ROOMS as SPACE } from './hobby.js'
+import { LENGTHS as LONGER, ROOMS as WIDER, perform, together } from './more.js'
+import { but, front, head, isHatted, spinning, tall, turning } from './wear.js'
 
 const PX = 0.8 // columns one pixel takes
-const TICK = 16 // ms per frame while he moves: 60 a second
+const TICK = 16 // ms per frame while he moves: 60 a second, where the person sets no other
+const ROOMS = { ...SPACE, ...WIDER }
 
 const BODY = '#D97757'
 const SHADE = '#B65F43'
@@ -284,12 +286,26 @@ const LENGTH = {
   look: 2200,
   stretch: 2000,
   matrix: 8000,
-  ...LENGTHS,
+  ...FUN,
+  ...LONGER,
 }
 
 const rand = (a, b) => a + Math.random() * (b - a)
 /** Something of his own now and then: after a minute, or after five at most. */
-const rest = () => rand(60_000, 295_000)
+/** How long until he does something of his own: as lively as the person wants him, never at "0 0". */
+const rest = ({ lively } = {}) => {
+  const [from, to] = (lively || '60 295').split(' ').map(Number)
+
+  return to > 0 ? rand(from * 1000, to * 1000) : Infinity
+}
+/** He does not nod off so soon where the person wants him lively. */
+const isLively = ({ lively }) => {
+  const to = Number((lively ?? '').split(' ')[1])
+
+  return to > 0 && to <= 120
+}
+/** The app draws no more than sixty a second, so more than that is for the desktop alone. */
+const tickOf = ({ fps }) => (fps > 0 && fps < 60 ? 1000 / Math.max(30, fps) : TICK)
 const pick = list => list[Math.floor(Math.random() * list.length)]
 
 /** Whether the person switched this emote off, in the desktop's window. */
@@ -322,9 +338,14 @@ function born(props) {
     active: 0,
     blinkAt: 1500,
     blinks: 0,
-    idleAt: rest(),
+    idleAt: rest(props),
     checkAt: 1500,
     parts: [],
+    friends: [],
+    company: [],
+    slide: 0,
+    isGone: false,
+    paced: props.lively,
     focused: true,
     look: { x: 0, y: 0 },
     pose: {},
@@ -342,7 +363,7 @@ function wake(s, gently) {
   s.active = s.t
   if (!s.asleep) return
   s.asleep = false
-  s.idleAt = s.t + rest()
+  s.idleAt = s.t + rest(s.props)
   if (!gently && !isOff(s.props, 'startle')) start(s, 'startle')
 }
 
@@ -432,6 +453,11 @@ function step(s, world, ms) {
   s.now = Date.now() + (s.props.isOwn ? s.shift : 0)
   const p = s.props
   s.worn = (p.wear ?? '').split(' ').filter(Boolean)
+  if (p.isBirthday && !isHatted(s.worn)) s.worn = ['partyhat', ...s.worn]
+  if (p.lively !== s.paced) {
+    s.paced = p.lively
+    s.idleAt = s.t + rest(p)
+  }
   const home = world.width - 11
   if (s.cx === null) s.cx = home
   s.cx = Math.min(Math.max(s.cx, 11), Math.max(11, home))
@@ -458,7 +484,7 @@ function step(s, world, ms) {
       s.asleep = false
       if (LENGTH[p.emote]) start(s, p.emote)
     }
-    s.idleAt = s.t + rest()
+    s.idleAt = s.t + rest(s.props)
   }
 
   if (s.act && isOff(p, s.act.name)) s.act = null
@@ -477,7 +503,7 @@ function step(s, world, ms) {
 
   // Asleep after a while of nothing: a yawn first, then the cap.
   const isQuiet = !p.isWorking
-  if (isQuiet && !isOff(p, 'yawn') && !s.asleep && s.act?.name !== 'yawn' && s.t - s.active > p.sleepAfter) {
+  if (isQuiet && !isOff(p, 'yawn') && !s.asleep && s.act?.name !== 'yawn' && s.t - s.active > p.sleepAfter * (isLively(p) ? 6 : 1)) {
     start(s, 'yawn')
   }
 
@@ -501,7 +527,7 @@ function step(s, world, ms) {
       }
     }
     if (!s.act && s.t > s.idleAt && world.focused && !world.still) {
-      s.idleAt = s.t + rest()
+      s.idleAt = s.t + rest(s.props)
       const next = wanted(p, ['look', 'look', 'stretch', 'stretch', 'walk', 'wave', 'flip', ...Object.keys(ROOMS).filter(name => fits(s, name, world))])
       if (next === 'walk') {
         const to = Math.min(home, Math.max(11, s.cx + pick([-1, 1]) * rand(12, 34)))
@@ -511,6 +537,8 @@ function step(s, world, ms) {
   }
 
   animate(s, world)
+  // Where something is written his companions make themselves scarce.
+  s.company = together(s, world, (p.friends ?? '').split(' ').filter(Boolean)).filter(f => isFree(s, f.at, world, [4, 4, f.high + 5]))
 
   // Behind him, but never over what is written there.
   const since = wetSince(s)
@@ -629,6 +657,8 @@ function animate(s, world) {
   s.things = []
   s.behind = []
   s.kind = ''
+  s.slide = 0
+  s.isGone = false
   const breath = Math.sin(s.t / 520)
   const high = Math.max(4, Math.min(16, world.height - 13 - tall(s.worn)))
 
@@ -845,7 +875,9 @@ function animate(s, world) {
         break
       }
       default: {
-        const how = HOBBIES[act.name]?.(s, pose, ms, world) ?? {}
+        const how = (LONGER[act.name] ? perform(s, pose, ms, world) : HOBBIES[act.name]?.(s, pose, ms, world)) ?? {}
+        s.slide = how.slide ?? 0
+        s.isGone = how.isGone ?? false
         lift = how.lift ?? 0
         sx = how.sx ?? 1
         sy = how.sy ?? 1
@@ -918,10 +950,11 @@ function frame(s, height) {
     for (const [i, j, w, h] of GLYPHS[glyph]) list.push([s.cx + x + i / 2, height + y + j / 2, w / 2, h / 2, color])
   }
   for (const [x, y, w, h, color] of s.behind) list.push([s.cx + x, height + y, w, h, color])
-  const { cells, extras } = sprite(s.pose, s.worn)
+  for (const f of s.company) for (const [x, y, w, h, color] of f.pixels) list.push([s.cx + x, height + y, w, h, color])
+  const { cells, extras } = s.isGone ? { cells: [], extras: [] } : sprite(s.pose, s.worn)
   const place = ([x, y, w, h, color]) => {
     list.push([
-      s.cx + (x - MID) * s.sx,
+      s.cx + s.slide + (x - MID) * s.sx,
       height - s.lift - (GROUND - y) * s.sy,
       w * s.sx,
       h * s.sy,
@@ -929,7 +962,7 @@ function frame(s, height) {
     ])
   }
   // A hair of overlap, so no seam shows between two rectangles.
-  rects(cells, s.pose.angle ? 2 : 1).forEach(([x, y, w, h, color]) => place([x, y, w + 0.04, h + (y + h >= GROUND ? 0 : 0.04), color]))
+  if (!s.isGone) rects(cells, s.pose.angle ? 2 : 1).forEach(([x, y, w, h, color]) => place([x, y, w + 0.04, h + (y + h >= GROUND ? 0 : 0.04), color]))
   extras.forEach(place)
   for (const [x, y, w, h, color] of s.things) list.push([s.cx + x, height + y, w, h, color])
 
@@ -978,17 +1011,18 @@ export default function Clawd(props, surface) {
     let last = ''
     let waited = 0
     let at = Date.now()
-    surface.every(TICK, () => {
+    const run = () => {
+      const tick = s.tick
       // Where the app calls less often than asked he catches up, bit by bit.
-      at += TICK
+      at += tick
       const late = Date.now() - at
       if (late < -50 || late > 500) at = Date.now()
       const more = late > 1 && late <= 500 ? late / 4 : 0
       at += more
-      waited += TICK + more
+      waited += tick + more
       // Quick while he moves, unhurried while he types, and slow while he only breathes.
       const isBusy = s.act || s.props.nonce !== s.seen
-      if (waited < (isBusy ? TICK : s.props.isWorking || s.parts.length > 0 ? 2 * TICK : 4 * TICK)) return
+      if (waited < (isBusy ? tick : s.props.isWorking || s.parts.length > 0 || s.friends.length > 0 ? Math.max(tick, 2 * TICK) : 4 * TICK) - 0.01) return
       const ms = Math.min(waited, 120)
       waited = 0
       const world = { ...s.world, beneath: surface.beneath ?? [], focused: surface.isWindowFocused, still: surface.isMotionReduced }
@@ -999,7 +1033,14 @@ export default function Clawd(props, surface) {
       last = next
       s.drawn = drawn
       surface.setState({ s })
-    })
+    }
+    // Another number of frames a second counts from the next drawing on.
+    s.pace = () => {
+      if (s.tick === tickOf(s.props)) return
+      s.stop?.()
+      s.tick = tickOf(s.props)
+      s.stop = surface.every(s.tick, run)
+    }
     surface.onPointer(e => {
       if (e.type === 'down') {
         const slept = s.asleep
@@ -1017,6 +1058,7 @@ export default function Clawd(props, surface) {
     })
   }
   s.props = props
+  s.pace()
   s.world = { width, height, rows, ratio, beneath: [], focused: true, still: false }
   if (!s.drawn) {
     if (s.cx === null) s.cx = width - 11
