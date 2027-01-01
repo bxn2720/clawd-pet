@@ -43,14 +43,17 @@ class Panel : Window
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.Height; Width = Usual; Title = "Clawd";
-        FontFamily = new FontFamily("Segoe UI"); FontSize = 14; Foreground = Ui.Ink;
+        FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
         scroll.Content = list;
         var body = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
         body.Children.Add(top); body.Children.Add(scroll); body.Children.Add(foot);
         body.LayoutTransform = scale;
         page.Content = body;
         var all = new Grid();
-        all.Children.Add(new Border { Background = Ui.Card, BorderBrush = Ui.Accent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(14), Child = page });
+        var frame = new Border { BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(14), Child = page };
+        all.Children.Add(frame);
+        Ui.Dress(this, frame);
+        Ui.Changed += delegate { Ui.Dress(this, frame); };
         // Edges first, the corners over them.
         foreach (int x in new[] { -1, 0, 1 }) foreach (int y in new[] { -1, 0, 1 }) if (x == 0 != (y == 0)) all.Children.Add(Edge(x, y));
         foreach (int x in new[] { -1, 1 }) foreach (int y in new[] { -1, 1 }) all.Children.Add(Edge(x, y));
@@ -103,7 +106,7 @@ class Panel : Window
     readonly ScaleTransform scale = new ScaleTransform(1, 1);
     readonly ScrollViewer page = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
     string sizeFile;
-    double wide = Usual, tall, zoom = 1;
+    double wide = Usual, tall, zoom = 1, most = 400; // `most` is as high as a list gets by itself
     public Func<Rect> Room = () => SystemParameters.WorkArea; // of the screen he is on
     public Action Moved = delegate { };
 
@@ -146,12 +149,12 @@ class Panel : Window
     }
 
     /// The list takes what the rest of the page leaves: of the person's own height, or else of
-    /// the screen, where he stands below it and it is never higher than 400. In a very low one the
+    /// the screen, where he stands below it and it is never higher than `most`. In a very low one the
     /// whole page scrolls.
     void Stretch()
     {
         double left = ((tall == 0 ? Room().Height - 120 : Height) - 3) / zoom - 31 - top.ActualHeight - foot.ActualHeight;
-        if (tall == 0) { scroll.MaxHeight = Math.Max(160, Math.Min(400, left)); return; }
+        if (tall == 0) { scroll.MaxHeight = Math.Max(160, Math.Min(most, left)); return; }
         left = Math.Max(90, left);
         if (double.IsNaN(scroll.Height) || Math.Abs(scroll.Height - left) > 0.5) scroll.Height = left;
     }
@@ -211,14 +214,14 @@ class Panel : Window
         });
     }
 
-    void Clear() { Hush(); view++; top.Children.Clear(); list.Children.Clear(); foot.Children.Clear(); scroll.ScrollToTop(); }
+    void Clear(double high = 400) { most = high; Hush(); view++; top.Children.Clear(); list.Children.Clear(); foot.Children.Clear(); scroll.ScrollToTop(); Stretch(); }
 
     void Head(string title, Action back)
     {
         var line = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         var x = Ui.Press("\u2715", Hide); DockPanel.SetDock(x, Dock.Right); line.Children.Add(x);
         if (back != null) { var b = Ui.Press("\u2039  " + L.T("back"), back); b.Padding = new Thickness(0, 0, 14, 0); DockPanel.SetDock(b, Dock.Left); line.Children.Add(b); }
-        line.Children.Add(Ui.Label(title, Ui.Accent, 12.5, true));
+        line.Children.Add(Ui.Label(title, Ui.Title, 12.5, true));
         top.Children.Add(line);
     }
 
@@ -229,7 +232,7 @@ class Panel : Window
         Tabs();
         Places();
         Colors();
-        Emotes();
+        Pages();
         Switches();
         Size();
         if (recent.Count == 0) list.Children.Add(Ui.Label(L.T("moment"), Ui.Dim, 13, false)); else Fill();
@@ -259,17 +262,98 @@ class Panel : Window
         foot.Children.Add(Ui.Label(L.T("comeback"), Ui.Dim, 12, false));
     }
 
-    /// Which emotes he may do, on a page of its own.
-    void Emotes()
+    /// What has a page of its own: his clothes, which emotes he may do, and the colours of this window.
+    void Pages()
     {
-        var line = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         int off = Muted.Off.Count;
-        var go = Chip((off == 0 ? L.T("choose") : L.T("somemuted", off)) + "  \u203A", false, ShowEmotes); go.Margin = new Thickness(0, 0, 6, 6);
-        DockPanel.SetDock(go, Dock.Right);
-        line.Children.Add(go);
-        var name = Ui.Label(L.T("emotes"), Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(0, 0, 10, 6);
-        line.Children.Add(name);
-        foot.Children.Add(line);
+        Action<string, Action> page = (text, go) => row.Children.Add(Chip(text + "  \u203A", false, go));
+        page(L.T("clothes"), ShowClothes);
+        page(L.T("emotes") + (off == 0 ? "" : " (" + L.T("somemuted", off) + ")"), ShowEmotes);
+        page(L.T("menucolors"), ShowInks);
+        foot.Children.Add(row);
+    }
+
+    /// Everything he can put on, each on a small picture of him.
+    void ShowClothes()
+    {
+        Clear(600);
+        Head(L.T("clothes"), ShowList);
+        foreach (var k in Wear.Kinds)
+        {
+            var name = Ui.Label(L.T(k[0]), Ui.Dim, 12.5, true); name.Margin = new Thickness(0, 8, 0, 6);
+            list.Children.Add(name);
+            var row = new WrapPanel();
+            foreach (var one in k[1].Split(' ')) row.Children.Add(Piece(one));
+            list.Children.Add(row);
+        }
+        if (Wear.Now.Length > 0) foot.Children.Add(new Border { Child = Chip(L.T("undress"), false, delegate { Wear.Clear(); ShowClothes(); }), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) });
+    }
+
+    class Picture : FrameworkElement
+    {
+        public string Id;
+        protected override void OnRender(DrawingContext dc)
+        {
+            var him = Sprite.Draw(new Pose(), new[] { Id }).Select(r => new Px(r.X - Sprite.Mid, r.Y - Sprite.Ground, r.W, r.H, r.Color)).ToList();
+            // What is as dark as the ground (a top hat, say) gets an edge to be seen by.
+            const double e = 1 / 3.0;
+            var edge = him.Where(r => Ui.Contrast(r.Color, Ui.Ground) < 1.5).Select(r => new Px(r.X - e, r.Y - e, r.W + 2 * e, r.H + 2 * e, Ui.Hint));
+            new PetView { Scale = 3, Frame = edge.Concat(him).ToList() }.Paint(dc, Width / 2, Height);
+        }
+    }
+
+    Border Piece(string id)
+    {
+        bool on = Wear.Is(id);
+        var inside = new StackPanel();
+        // Without a hat there is no need for so much room over his head.
+        var him = new Picture { Id = id, Width = 58, Height = Wear.Kinds[0][1].Split(' ').Contains(id) ? 47 : 29 };
+        RenderOptions.SetEdgeMode(him, EdgeMode.Aliased);
+        inside.Children.Add(him);
+        var name = Ui.Label(L.T(id), on ? Ui.Ink : Ui.Dim, 10.5, on); name.TextAlignment = TextAlignment.Center; name.Margin = new Thickness(0, 3, 0, 0);
+        inside.Children.Add(name);
+        var tile = new Border { Child = inside, Tag = id, Width = 63, Padding = new Thickness(0, 4, 0, 4), Margin = new Thickness(0, 0, 5, 5), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1.5), Background = on ? Ui.Lift : Brushes.Transparent, BorderBrush = on ? Ui.Title : Ui.Lift, Cursor = Cursors.Hand };
+        tile.MouseEnter += delegate { tile.Background = Ui.Lift; };
+        tile.MouseLeave += delegate { if (!on) tile.Background = Brushes.Transparent; };
+        tile.MouseLeftButtonUp += delegate { double at = scroll.VerticalOffset; Wear.Set(id); ShowClothes(); scroll.ScrollToVerticalOffset(at); };
+        return tile;
+    }
+
+    /// The colours of his windows; this one shows at once how they look.
+    void ShowInks()
+    {
+        Clear();
+        Head(L.T("menucolors"), ShowList);
+        Inks(L.T("buttons"), Ui.Buttons, () => Ui.Button, c => Ui.Set(c, Ui.Ground));
+        Inks(L.T("ground"), Ui.Grounds, () => Ui.Ground, c => Ui.Set(Ui.Button, c));
+        if (Ui.Button != Ui.Orange || Ui.Ground != Ui.Night) foot.Children.Add(new Border { Child = Chip(L.T("usual"), false, delegate { Ui.Set(Ui.Orange, Ui.Night); ShowInks(); }), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 0) });
+    }
+
+    void Inks(string title, string[] all, Func<string> now, Action<string> set)
+    {
+        var name = Ui.Label(title, Ui.Dim, 12.5, true); name.Margin = new Thickness(0, 8, 0, 6);
+        list.Children.Add(name);
+        list.Children.Add(Dots(all, now, set, ShowInks));
+    }
+
+    /// Ten colours to press, and the last for any other.
+    StackPanel Dots(string[] all, Func<string> worn, Action<string> set, Action show)
+    {
+        string now = worn();
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (string one in all) { string c = one; row.Children.Add(Dot(c, "", now == c, delegate { set(c); show(); })); }
+        bool own = !all.Contains(now);
+        var plus = Dot(own ? now : Ui.Lifted, "+", own, delegate {
+            Hide();
+            string c = PickColor(this, worn());
+            if (c != null) set(c);
+            Open();
+            show();
+        });
+        plus.ToolTip = L.T("owncolor");
+        row.Children.Add(plus);
+        return row;
     }
 
     void ShowEmotes()
@@ -301,21 +385,10 @@ class Panel : Window
         return chip;
     }
 
-    /// Ten colours to press, and the last for any other.
     void Colors()
     {
         var line = new DockPanel { Margin = new Thickness(0, 12, 0, 2) };
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (string one in Skin.All) { string c = one; row.Children.Add(Dot(c, "", Skin.Now == c, delegate { Skin.Set(c); ShowList(); })); }
-        bool own = !Skin.All.Contains(Skin.Now);
-        var plus = Dot(own ? Skin.Now : "#45433F", "+", own, delegate {
-            Hide();
-            string c = PickColor(this, Skin.Now);
-            if (c != null) Skin.Set(c);
-            Open();
-        });
-        plus.ToolTip = L.T("owncolor");
-        row.Children.Add(plus);
+        var row = Dots(Skin.All, () => Skin.Now, Skin.Set, ShowList);
         DockPanel.SetDock(row, Dock.Right);
         line.Children.Add(row);
         var name = Ui.Label(L.T("color"), Ui.Dim, 12.5, false); name.VerticalAlignment = VerticalAlignment.Center;
@@ -326,8 +399,8 @@ class Panel : Window
     static Border Dot(string color, string text, bool on, Action press)
     {
         var fill = (Brush)new BrushConverter().ConvertFromString(color);
-        var sign = Ui.Label(text, Ui.Ink, 14, true); sign.HorizontalAlignment = HorizontalAlignment.Center; sign.VerticalAlignment = VerticalAlignment.Center; sign.Margin = new Thickness(0, -3, 0, 0);
-        var dot = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(6), Background = fill, BorderBrush = Ui.Line, BorderThickness = new Thickness(color == "#3A3A3D" ? 1 : 0), Child = sign };
+        var sign = Ui.Label(text, Ui.Contrast(color, "#F0EBE1") >= 2.5 ? Ui.B("#F0EBE1") : Ui.B("#1F1E1B"), 14, true); sign.HorizontalAlignment = HorizontalAlignment.Center; sign.VerticalAlignment = VerticalAlignment.Center; sign.Margin = new Thickness(0, -3, 0, 0);
+        var dot = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(6), Background = fill, BorderBrush = Ui.Line, BorderThickness = new Thickness(Ui.Contrast(color, Ui.Ground) < 1.3 ? 1 : 0), Child = sign };
         // The ring marks the one he wears.
         var ring = new Border { Child = dot, Padding = new Thickness(2), Margin = new Thickness(2, 0, 0, 0), BorderThickness = new Thickness(2), BorderBrush = on ? Ui.Ink : Brushes.Transparent, CornerRadius = new CornerRadius(9), Background = Brushes.Transparent, Cursor = Cursors.Hand, Tag = color };
         ring.MouseLeftButtonUp += delegate { press(); };
@@ -355,7 +428,7 @@ class Panel : Window
         Switch(L.T("instep"), L.T("on"), L.T("off"), InStep.On, InStep.Set);
         Switch(L.T("call"), L.T("on"), L.T("off"), Call.On, on => { Call.Set(on); Fit(); });
         if (Call.On) Switch(L.T("calldictate"), L.T("on"), L.T("off"), Call.Dictates, Call.SetDictates);
-        if (Call.On && Call.Why != "") foot.Children.Add(Ui.Label(Call.Why == "mic" ? L.T("needmic") : L.T("needpack"), Ui.Accent, 12, false));
+        if (Call.On && Call.Why != "") foot.Children.Add(Ui.Label(Call.Why == "mic" ? L.T("needmic") : L.T("needpack"), Ui.Title, 12, false));
         Updates();
     }
 
@@ -407,7 +480,7 @@ class Panel : Window
 
     static Border Chip(string text, bool on, Action press)
     {
-        return new Border { Background = on ? Ui.Accent : Ui.Lift, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 6), Child = Ui.Press(text, press, on ? Brushes.White : Ui.Ink, new Thickness(10, 5, 10, 5)) };
+        return new Border { Background = on ? Ui.Accent : Ui.Lift, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 6), BorderThickness = new Thickness(on && Ui.Mark != Brushes.Transparent ? 1.5 : 0), BorderBrush = Ui.Mark, Child = Ui.Press(text, press, on ? Ui.On : Ui.Ink, new Thickness(10, 5, 10, 5)) };
     }
 
     void Fill()
@@ -539,10 +612,10 @@ class Panel : Window
             var back = Ui.Press("\u2039  " + L.T("back"), delegate { reply.Back(); Asked(to, a); }); back.Padding = new Thickness(0, 0, 14, 0);
             DockPanel.SetDock(back, Dock.Left); top.Children.Add(back);
         }
-        top.Children.Add(Ui.Label(reply.Title, Ui.Accent, 12.5, true));
+        top.Children.Add(Ui.Label(reply.Title, Ui.Title, 12.5, true));
         body.Children.Add(top);
         reply.Draw(body, delegate { Asked(to, a); }, answers => { answered.Add(a.Id); to.Child = null; OnAnswer(a.Id, answers); });
-        to.Child = new Border { Child = body, BorderBrush = Ui.Accent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 12), Margin = new Thickness(0, 12, 6, 0) };
+        to.Child = new Border { Child = body, BorderBrush = Ui.Title, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 12), Margin = new Thickness(0, 12, 6, 0) };
         // A long one is read from its beginning.
         scroll.UpdateLayout();
         scroll.ScrollToVerticalOffset(to.TranslatePoint(new Point(0, 0), list).Y);
@@ -561,7 +634,7 @@ class Panel : Window
             var count = Ui.Label(L.T("stepsdone", done, n.Steps.Count), Ui.Dim, 12.5, false); count.Margin = new Thickness(10, 0, 0, 0);
             DockPanel.SetDock(count, Dock.Right); top.Children.Add(count);
         }
-        top.Children.Add(Ui.Label(state == "" ? L.T("steps") : state, state == "" ? Ui.Ink : Ui.Accent, 12.5, true));
+        top.Children.Add(Ui.Label(state == "" ? L.T("steps") : state, state == "" ? Ui.Ink : Ui.Title, 12.5, true));
         card.Children.Add(top);
         if (n.Steps.Count > 0)
         {
@@ -569,7 +642,7 @@ class Panel : Window
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(done, GridUnitType.Star) });
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(n.Steps.Count - done, GridUnitType.Star) });
             var all = new Border { Background = Ui.Lift, CornerRadius = new CornerRadius(2) }; Grid.SetColumnSpan(all, 2);
-            bar.Children.Add(all); bar.Children.Add(new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(2) });
+            bar.Children.Add(all); bar.Children.Add(new Border { Background = Ui.Title, CornerRadius = new CornerRadius(2) });
             card.Children.Add(bar);
             var rows = new StackPanel();
             FrameworkElement at = null;
@@ -577,7 +650,7 @@ class Panel : Window
             {
                 bool now = i.State == "in_progress", over = i.State == "completed";
                 var row = new DockPanel { Margin = new Thickness(0, 3, 6, 0) };
-                var sign = Ui.Label(over ? "\u2713" : now ? "\u25CF" : "\u25CB", over || now ? Ui.Accent : Ui.Dim, 12.5, true); sign.Width = 19;
+                var sign = Ui.Label(over ? "\u2713" : now ? "\u25CF" : "\u25CB", over || now ? Ui.Title : Ui.Dim, 12.5, true); sign.Width = 19;
                 DockPanel.SetDock(sign, Dock.Left); row.Children.Add(sign);
                 row.Children.Add(Ui.Label(i.Text, now ? Ui.Ink : Ui.Dim, 12.5, now));
                 rows.Children.Add(row);
@@ -670,7 +743,7 @@ class Panel : Window
         field.Children.Add(icons);
         to.Children.Add(field);
         var line = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-        var press = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(8), Child = Ui.Press(button, go, Brushes.White, new Thickness(14, 6, 14, 6)) };
+        var press = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(8), Child = Ui.Press(button, go, Ui.On, new Thickness(14, 6, 14, 6)) };
         DockPanel.SetDock(press, Dock.Right);
         line.Children.Add(press); line.Children.Add(note);
         to.Children.Add(line);
@@ -681,11 +754,97 @@ class Panel : Window
     protected override void OnClosing(CancelEventArgs e) { if (!App.Quitting) { e.Cancel = true; Hide(); } }
 }
 
-/// The look his windows share.
+/// The look his windows share. `menue.txt`: the colours the person chose for them, that of
+/// the buttons and that of the ground, as "#D97757 #30302E"; all the others follow from these.
 static class Ui
 {
     public static Brush B(string c) { var b = (Brush)new BrushConverter().ConvertFromString(c); b.Freeze(); return b; }
-    public static readonly Brush Ink = B("#F0EBE1"), Dim = B("#A8A297"), Card = B("#30302E"), Line = B("#55534E"), Accent = B("#D97757"), Lift = B("#45433F"), Well = B("#262624");
+
+    public const string Orange = "#D97757", Night = "#30302E";
+    public static readonly string[] Buttons = Skin.All;
+    public static readonly string[] Grounds = { Night, "#17171A", "#1E2A44", "#1F3A33", "#3B2444", "#4A2A26", "#F4EFE6", "#FFFFFF", "#D9E7F6", "#F8DEE8" };
+    static string file;
+    public static string Button = Orange, Ground = Night, Lifted, Hint;
+    /// `On` is for writing on a button, `Title` for what stands out on the ground, `Mark` is the
+    /// edge of a button that could not be told from the others.
+    public static Brush Ink, Dim, Card, Line, Accent, Lift, Well, On, Title, Mark;
+    public static Action Changed = delegate { };
+    static Ui() { Dye(); }
+
+    public static void Load(string dir)
+    {
+        file = System.IO.Path.Combine(dir, "menue.txt");
+        string was = "";
+        try { was = System.IO.File.ReadAllText(file).Trim().ToUpperInvariant(); } catch (Exception) { }
+        bool good = System.Text.RegularExpressions.Regex.IsMatch(was, "^#[0-9A-F]{6} #[0-9A-F]{6}$");
+        Button = good ? was.Substring(0, 7) : Orange; Ground = good ? was.Substring(8) : Night;
+        Dye();
+    }
+
+    public static void Set(string button, string ground)
+    {
+        Button = button.ToUpperInvariant(); Ground = ground.ToUpperInvariant();
+        Dye();
+        if (file != null) System.IO.File.WriteAllText(file, Button + " " + Ground);
+    }
+
+    static double Part(string c, int i) { return Convert.ToInt32(c.Substring(1 + 2 * i, 2), 16); }
+
+    static string Mix(string a, string b, double k)
+    {
+        return "#" + string.Concat(Enumerable.Range(0, 3).Select(i => ((int)(Part(a, i) + (Part(b, i) - Part(a, i)) * k + 0.5)).ToString("X2")));
+    }
+
+    static double Light(string c)
+    {
+        var v = Enumerable.Range(0, 3).Select(i => Part(c, i) / 255).Select(x => x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4)).ToArray();
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
+
+    /// How well one is seen on the other: 1 not at all, 21 best.
+    public static double Contrast(string a, string b)
+    {
+        double x = Light(a) + 0.05, y = Light(b) + 0.05;
+        return Math.Max(x, y) / Math.Min(x, y);
+    }
+
+    static void Dye()
+    {
+        const string Cream = "#F0EBE1", Black = "#1F1E1B";
+        bool dark = Contrast(Ground, Cream) >= Contrast(Ground, Black);
+        string ink = dark ? Cream : Black;
+        // On a colour in the middle only the purest can be read.
+        if (Contrast(Ground, ink) < 4.5) { dark = Contrast(Ground, "#FFFFFF") >= Contrast(Ground, "#000000"); ink = dark ? "#FFFFFF" : "#000000"; }
+        double k = 0.625;
+        while (k < 1 && Contrast(Mix(Ground, ink, k), Ground) < 4.5) k += 0.025;
+        Lifted = Mix(Ground, ink, 0.11); Hint = Mix(Ground, ink, 0.45);
+        Ink = B(ink); Dim = B(Mix(Ground, ink, Math.Min(1, k))); Card = B(Ground); Lift = B(Lifted); Line = B(Mix(Ground, ink, 0.19));
+        Well = B(dark ? Mix(Ground, "#000000", 0.21) : Mix(Ground, "#FFFFFF", 0.55));
+        Accent = B(Button); On = Contrast(Button, "#FFFFFF") >= 2.5 ? Brushes.White : B(Black);
+        Title = Contrast(Button, Ground) >= 2.5 ? Accent : Ink;
+        Mark = Contrast(Button, Lifted) < 1.35 ? Ink : Brushes.Transparent;
+        Changed();
+    }
+
+    /// Dresses a window: its frame, its writing and its scroll bars.
+    public static void Dress(Window w, Border frame)
+    {
+        frame.Background = Card; frame.BorderBrush = Title; w.Foreground = Ink;
+        w.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = Bar();
+    }
+
+    static Style Bar()
+    {
+        string thumb = Line.ToString(), over = Dim.ToString();
+        return (Style)System.Windows.Markup.XamlReader.Parse(@"<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='ScrollBar'>
+<Setter Property='Width' Value='10'/><Setter Property='MinWidth' Value='10'/><Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ScrollBar'><Grid Background='Transparent'>
+<Track x:Name='PART_Track' IsDirectionReversed='True'>
+<Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton>
+<Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>
+<Track.Thumb><Thumb MinHeight='28'><Thumb.Template><ControlTemplate TargetType='Thumb'><Border x:Name='b' Background='" + thumb + @"' CornerRadius='3' Margin='3,1,1,1'/>
+<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='" + over + @"'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+</Track></Grid></ControlTemplate></Setter.Value></Setter></Style>");
+    }
 
     public static TextBlock Label(string t, Brush b, double size, bool bold)
     {

@@ -14,6 +14,8 @@ class Pose
     public int Turn, Sink, Wink, Tap; // Wink: which eye, -1 or 1
     public bool Lean; // seen from the side, bent over his work, his hands at `Tap`
     public bool Cap;
+    public string Without = "";     // what of his clothes he takes off for it, one or a whole kind
+    public int Tip;                 // how far he lifts his hat
     public bool Split, Floor;       // legs spread; turned, his lowest point touches the ground
     public int Kick;                // the side to which he throws a leg
     public double? Spin;            // degrees round about his own length, legs to all sides
@@ -75,7 +77,7 @@ static class Sprite
         { "quest", new[] { "1110", "0011", "0110", "0000", "0110" } },
     };
 
-    static void Fill(string[] g, int x, int y, int w, int h, string c)
+    public static void Fill(string[] g, int x, int y, int w, int h, string c)
     {
         for (int j = Math.Max(0, y); j < Math.Min(GH, y + h); j++)
             for (int i = Math.Max(0, x); i < Math.Min(GW, x + w); i++) g[j * GW + i] = c;
@@ -128,7 +130,7 @@ static class Sprite
 
     /// Whirling about his own length. Of a box that turns one sees the front or the back,
     /// and one flank beside it.
-    static void DrawSpin(string[] g, double degrees)
+    static void DrawSpin(string[] g, double degrees, string[] worn)
     {
         double a = degrees * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a);
         int top = Ground - 8, face = (int)Math.Floor(8 * Math.Abs(c) + 0.5), flank = (int)Math.Floor(6 * Math.Abs(s) + 0.5);
@@ -140,20 +142,36 @@ static class Sprite
         SpinArm(g, s > 0 ? 1 : -1, c, s);
         foreach (double way in new[] { c, -c, s, -s })
             for (int k = 0; k < 3; k++) Fill(g, Mid - 1 + (int)Math.Floor((3 + k) * way + 0.5), top + 6 + k, 2, 1, Body);
-        if (c < 0.3) return;
         int at = first ? x + flank : x;
+        if (c >= 0.3) Look(g, at, c);
+        Clothes.Spinning(g, worn, top, x, face + flank, at, c);
+    }
+
+    static void Look(string[] g, int at, double c)
+    {
+        int top = Ground - 8;
         Fill(g, at + (int)Math.Floor(c + 0.5), top + 1, 1, 1, Eye);
         Fill(g, at + (int)Math.Floor(6 * c + 0.5), top + 1, 1, 1, Eye);
     }
 
     /// The pose as rectangles in sprite pixels.
-    public static List<Px> Draw(Pose p)
+    public static List<Px> Draw(Pose p) { return Draw(p, Wear.Now); }
+
+    public static List<Px> Draw(Pose p, string[] worn)
     {
         var g = new string[GW * GH];
         var extras = new List<Px>();
         int top = Ground - 8 + p.Sink;
-        if (p.Lean) { DrawLean(g, extras, p, top); var bent = Merge(g, 1); bent.AddRange(extras); return bent; }
-        if (p.Spin != null) { DrawSpin(g, p.Spin.Value); return Merge(Turned(g, p.Angle, true), 2); }
+        worn = Wear.But(worn, p.Without);
+        if (p.Lean)
+        {
+            DrawLean(g, extras, p, top);
+            Clothes.Head(g, worn, top, false); Clothes.Head(g, worn, top, true);
+            Clothes.Front(extras, worn, Sprite.BL + (p.Turn > 0 ? 3 : 0), Sprite.BL + (p.Turn > 0 ? 7 : 4), top + 1.5, top);
+            var bent = Merge(g, 1); bent.AddRange(extras); return bent;
+        }
+        if (p.Spin != null) { DrawSpin(g, p.Spin.Value, worn); return Merge(Turned(g, p.Angle, true), 2); }
+        if (!p.Cap) Clothes.Head(g, worn, top - p.Tip, false);
         if (p.Turn <= 0) DrawArm(g, -1, p.Left, top);
         if (p.Turn >= 0) DrawArm(g, 1, p.Right, top);
         Fill(g, BL, top, 8, 6, Body);
@@ -186,6 +204,8 @@ static class Sprite
             Fill(g, BL + 9, b, 1, 1, "#3E5AA3");
             Fill(g, BL + 9, b + 1, 2, 2, "#F4EFE6");
         }
+        else Clothes.Head(g, worn, top - p.Tip, true);
+        if (p.Angle != 0) Clothes.Turning(g, worn, top);
 
         int ey = top + 1;
         double lx = p.LookX * 0.6, ly = p.LookY * 0.5;
@@ -211,6 +231,7 @@ static class Sprite
                 default: extras.Add(new Px(x + lx, ey + ly, 1, 1, Eye)); break;
             }
         }
+        if (p.Angle == 0) Clothes.Front(extras, worn, BL + 1 + p.Turn, BL + 6 + p.Turn, ey, top);
         if (p.Mouth > 0) extras.Add(new Px(Mid - p.Mouth / 2, top + 2.6, p.Mouth, p.Mouth, Mouth));
         if (p.Prop == "laptop")
         {
@@ -354,7 +375,7 @@ static class Beat
     }
 }
 
-class Pet
+partial class Pet
 {
     public const double SleepAfterInput = 2 * 60000;   // mouse and keyboard still
     public const double SleepAfterClaude = 10 * 60000; // nothing going on in Claude
@@ -365,6 +386,7 @@ class Pet
         { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
         { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
         { "train", 7400 }, { "watch", 7000 }, { "game", 9000 }, { "hello", 3400 }, { "type", 5800 }, { "touch", 900 }, { "matrix", 8000 },
+        { "guitar", 6000 }, { "skate", 5600 }, { "pizza", 5600 }, { "juggle", 6200 }, { "magic", 6200 }, { "gum", 5400 }, { "jetpack", 6600 }, { "paint", 7000 },
     };
     readonly Random rnd = new Random();
 
@@ -555,7 +577,8 @@ class Pet
         {
             Rest();
             // No laptop and no computer: those he keeps for when Claude works.
-            string next = Wanted("cook", "cook", "cook", "train", "train", "train", "cocoa", "cocoa", "stretch", "hat", "look", "walk", "crab", "wave", "flip");
+            string next = Wanted("cook", "cook", "cook", "train", "train", "train", "cocoa", "cocoa", "stretch", "hat", "look", "walk", "crab", "wave", "flip",
+                "guitar", "guitar", "skate", "skate", "pizza", "pizza", "juggle", "juggle", "magic", "magic", "gum", "gum", "jetpack", "jetpack", "paint", "paint");
             if (next == "") { }
             else if (next == "walk" || next == "crab" || next == "carry") Go(next, X + (rnd.Next(2) == 0 ? -1 : 1) * Rand(15, 90));
             else Begin(next);
@@ -607,7 +630,7 @@ class Pet
     {
         var up = new Arm(0, true);
         int beat = (int)(ms / 200), to = beat % 2 == 1 ? 1 : -1;
-        pose.Eyes = "happy";
+        pose.Eyes = "happy"; pose.Without = "hats";
         if (ms < 1400)
         {
             pose.Kick = to;
@@ -764,7 +787,7 @@ class Pet
             case "startle":
                 lift = ms < 320 ? Math.Sin(Math.PI * ms / 320) * 4 : 0;
                 pose.Eyes = "wide"; pose.Left = up; pose.Right = up;
-                if (Once(1, 0)) Emit("bang", X - 0.6, 15, 0, 1, 800, 0.6, "#F2C14E");
+                if (Once(1, 0)) Emit("bang", X - 0.6, 15 + Above, 0, 1, 800, 0.6, "#F2C14E");
                 return;
             case "yawn":
                 double yawn = Math.Sin(Math.PI * Math.Min(1, ms / 1500));
@@ -786,13 +809,14 @@ class Pet
                 sy = 1 + 0.24 * st; sx = 1 - 0.1 * st;
                 pose.Left = up; pose.Right = up;
                 pose.Eyes = st > 0.45 ? "closed" : "half";
-                if (st > 0.9) X += (int)(ms / 60) % 2 == 0 ? 0.12 : -0.12;
+                if (st > 0.9) X += ((int)(ms / 60) % 2 == 0 ? 0.003 : -0.003) * step;
                 return;
-            case "hula": Hula(ms); return;
+            case "hula": Hula(ms, step); return;
             case "cocoa": Cocoa(ms); return;
             case "hat":
                 double tip = ms > 700 && ms < 1900 ? Math.Sin(Math.PI * (ms - 700) / 1200) * 2.4 : 0;
-                Hat(tip);
+                // He lifts the one he wears, or puts on the black one for it.
+                if (Clothes.Height(Wear.Now) > 0) pose.Tip = (int)Math.Round(tip); else { pose.Without = "hats"; Hat(tip); }
                 pose.Right = new Arm(tip > 1 ? -1 : 0, true);
                 if (tip > 0) pose.Eyes = "happy";
                 return;
@@ -829,6 +853,7 @@ class Pet
                 X += dir * Math.Min(Math.Abs(way), go);
                 if (Math.Abs(way) <= go) Act = "";
                 return;
+            default: if (Hobby(ms, step)) return; break;
         }
 
         if (Asleep)
@@ -1014,6 +1039,7 @@ class Pet
     {
         double stir = Math.Sin(T / 420);
         bool flick = (int)(T / 160) % 2 == 0;
+        pose.Without = "hats";
         // Chef's hat
         props.Add(new Px(-3, -10, 6, 2, "#F4EFE6"));
         props.Add(new Px(-4, -13, 8, 3, "#FFFFFF"));
@@ -1091,7 +1117,7 @@ class Pet
         props.Add(new Px(-5.5, -0.6, 11, 0.6, "#8E2F35"));
         for (int i = -1; i <= 1; i += 2) props.Add(new Px(i < 0 ? -7.2 : 5.2, -4, 2, 4, "#8E2F35"));
         for (int i = -1; i <= 1; i += 2) props.Add(new Px(i < 0 ? -7.2 : 5.2, -4, 2, 0.6, "#C9545B"));
-        pose.Sink = 2;
+        pose.Sink = 2; pose.Without = "shades glasses";
         double jump = Math.Min(1, ms / 380);
         lift = 2 + Math.Sin(Math.PI * jump) * 3;
         // Glasses: a white frame, one red eye and one blue.
@@ -1135,7 +1161,7 @@ class Pet
         behind.Add(new Px(-7.4, -4.6, 14.8, 4.6, bag));
         behind.Add(new Px(-8.2, -2.8, 16.4, 2.8, bag));
         behind.Add(new Px(-7.4, -4.6, 2.4, 0.6, shine));
-        pose.Sink = 2;
+        pose.Sink = 2; pose.Without = "hats";
         lift = 1 + Math.Sin(Math.PI * down) * 3;
         // He leans into the bends, another way every now and then.
         double t = ms / 1000, bend = Math.Sin(t * 2.3) + 0.6 * Math.Sin(t * 3.7 + 1);
@@ -1205,13 +1231,14 @@ class Pet
     void File()
     {
         double b = lift;
+        pose.Without = "hats";
         props.Add(new Px(-3, -17 - b, 5, 7, "#F4EFE6"));
         props.Add(new Px(2, -15.5 - b, 1.5, 5.5, "#F4EFE6"));
         props.Add(new Px(2, -17 - b, 1, 1.5, "#C9C2B4"));
         for (int i = 0; i < 3; i++) props.Add(new Px(-2, -15 + i * 1.6 - b, i == 2 ? 2.5 : 4, 0.6, "#8D877E"));
     }
 
-    void Hula(double ms)
+    void Hula(double ms, double step)
     {
         double sway = Math.Sin(ms / 230);
         int to = sway > 0 ? 1 : -1;
@@ -1226,10 +1253,13 @@ class Pet
             props.Add(new Px(-4 + i + sway * 0.7, -2.4, 1, 1.9 + i % 2 * 0.4, i % 2 == 0 ? "#6FA83A" : "#9BC53D"));
         }
         props.Add(new Px(-4.3, -3, 8.6, 0.7, "#C99A5B"));
-        props.Add(new Px(2, -9, 2, 1, "#E55381"));
-        props.Add(new Px(2.5, -9.5, 1, 2, "#E55381"));
-        props.Add(new Px(2.6, -8.9, 0.8, 0.8, "#F2C14E"));
-        X += Math.Cos(ms / 230) * 0.12;
+        if (!Clothes.Hatted(Wear.Now))
+        {
+            props.Add(new Px(2, -9, 2, 1, "#E55381"));
+            props.Add(new Px(2.5, -9.5, 1, 2, "#E55381"));
+            props.Add(new Px(2.6, -8.9, 0.8, 0.8, "#F2C14E"));
+        }
+        X += Math.Cos(ms / 230) * 0.003 * step;
     }
 
     void Cocoa(double ms)
@@ -1257,6 +1287,9 @@ class Pet
         props.Add(new Px(-3, y - 1.2, 6, 1.2, "#D9534F"));
     }
 
+    /// How much higher than usual a sign over his head has to be, for his hat.
+    public static double Above { get { return Math.Max(0, Clothes.Height(Wear.Now) - 1); } }
+
     /// This frame in pixels: x from his middle, y down from the ground he stands on.
     public List<Px> Frame()
     {
@@ -1268,7 +1301,7 @@ class Pet
             list.Add(new Px((r.X - Sprite.Mid) * sx, -lift - (Sprite.Ground - r.Y) * sy, r.W * sx, r.H * sy, r.Color));
         list.AddRange(props);
         if (Act == "" && !world.Held && !world.Falling && (world.Asking || world.Permission))
-            Sprite.Glyph(list, world.Asking ? "quest" : "bang", world.Asking ? -1.9 : -0.9, -lift - 15 + Math.Sin(T / 260) * 0.4, 0.95, "#F2C14E");
+            Sprite.Glyph(list, world.Asking ? "quest" : "bang", world.Asking ? -1.9 : -0.9, -lift - 15 - Above + Math.Sin(T / 260) * 0.4, 0.95, "#F2C14E");
         foreach (var q in parts)
         {
             double x = q.X - X, y = -q.Y;
@@ -1302,16 +1335,35 @@ class PetView : FrameworkElement
         return b;
     }
 
+    /// Snapped to whole points on both edges, so neighbours always meet.
+    Px Snap(Px r, double midX, double ground)
+    {
+        double x = Math.Round(midX + r.X * Scale), y = Math.Round(ground + r.Y * Scale);
+        return new Px(x, y, Math.Round(midX + (r.X + r.W) * Scale) - x, Math.Round(ground + (r.Y + r.H) * Scale) - y, r.Color);
+    }
+
+    /// The next frame: drawn only if on the screen it is another than the last.
+    public void Show(List<Px> next)
+    {
+        bool same = next.Count == Frame.Count;
+        for (int i = 0; i < next.Count && same; i++)
+        {
+            Px a = Snap(next[i], 0, 0), b = Snap(Frame[i], 0, 0);
+            same = a.X == b.X && a.Y == b.Y && a.W == b.W && a.H == b.H && a.Color == b.Color;
+        }
+        if (same) return;
+        Frame = next;
+        InvalidateVisual();
+    }
+
     public void Paint(DrawingContext dc, double midX, double ground)
     {
         foreach (var r in Frame)
         {
-            // Snapped to whole points on both edges, so neighbours always meet.
-            double x0 = Math.Round(midX + r.X * Scale), y0 = Math.Round(ground + r.Y * Scale);
-            double x1 = Math.Round(midX + (r.X + r.W) * Scale), y1 = Math.Round(ground + (r.Y + r.H) * Scale);
-            if (x1 > x0 && y1 > y0) dc.DrawRectangle(Paint(r.Color), null, new Rect(x0, y0, x1 - x0, y1 - y0));
+            var q = Snap(r, midX, ground);
+            if (q.W > 0 && q.H > 0) dc.DrawRectangle(Paint(q.Color), null, new Rect(q.X, q.Y, q.W, q.H));
         }
     }
 
-    protected override void OnRender(DrawingContext dc) { Paint(dc, W * Scale / 2, H * Scale); }
+    protected override void OnRender(DrawingContext dc) { Paint(dc, Math.Round(W * Scale / 2), Math.Round(H * Scale)); }
 }

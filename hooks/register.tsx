@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Show, Work } from '../types'
 import { asking } from './ask'
 import { moodOf } from './mood'
-import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, TEXTS, emoteOf, wordsIn } from './texts'
+import { COLORS, DESK, EMOTES, LANGUAGES, PLACES, TEXTS, WEAR, dressed, emoteOf, wordsIn } from './texts'
 import type { Language } from './texts'
 import { questionIn } from './wait'
 
@@ -118,7 +118,7 @@ const skin = (color = ORANGE): Record<string, string> => {
 }
 
 let isPlacing = false
-/** Where the person wants him, in which colour, and what he shall not do: the desktop's window and `/clawd` write the same files. */
+/** Where the person wants him, in which colour and clothes, and what he shall not do: the desktop's window and `/clawd` write the same files. */
 const place = async ($: EngineInterface) => {
   if (isPlacing) return
   isPlacing = true
@@ -132,11 +132,14 @@ const place = async ($: EngineInterface) => {
     const isOwn = (await $.fs.exists(step)) && (await $.fs.read(step)).trim() === 'off'
     const list = `${root}/aus.txt`
     const muted = (await $.fs.exists(list)) ? (await $.fs.read(list)).trim() : ''
+    const wardrobe = `${root}/kleidung.txt`
+    const worn = (await $.fs.exists(wardrobe)) ? (await $.fs.read(wardrobe)).trim() : ''
     await update($, show, s => {
+      const wear = /^[a-z ]*$/.test(worn) ? worn : (s.wear ?? '')
       const off = /^[a-z ]*$/.test(muted) ? muted : (s.off ?? '')
       const color = /^#[0-9A-F]{6}$/.test(left) ? left : (s.color ?? ORANGE)
 
-      return (s.isAway ?? false) === isAway && (s.isOwn ?? false) === isOwn && (s.color ?? ORANGE) === color && (s.off ?? '') === off ? s : { ...s, isAway, isOwn, color, off }
+      return (s.isAway ?? false) === isAway && (s.isOwn ?? false) === isOwn && (s.color ?? ORANGE) === color && (s.off ?? '') === off && (s.wear ?? '') === wear ? s : { ...s, isAway, isOwn, color, off, wear }
     })
   } catch {
     // Half written: the next look has it whole.
@@ -242,6 +245,16 @@ export const register: Register = (on, options) => {
 
       return { text: `Clawd: ${word}` }
     }
+    const piece = emoteOf(WEAR, word)
+    if (piece !== undefined && (await find($))) {
+      await place($)
+      const worn = ((await read($, show)).wear ?? '').split(' ').filter(id => id in WEAR)
+      const now = dressed(worn, piece)
+      await $.fs.write(`${root}/kleidung.txt`, now.join(' '))
+      await place($)
+
+      return { text: now.includes(piece) ? `Clawd: ${word}` : piece === 'undress' ? `Clawd: ${say.bare}` : `${say.bare}: ${word}` }
+    }
     const atDesk = emoteOf(DESK, word)
     const does = atDesk ?? (word === '' ? 'flip' : emoteOf(EMOTES, word))
     await place($)
@@ -255,7 +268,7 @@ export const register: Register = (on, options) => {
     }
     const emote = word === '' ? 'flip' : emoteOf(EMOTES, word)
     if (emote === undefined) {
-      return { text: `${say.unknown}: ${wordsIn(EMOTES, language)}. ${say.deskOnly}: ${wordsIn(DESK, language)}. ${wordsIn(PLACES, language).replaceAll(', ', ' | ')}. ${wordsIn(COLORS, language).replaceAll(', ', ' | ')}` }
+      return { text: `${say.unknown}: ${wordsIn(EMOTES, language)}. ${say.deskOnly}: ${wordsIn(DESK, language)}. ${wordsIn(PLACES, language).replaceAll(', ', ' | ')}. ${wordsIn(WEAR, language).replaceAll(', ', ' | ')}. ${wordsIn(COLORS, language).replaceAll(', ', ' | ')}` }
     }
     await play($, emote)
     tell($, { emote, nonce: told.nonce + 1 })
@@ -401,7 +414,7 @@ export const register: Register = (on, options) => {
     if (columns < 20 || rows < 6) {
       return next(e)
     }
-    const { emote, nonce, activity, work, codeSince, isAway, isOwn, color, off } = await read($, show)
+    const { emote, nonce, activity, work, codeSince, isAway, isOwn, color, wear, off } = await read($, show)
     if (isAway) {
       return next(e)
     }
@@ -423,6 +436,7 @@ export const register: Register = (on, options) => {
               codeSince: codeSince ?? 0,
               isOwn: isOwn ?? false,
               skin: skin(color),
+              wear: wear ?? '',
               off: off ?? '',
               isWorking: e.props.isWorking,
               sleepAfter,
@@ -442,19 +456,19 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'desktop') {
       return next(e)
     }
-    const { isAway, color } = await read($, show)
+    const { isAway, color, wear } = await read($, show)
     if (isAway) {
       return next(e)
     }
     const { Box, Svg, Text } = $.ui.resolve(e)
     const count = e.props.questions.length
     const say = TEXTS[language]
-    const dyed = skin(color)
+    const asks = asking(skin(color), (wear ?? '').split(' ').filter(id => id in WEAR))
 
     return (
       <Box flexDirection="column">
         <Box flexDirection="row" alignItems="center" gap={1}>
-          <Svg source={asking(dyed[ORANGE]!, dyed['#17130F']!)} alt={say.alt} width={84} height={102} />
+          <Svg source={asks.source} alt={say.alt} width={84} height={asks.height} />
           <Box flexDirection="column" borderStyle="round" borderColor="#D97757" paddingX={1}>
             <Text bold>{count > 1 ? say.many.replace('{0}', String(count)) : say.one}</Text>
             <Text dimColor>{say.pick}</Text>

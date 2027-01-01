@@ -1,9 +1,11 @@
 // Clawd, drawn as pixels out of coloured Boxes: he lives on top of the message box.
 
 import { DESKS, GLYPHS, LONG, deskAt, hash, rain, stretchAt } from './beat.js'
+import { HOBBIES, LENGTHS, ROOMS } from './hobby.js'
+import { but, front, head, spinning, tall, turning } from './wear.js'
 
 const PX = 0.8 // columns one pixel takes
-const TICK = 66 // ms per frame
+const TICK = 16 // ms per frame while he moves: 60 a second
 
 const BODY = '#D97757'
 const SHADE = '#B65F43'
@@ -57,7 +59,7 @@ function leaning(pose, fill, extras) {
 
 /** Whirling about his own length: `pose.spin` degrees round, his legs spread to all sides.
     Of a box that turns one sees the front or the back, and one flank beside it. */
-function spun(pose, fill) {
+function spun(pose, fill, worn) {
   const top = GROUND - 8
   const a = (pose.spin * Math.PI) / 180
   const c = Math.cos(a)
@@ -74,22 +76,29 @@ function spun(pose, fill) {
   for (const way of [c, -c, s, -s]) {
     for (let k = 0; k < 3; k++) fill(MID - 1 + Math.round((3 + k) * way), top + 6 + k, 2, 1, BODY)
   }
-  if (c < 0.3) return
   const at = first ? x + flank : x
-  fill(at + Math.round(c), top + 1, 1, 1, EYE)
-  fill(at + Math.round(6 * c), top + 1, 1, 1, EYE)
+  if (c >= 0.3) {
+    fill(at + Math.round(c), top + 1, 1, 1, EYE)
+    fill(at + Math.round(6 * c), top + 1, 1, 1, EYE)
+  }
+  spinning(fill, worn, top, x, face + flank, at, c)
 }
 
 /** The pose as pixels, and what is finer than a pixel (the eyes) as extras. */
-function sprite(pose) {
+function sprite(pose, clothes) {
   const { cells, fill } = grid()
   const extras = []
+  const worn = but(clothes, pose.without)
   if (pose.lean) {
     leaning(pose, fill, extras)
+    const top = GROUND - 8
+    head(fill, worn, top, false)
+    head(fill, worn, top, true)
+    extras.push(...front(worn, BL + (pose.turn > 0 ? 3 : 0), BL + (pose.turn > 0 ? 7 : 4), top + 1.5, top))
     return { cells, extras }
   }
   if (pose.spin !== undefined) {
-    spun(pose, fill)
+    spun(pose, fill, worn)
     return { cells: turned(cells, pose.angle, true), extras }
   }
   const sink = pose.sink ?? 0
@@ -107,6 +116,7 @@ function sprite(pose) {
     }
   }
 
+  if (!pose.cap) head(fill, worn, top, false)
   if (turn <= 0) arm(-1, pose.left)
   if (turn >= 0) arm(1, pose.right)
 
@@ -140,7 +150,8 @@ function sprite(pose) {
     fill(BL + 8, b - 1, 2, 1, '#3E5AA3')
     fill(BL + 9, b, 1, 1, '#3E5AA3')
     fill(BL + 9, b + 1, 2, 2, '#F4EFE6')
-  }
+  } else head(fill, worn, top, true)
+  if (pose.angle) turning(fill, worn, top)
 
   const ex = [BL + 1 + turn, BL + 6 + turn]
   const ey = top + 1
@@ -165,6 +176,8 @@ function sprite(pose) {
       } else extras.push([x + lx, ey + ly, 1, 1, EYE])
     })
   }
+
+  if (!pose.angle) extras.push(...front(worn, ex[0], ex[1], ey, top))
 
   if (pose.mouth) {
     const m = pose.mouth
@@ -271,6 +284,7 @@ const LENGTH = {
   look: 2200,
   stretch: 2000,
   matrix: 8000,
+  ...LENGTHS,
 }
 
 const rand = (a, b) => a + Math.random() * (b - a)
@@ -287,6 +301,9 @@ function born(props) {
   return {
     props,
     things: [],
+    behind: [],
+    worn: [],
+    ms: TICK,
     kind: '',
     desk: '',
     rain: [],
@@ -360,13 +377,25 @@ function emit(s, kind, part) {
 }
 
 /** Whether he would stand clear of text and of the interface at `cx`. */
-function isFree(s, cx, world) {
-  const x0 = (cx - 7) * PX
-  const x1 = (cx + 7) * PX
-  const y0 = world.rows - (9 * PX) / world.ratio
+function isFree(s, cx, world, [left, right, high] = [7, 7, 9]) {
+  const x0 = (cx - left) * PX
+  const x1 = (cx + right) * PX
+  const y0 = world.rows - (high * PX) / world.ratio
   return !world.beneath.some(
     b => b.x < x1 && b.x + b.columns > x0 && b.y + b.rows > y0 + 0.1 && b.y < world.rows - 0.1,
   )
+}
+
+/** Whether there is room for a hobby where he stands, and nothing written in its way. */
+function fits(s, name, world) {
+  const [open, other, high] = ROOMS[name]
+  const side = s.cx + open > world.width ? -1 : 1
+  if (high > world.height || s.cx - 20 < 0) return false
+  if (!isFree(s, s.cx, world, side > 0 ? [other, open, high] : [open, other, high])) return false
+  if (name !== 'skate') return true
+  // His way there and back.
+  const to = s.cx > world.width / 2 ? s.cx - 62 : s.cx + 62
+  return isFree(s, s.cx, world, to < s.cx ? [s.cx - Math.max(0, to), 7, high] : [7, Math.min(world.width, to) - s.cx, high])
 }
 
 /** Goes to `desk`, where there is room: for the PC he steps aside from text in its way,
@@ -395,12 +424,14 @@ function wetSince(s) {
   return p.isWorking && p.codeSince > 0 && s.now >= since ? since : 0
 }
 
-function step(s, world) {
-  const dt = TICK / 1000
-  s.t += TICK
+function step(s, world, ms) {
+  const dt = ms / 1000
+  s.ms = ms
+  s.t += ms
   // Apart from the one on the desktop he lives by a clock of his own.
   s.now = Date.now() + (s.props.isOwn ? s.shift : 0)
   const p = s.props
+  s.worn = (p.wear ?? '').split(' ').filter(Boolean)
   const home = world.width - 11
   if (s.cx === null) s.cx = home
   s.cx = Math.min(Math.max(s.cx, 11), Math.max(11, home))
@@ -471,7 +502,7 @@ function step(s, world) {
     }
     if (!s.act && s.t > s.idleAt && world.focused && !world.still) {
       s.idleAt = s.t + rest()
-      const next = wanted(p, ['look', 'look', 'look', 'stretch', 'stretch', 'walk', 'wave', 'flip'])
+      const next = wanted(p, ['look', 'look', 'stretch', 'stretch', 'walk', 'wave', 'flip', ...Object.keys(ROOMS).filter(name => fits(s, name, world))])
       if (next === 'walk') {
         const to = Math.min(home, Math.max(11, s.cx + pick([-1, 1]) * rand(12, 34)))
         if (Math.abs(to - s.cx) > 6 && isFree(s, to, world)) start(s, 'walk', { to })
@@ -491,7 +522,7 @@ function step(s, world) {
   })
 
   for (const q of s.parts) {
-    q.age += TICK
+    q.age += ms
     q.vy -= q.g * dt
     q.vx *= 1 - q.drag * dt
     if (q.kind === 'confetti') q.vy = Math.max(q.vy, -13)
@@ -596,9 +627,10 @@ function animate(s, world) {
   let sx = 1
   let sy = 1
   s.things = []
+  s.behind = []
   s.kind = ''
   const breath = Math.sin(s.t / 520)
-  const high = Math.max(4, Math.min(16, world.height - 13))
+  const high = Math.max(4, Math.min(16, world.height - 13 - tall(s.worn)))
 
   const hop = (ms, height) => {
     const k = (ms % 420) / 420
@@ -628,13 +660,14 @@ function animate(s, world) {
     const beat = Math.floor(ms / 200)
     const side = beat % 2 ? 1 : -1
     pose.eyes = 'happy'
+    pose.without = 'hats'
     if (ms < 1400) {
       pose.kick = side
       pose.legs = side < 0 ? [2, 0, 0, 0] : [0, 0, 0, 2]
       pose.left = side < 0 ? { dy: 1 } : { up: true }
       pose.right = side < 0 ? { up: true } : { dy: 1 }
       lift = Math.sin((Math.PI * (ms % 200)) / 200) * 1.2
-      s.cx += side * 0.35
+      s.cx += side * 0.0053 * s.ms
     } else if (ms < 2650) {
       const round = ((ms - 1400) / 500) * 2 * Math.PI
       const x = 7 * Math.cos(round)
@@ -700,6 +733,11 @@ function animate(s, world) {
     }
     s.parts = []
   } else if (act) {
+    // Big things stand on the side where there is room for them.
+    if (ROOMS[act.name] && !act.marks.side) {
+      act.marks.side = true
+      s.side = s.cx + ROOMS[act.name][0] > world.width ? -1 : 1
+    }
     switch (act.name) {
       case 'flip':
         flip(ms)
@@ -733,7 +771,7 @@ function animate(s, world) {
         pose.right = side > 0 ? { up: true } : { dy: 1 }
         pose.legs = side < 0 ? [1, 0, 0, 0] : [0, 0, 0, 1]
         pose.eyes = beat % 8 < 6 ? 'happy' : 'open'
-        s.cx += side * 0.35
+        s.cx += side * 0.0053 * s.ms
         lift = beat % 4 === 3 ? 1 : 0
         if (beat % 3 === 0 && act.note !== beat) {
           act.note = beat
@@ -760,7 +798,7 @@ function animate(s, world) {
         pose.eyes = 'wide'
         pose.left = { up: true }
         pose.right = { up: true }
-        if (once(s, 'a', 0)) emit(s, 'bang', { x: s.cx - 0.6, y: 15, vy: 1, life: 800, color: '#F2C14E' })
+        if (once(s, 'a', 0)) emit(s, 'bang', { x: s.cx - 0.6, y: 15 + above(s), vy: 1, life: 800, color: '#F2C14E' })
         break
       case 'yawn': {
         const k = Math.sin(Math.PI * Math.min(1, ms / 1500))
@@ -802,9 +840,15 @@ function animate(s, world) {
         pose.legs = stride ? [1, 0, 1, 0] : [0, 1, 0, 1]
         pose.left = { dy: stride }
         lift = stride ? 0.4 : 0
-        s.cx += dir * Math.min(Math.abs(way), 1)
-        if (Math.abs(way) <= 1) s.act = null
+        s.cx += dir * Math.min(Math.abs(way), 0.0152 * s.ms)
+        if (Math.abs(way) <= 0.0152 * s.ms) s.act = null
         break
+      }
+      default: {
+        const how = HOBBIES[act.name]?.(s, pose, ms, world) ?? {}
+        lift = how.lift ?? 0
+        sx = how.sx ?? 1
+        sy = how.sy ?? 1
       }
     }
   } else if (s.asleep) {
@@ -864,13 +908,17 @@ function animate(s, world) {
   s.sy = sy
 }
 
+/** How much higher than usual a sign over his head has to be, for his hat. */
+const above = s => Math.max(0, tall(s.worn) - 1)
+
 /** This frame as rectangles in pixels, `y` counted down from the region's top. */
 function frame(s, height) {
   const list = []
   for (const [x, y, glyph, color] of s.rain) {
     for (const [i, j, w, h] of GLYPHS[glyph]) list.push([s.cx + x + i / 2, height + y + j / 2, w / 2, h / 2, color])
   }
-  const { cells, extras } = sprite(s.pose)
+  for (const [x, y, w, h, color] of s.behind) list.push([s.cx + x, height + y, w, h, color])
+  const { cells, extras } = sprite(s.pose, s.worn)
   const place = ([x, y, w, h, color]) => {
     list.push([
       s.cx + (x - MID) * s.sx,
@@ -899,6 +947,10 @@ function frame(s, height) {
       list.push([q.x, y, 1.1, 0.35 + 0.9 * flat, q.color])
     } else if (q.kind === 'tear') list.push([q.x, y, 0.8, 1.1, q.color])
     else if (q.kind === 'bit') list.push([q.x, y, q.w, 0.6, q.color])
+    else if (q.kind === 'steam') {
+      const w = q.w + q.age / 900
+      list.push([q.x - w / 2 + Math.sin(q.age / 300), y, w, 0.8, q.color])
+    }
     else {
       const scale = q.scale + (q.grow ?? 0) * (q.age / 1000)
       const sway = q.kind === 'z' ? Math.sin(q.age / 420) : 0
@@ -924,11 +976,25 @@ export default function Clawd(props, surface) {
     s = born(props)
     surface.setState({ s })
     let last = ''
+    let waited = 0
+    let at = Date.now()
     surface.every(TICK, () => {
+      // Where the app calls less often than asked he catches up, bit by bit.
+      at += TICK
+      const late = Date.now() - at
+      if (late < -50 || late > 500) at = Date.now()
+      const more = late > 1 && late <= 500 ? late / 4 : 0
+      at += more
+      waited += TICK + more
+      // Quick while he moves, unhurried while he types, and slow while he only breathes.
+      const isBusy = s.act || s.props.nonce !== s.seen
+      if (waited < (isBusy ? TICK : s.props.isWorking || s.parts.length > 0 ? 2 * TICK : 4 * TICK)) return
+      const ms = Math.min(waited, 120)
+      waited = 0
       const world = { ...s.world, beneath: surface.beneath ?? [], focused: surface.isWindowFocused, still: surface.isMotionReduced }
-      step(s, world)
+      step(s, world, ms)
       const drawn = frame(s, world.height)
-      const next = JSON.stringify(drawn.map(r => r.slice(0, 4).map(n => Math.round(n * 20))))
+      const next = JSON.stringify(drawn.map(r => r.map(n => (typeof n === 'number' ? Math.round(n * 12) : n))))
       if (next === last) return
       last = next
       s.drawn = drawn
@@ -954,6 +1020,7 @@ export default function Clawd(props, surface) {
   s.world = { width, height, rows, ratio, beneath: [], focused: true, still: false }
   if (!s.drawn) {
     if (s.cx === null) s.cx = width - 11
+    s.worn = (props.wear ?? '').split(' ').filter(Boolean)
     s.drawn = frame(s, height)
   }
 

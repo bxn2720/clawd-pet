@@ -14,6 +14,8 @@ export type Show = {
   isAway?: boolean
   /** His colour as "#D97757"; none is his own orange. */
   color?: string
+  /** What he wears, as "crown shades". */
+  wear?: string
   /** The emotes switched off, as "code sad". */
   off?: string
 }

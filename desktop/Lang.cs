@@ -38,6 +38,41 @@ hat|Hut ziehen|Tip his hat|Quitarse el sombrero|Tirer son chapeau|Togliersi il c
 cocoa|Kakao trinken|Drink cocoa|Beber cacao|Boire un chocolat|Bere una cioccolata|Beber chocolate|Chocolademelk drinken|Wypić kakao|Kakao iç
 sad|Traurig|Sad|Triste|Triste|Triste|Triste|Verdrietig|Smutek|Üzgün
 startle|Erschrecken|Get startled|Asustarse|Sursauter|Spaventarsi|Levar um susto|Schrikken|Przestraszyć się|İrkil
+hobby|Freizeit|Free time|Tiempo libre|Loisirs|Tempo libero|Lazer|Vrije tijd|Czas wolny|Boş zaman
+guitar|E-Gitarre spielen|Play the guitar|Tocar la guitarra|Jouer de la guitare|Suonare la chitarra|Tocar guitarra|Gitaar spelen|Grać na gitarze|Gitar çal
+skate|Skateboard fahren|Skateboard|Montar en monopatín|Faire du skate|Andare in skateboard|Andar de skate|Skateboarden|Jeździć na deskorolce|Kaykay yap
+jetpack|Mit Jetpack fliegen|Fly a jetpack|Volar con jetpack|Voler en jetpack|Volare col jetpack|Voar de jetpack|Vliegen met jetpack|Latać z jetpackiem|Jetpack ile uç
+magic|Zaubern|Do magic|Hacer magia|Faire de la magie|Fare magie|Fazer mágica|Goochelen|Czarować|Sihir yap
+juggle|Jonglieren|Juggle|Hacer malabares|Jongler|Fare il giocoliere|Fazer malabarismo|Jongleren|Żonglować|Jonglörlük yap
+paint|Malen|Paint|Pintar|Peindre|Dipingere|Pintar|Schilderen|Malować|Resim yap
+gum|Kaugummi kauen|Blow bubble gum|Hacer un globo de chicle|Faire une bulle de chewing-gum|Fare una bolla di gomma|Fazer bola de chiclete|Kauwgombel blazen|Dmuchać balon z gumy|Sakız patlat
+pizza|Pizza essen|Eat pizza|Comer pizza|Manger une pizza|Mangiare la pizza|Comer pizza|Pizza eten|Jeść pizzę|Pizza ye
+clothes|Kleidung|Clothes|Ropa|Vêtements|Vestiti|Roupas|Kleding|Ubrania|Giysiler
+undress|Alles ausziehen|Take it all off|Quitar todo|Tout enlever|Togli tutto|Tirar tudo|Alles uittrekken|Zdejmij wszystko|Hepsini çıkar
+hats|Hüte|Hats|Sombreros|Chapeaux|Cappelli|Chapéus|Hoeden|Nakrycia głowy|Şapkalar
+face|Gesicht|Face|Cara|Visage|Viso|Rosto|Gezicht|Twarz|Yüz
+neck|Hals|Neck|Cuello|Cou|Collo|Pescoço|Hals|Szyja|Boyun
+tophat|Zylinder|Top hat|Chistera|Haut-de-forme|Cilindro|Cartola|Hoge hoed|Cylinder|Silindir
+cap|Cap|Cap|Gorra|Casquette|Cappellino|Boné|Pet|Czapka z daszkiem|Kep
+crown|Krone|Crown|Corona|Couronne|Corona|Coroa|Kroon|Korona|Taç
+cowboy|Cowboy|Cowboy|Vaquero|Cow-boy|Cowboy|Caubói|Cowboy|Kowboj|Kovboy
+wizard|Zauberer|Wizard|Mago|Magicien|Mago|Mago|Tovenaar|Czarodziej|Büyücü
+partyhat|Partyhut|Party hat|Fiesta|Fête|Festa|Festa|Feesthoed|Impreza|Parti
+beanie|Mütze|Beanie|Gorro|Bonnet|Berretto|Gorro|Muts|Czapka|Bere
+santa|Nikolaus|Santa|Navidad|Noël|Natale|Natal|Kerstman|Mikołaj|Noel Baba
+pirate|Pirat|Pirate|Pirata|Pirate|Pirata|Pirata|Piraat|Pirat|Korsan
+viking|Wikinger|Viking|Vikingo|Viking|Vichingo|Viking|Viking|Wiking|Viking
+phones|Kopf­hörer|Head­phones|Cascos|Casque|Cuffie|Fones|Kop­telefoon|Słuchawki|Kulaklık
+halo|Heiligen­schein|Halo|Aureola|Auréole|Aureola|Auréola|Halo|Aureola|Hale
+shades|Sonnen­brille|Shades|Gafas de sol|Lunettes de soleil|Occhiali da sole|Óculos de sol|Zonnebril|Okulary słoneczne|Güneş gözlüğü
+glasses|Brille|Glasses|Gafas|Lunettes|Occhiali|Óculos|Bril|Okulary|Gözlük
+stache|Schnurr­bart|Mous­tache|Bigote|Mous­tache|Baffi|Bigode|Snor|Wąsy|Bıyık
+bowtie|Fliege|Bow tie|Pajarita|Nœud papillon|Papillon|Gravata-borboleta|Strikje|Muszka|Papyon
+scarf|Schal|Scarf|Bufanda|Écharpe|Sciarpa|Cachecol|Sjaal|Szalik|Atkı
+menucolors|Menüfarben|Menu colours|Colores del menú|Couleurs du menu|Colori del menu|Cores do menu|Menukleuren|Kolory menu|Menü renkleri
+buttons|Knöpfe und Rand|Buttons and edge|Botones y borde|Boutons et bord|Pulsanti e bordo|Botões e borda|Knoppen en rand|Przyciski i ramka|Düğmeler ve kenar
+ground|Hintergrund|Background|Fondo|Fond|Sfondo|Fundo|Achtergrond|Tło|Arka plan
+usual|Wie am Anfang|As at the start|Como al principio|Comme au début|Come all'inizio|Como no começo|Zoals in het begin|Jak na początku|Baştaki gibi
 move|Bewegen|Move|Moverse|Bouger|Muoversi|Mover-se|Bewegen|Ruch|Hareket
 walk|Laufen|Walk|Caminar|Marcher|Camminare|Andar|Lopen|Spacerować|Yürü
 crab|Krabbengang|Crab walk|Andar como cangrejo|Marcher en crabe|Camminare come un granchio|Andar de lado|Krabbenloop|Krabi chód|Yengeç yürüyüşü
@@ -61,7 +96,6 @@ normal|Normal|Normal|Normal|Normal|Normale|Normal|Normaal|Normalny|Normal
 big|Groß|Large|Grande|Grand|Grande|Grande|Groot|Duży|Büyük
 place|Wo ist Clawd?|Where is Clawd?|¿Dónde está Clawd?|Où est Clawd ?|Dov'è Clawd?|Onde está o Clawd?|Waar is Clawd?|Gdzie jest Clawd?|Clawd nerede?
 winsize|Fenstergröße (oder am Rand ziehen)|Window size (or pull its edge)|Tamaño de la ventana (o arrastra el borde)|Taille de la fenêtre (ou tire le bord)|Dimensione finestra (o trascina il bordo)|Tamanho da janela (ou arraste a borda)|Venstergrootte (of sleep de rand)|Rozmiar okna (lub pociągnij krawędź)|Pencere boyutu (ya da kenarı çek)
-choose|Auswählen|Choose|Elegir|Choisir|Scegli|Escolher|Kiezen|Wybierz|Seç
 somemuted|{0} aus|{0} off|{0} desactivados|{0} désactivés|{0} disattivati|{0} desativados|{0} uit|Wyłączone: {0}|{0} kapalı
 mutehint|Klick auf ein Emote schaltet es aus. Durchgestrichene kommen nicht mehr vor, weder in der App noch auf dem Desktop.|Click an emote to switch it off. The crossed-out ones no longer appear, neither in the app nor on the desktop.|Haz clic en un emote para desactivarlo. Los tachados ya no aparecen, ni en la app ni en el escritorio.|Clique sur une emote pour la désactiver. Celles qui sont barrées n'apparaissent plus, ni dans l'app ni sur le bureau.|Fai clic su un'emote per disattivarla. Quelle barrate non compaiono più, né nell'app né sul desktop.|Clique em um emote para desativá-lo. Os riscados não aparecem mais, nem no app nem na área de trabalho.|Klik op een emote om hem uit te zetten. Doorgestreepte komen niet meer voor, niet in de app en niet op het bureaublad.|Kliknij emotkę, aby ją wyłączyć. Przekreślone już się nie pojawią ani w aplikacji, ani na pulpicie.|Kapatmak için bir ifadeye tıkla. Üstü çizili olanlar artık ne uygulamada ne de masaüstünde görünür.
 allon|Alle wieder an|All on again|Activar todos|Tout réactiver|Riattiva tutti|Ativar todos|Alles weer aan|Włącz wszystkie|Hepsini aç

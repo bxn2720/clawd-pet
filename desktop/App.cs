@@ -320,10 +320,10 @@ class Reply
             row = Ui.Row(words, delegate {
                 if (!q.Multi) { picked[now].Clear(); picked[now].Add(label); own[now] = ""; next(); return; }
                 if (!picked[now].Remove(label)) picked[now].Add(label);
-                row.BorderBrush = picked[now].Contains(label) ? Ui.Accent : Ui.Line;
+                row.BorderBrush = picked[now].Contains(label) ? Ui.Title : Ui.Line;
             });
             // Back at a question, what was chosen is still marked.
-            if (picked[now].Contains(label)) row.BorderBrush = Ui.Accent;
+            if (picked[now].Contains(label)) row.BorderBrush = Ui.Title;
             row.Margin = new Thickness(0, 8, 0, 0);
             if (option[2] != "") row.ToolTip = new TextBlock { Text = option[2], FontFamily = new FontFamily("Consolas"), MaxWidth = 600 };
             to.Children.Add(row);
@@ -336,7 +336,7 @@ class Reply
         // Of several answers one's own is one more; else it takes the place of the chosen one.
         Action send = delegate { if (!q.Multi && box.Text.Trim() != "") picked[now].Clear(); next(); };
         box.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; send(); } };
-        var go = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(8), Margin = new Thickness(8, 0, 0, 0), Child = Ui.Press(q.Multi ? L.T("done") : L.T("send"), send, Brushes.White, new Thickness(12, 6, 12, 6)) };
+        var go = new Border { Background = Ui.Accent, CornerRadius = new CornerRadius(8), Margin = new Thickness(8, 0, 0, 0), Child = Ui.Press(q.Multi ? L.T("done") : L.T("send"), send, Ui.On, new Thickness(12, 6, 12, 6)) };
         DockPanel.SetDock(go, Dock.Right);
         line.Children.Add(go);
         line.Children.Add(box);
@@ -347,8 +347,6 @@ class Reply
 /// The speech bubble: a question with its answers, or a word that Claude waits.
 class Bubble : Window
 {
-    static Brush B(string c) { return (Brush)new BrushConverter().ConvertFromString(c); }
-    static readonly Brush Ink = B("#F0EBE1"), Dim = B("#A8A297"), Card = B("#30302E"), Line = B("#55534E"), Accent = B("#D97757"), Lift = B("#45433F");
     readonly StackPanel body = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
     public string Key = "";
     public Action<Dictionary<string, string>> OnAnswer = delegate { };
@@ -359,37 +357,28 @@ class Bubble : Window
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.Height; Width = 400; Title = "Clawd";
-        FontFamily = new FontFamily("Segoe UI"); FontSize = 14; Foreground = Ink;
-        Content = new Border {
-            Background = Card, BorderBrush = Accent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(14),
+        FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
+        var frame = new Border {
+            BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(14),
             Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 560, Content = body },
         };
+        Content = frame;
+        Ui.Dress(this, frame);
+        Ui.Changed += delegate { Ui.Dress(this, frame); };
     }
 
-    static TextBlock Label(string t, Brush b, double size, bool bold)
-    {
-        return new TextBlock { Text = t, Foreground = b, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
-    }
-
-    static Border Row(UIElement inside, Action press)
-    {
-        var r = new Border { Child = inside, Background = Card, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), Cursor = Cursors.Hand };
-        r.MouseEnter += delegate { r.Background = Lift; };
-        r.MouseLeave += delegate { r.Background = Card; };
-        r.MouseLeftButtonUp += delegate { press(); };
-        return r;
-    }
+    static Border Row(UIElement inside, Action press) { var r = Ui.Row(inside, press); r.Margin = new Thickness(0, 8, 0, 0); return r; }
 
     void Head(string title, Action back = null)
     {
         body.Children.Clear();
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-        var x = new Border { Background = Brushes.Transparent, Cursor = Cursors.Hand, Padding = new Thickness(8, 0, 0, 0), Child = Label("\u2715", Dim, 13, false), ToolTip = L.T("hide") };
+        var x = new Border { Background = Brushes.Transparent, Cursor = Cursors.Hand, Padding = new Thickness(8, 0, 0, 0), Child = Ui.Label("\u2715", Ui.Dim, 13, false), ToolTip = L.T("hide") };
         x.MouseLeftButtonUp += delegate { OnDismiss(); };
         DockPanel.SetDock(x, Dock.Right);
         top.Children.Add(x);
         if (back != null) { var b = Ui.Press("\u2039  " + L.T("back"), back); b.Padding = new Thickness(0, 0, 14, 0); DockPanel.SetDock(b, Dock.Left); top.Children.Add(b); }
-        top.Children.Add(Label(title, Accent, 12.5, true));
+        top.Children.Add(Ui.Label(title, Ui.Title, 12.5, true));
         body.Children.Add(top);
     }
 
@@ -405,8 +394,8 @@ class Bubble : Window
     {
         Key = "permission";
         Head(L.T("waiting"));
-        body.Children.Add(Label(L.T("permission"), Ink, 15, true));
-        body.Children.Add(Row(Label(L.T("switch"), Ink, 14, true), Native.ShowClaude));
+        body.Children.Add(Ui.Label(L.T("permission"), Ui.Ink, 15, true));
+        body.Children.Add(Row(Ui.Label(L.T("switch"), Ui.Ink, 14, true), Native.ShowClaude));
     }
 
     /// The question at the end of an answer; once you go there he has done his part.
@@ -414,8 +403,8 @@ class Bubble : Window
     {
         Key = w.Id;
         Head(L.T("question"));
-        body.Children.Add(Label(w.Text, Ink, 15, true));
-        body.Children.Add(Row(Label(L.T("switch"), Ink, 14, true), delegate { Native.ShowClaude(); OnDismiss(); }));
+        body.Children.Add(Ui.Label(w.Text, Ui.Ink, 15, true));
+        body.Children.Add(Row(Ui.Label(L.T("switch"), Ui.Ink, 14, true), delegate { Native.ShowClaude(); OnDismiss(); }));
     }
 
     protected override void OnClosing(CancelEventArgs e) { if (!App.Quitting) { e.Cancel = true; OnDismiss(); } }
@@ -650,7 +639,8 @@ static class Skin
 static class Muted
 {
     public static readonly string[][] Groups = {
-        new[] { "emotes", "flip party wave dance breakdance hula happy love train watch game hat cocoa sad startle" },
+        new[] { "emotes", "flip party wave dance breakdance hula happy love sad startle" },
+        new[] { "hobby", "guitar skate jetpack magic juggle paint gum pizza cocoa train watch game hat" },
         new[] { "move", "walk crab stretch look yawn sleep" },
         new[] { "work", "type code pc matrix think search cook carry" } };
     static string file, was = "";
@@ -713,14 +703,18 @@ class PetWindow : Window
     Point grip;
     Point? stand;
 
+    // Windows wakes a timer every 15.6 ms: with 15 he moves at 62 frames a second, with 20
+    // at 31 and with 40 at 21.
+    const double Swift = 15;
+
     public PetWindow(string dir)
     {
         link = new Link(dir);
         InFull.Load(dir); InStep.Load(dir); Call.Load(dir);
-        Skin.Load(dir);
+        Skin.Load(dir); Wear.Load(dir); Ui.Load(dir);
         Muted.Load(dir);
         world.Off = Muted.Off;
-        Muted.Changed = delegate { ContextMenu = Menu(); };
+        Muted.Changed = Wear.Changed = delegate { ContextMenu = Menu(); };
         link.OnEmote = pet.Play;
         sizeFile = Path.Combine(dir, "groesse.txt");
         double size;
@@ -786,11 +780,12 @@ class PetWindow : Window
         LostMouseCapture += delegate { if (held) { held = false; LetGo(); } pressed = false; };
         ContextMenuOpening += delegate { Native.SetForegroundWindow(new WindowInteropHelper(this).Handle); };
 
-        var tick = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) };
+        var tick = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(Swift) };
         tick.Tick += delegate {
             Tick();
-            // Quick while he moves, unhurried while he only breathes or types.
-            var pace = TimeSpan.FromMilliseconds(world.Chute ? 20 : held || world.Falling || pet.Act != "" && pet.Act != "watch" && pet.Act != "game" ? 40 : pet.Asleep ? 120 : 80);
+            // Quick while he moves, unhurried while he only breathes or types, and beside a game
+            // or a film, which need the computer more than he does.
+            var pace = TimeSpan.FromMilliseconds(held || world.Falling || pet.Act != "" && pet.Act != "watch" && pet.Act != "game" ? Swift : pet.Asleep ? 40 : 20);
             if (tick.Interval != pace) tick.Interval = pace;
         };
         tick.Start();
@@ -912,8 +907,7 @@ class PetWindow : Window
         pet.Step(ms, world);
         Place();
         if (hidden) return;
-        var frame = pet.Frame();
-        if (!frame.SequenceEqual(view.Frame)) { view.Frame = frame; view.InvalidateVisual(); }
+        view.Show(pet.Frame());
         if (bubble.IsVisible) PlaceAbove(bubble);
         if (panel.IsVisible) PlaceAbove(panel);
     }
@@ -929,7 +923,7 @@ class PetWindow : Window
         if (!link.Permission) permissionSeen = false;
 
         Whereabouts.Look();
-        Skin.Look();
+        Skin.Look(); Wear.Look();
         Muted.Look();
         bool covered = Native.Covered(HisScreen());
         bool calls = world.Asking || world.Permission && !permissionSeen;
@@ -992,7 +986,7 @@ class PetWindow : Window
         var area = Here();
         double left = pet.X * view.Scale - w.ActualWidth / 2;
         w.Left = Math.Max(area.Left + 8, Math.Min(area.Right - w.ActualWidth - 8, left));
-        w.Top = Math.Max(area.Top + 8, footY - 18 * view.Scale - w.ActualHeight);
+        w.Top = Math.Max(area.Top + 8, footY - (18 + Pet.Above) * view.Scale - w.ActualHeight);
     }
 
     ContextMenu Menu()
@@ -1008,7 +1002,7 @@ class PetWindow : Window
         // Always above him, never on him, wherever on him the click was.
         m.Placement = PlacementMode.Custom;
         m.CustomPopupPlacementCallback = (menu, him, offset) => new[] {
-            new CustomPopupPlacement(new Point((him.Width - menu.Width) / 2, him.Height * (1 - 15.0 / PetView.H) - menu.Height), PopupPrimaryAxis.Horizontal) };
+            new CustomPopupPlacement(new Point((him.Width - menu.Width) / 2, him.Height * (1 - (15 + Pet.Above) / PetView.H) - menu.Height), PopupPrimaryAxis.Horizontal) };
         Action<ItemsControl, string, Action> add = (to, name, run) => {
             var i = new MenuItem { Header = name };
             i.Click += delegate { run(); };
@@ -1022,6 +1016,18 @@ class PetWindow : Window
             m.Items.Add(g);
         };
         foreach (var one in Muted.Groups) group(one[0], one[1]);
+        var clothes = new MenuItem { Header = L.T("clothes") };
+        foreach (var k in Wear.Kinds)
+        {
+            if (clothes.Items.Count > 0) clothes.Items.Add(new Separator());
+            foreach (var one in k[1].Split(' '))
+            {
+                string id = one;
+                add(clothes, L.T(id), delegate { Wear.Set(id); });
+                ((MenuItem)clothes.Items[clothes.Items.Count - 1]).IsChecked = Wear.Is(id);
+            }
+        }
+        m.Items.Add(clothes);
         m.Items.Add(new Separator());
         add(m, L.T("menusessions"), delegate { panel.Open(); PlaceAbove(panel); });
         var sizes = new MenuItem { Header = L.T("size") };
