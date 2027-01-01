@@ -100,6 +100,22 @@ test('companions, his birthday and how lively he is come from the desktop', asyn
   expect(await run('ladybug')).toBe('Clawd − ladybug')
   expect((await looks()).includes('#D9434B')).toBe(false)
 
+  // The person's own Minecraft figure: only once there is one, and what is broken is not drawn.
+  expect(await run('skin')).toContain('Minecraft')
+  expect(files.get(`${ROOT}begleiter.txt`)).toBe('')
+  const row = (color: string, n = 8) => color.repeat(n)
+  const picture = [...Array(8).fill(row('ECB48C')), ...Array(7).fill(`......${row('3C9C5C', 6)}......`)].join('/')
+  files.set(`${ROOT}skin.txt`, Array(4).fill(picture).join('\r\n'))
+  expect(await run('skin')).toBe('Clawd + skin')
+  const withHim = await looks()
+  expect(withHim).toContain('#3C9C5C')
+  expect(withHim).toContain('#ECB48C')
+  files.set(`${ROOT}skin.txt`, 'broken')
+  await clock.advance(1500)
+  const without = await looks()
+  expect(without.includes('#3C9C5C') || without.includes('undefined') || without.includes('NaN')).toBe(false)
+  expect(await run('skin')).toBe('Clawd − skin')
+
   files.set(`${ROOT}geburtstage.txt`, '03-09 you')
   await clock.advance(1500)
   expect(toasts.join()).toContain('Alles Gute')

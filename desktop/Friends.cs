@@ -1,4 +1,4 @@
-// Who comes along with him: ten small companions, up to three at a time. They walk or fly
+// Who comes along with him: ten small companions and the person's own Minecraft figure, up to three at a time. They walk or fly
 // after him, sit down when nothing goes on, and hop when he shows something. Written in the
 // words of Stage.cs, because twin.pl makes the app's hooks/more.js out of this file, too.
 using System;
@@ -43,6 +43,7 @@ partial class Pet
     void Companion(string id, double x, double y, int face, int step)
     {
         if (id == "mini") Mini(x, y, 0.5, Sprite.Body, "open", step % 2 == 0 ? 0 : 1, step > 1 ? 2 : step);
+        else if (id == "skin") Figure(x, y, face, step);
         else Art(Creature(id, step), x, y, 2 / 3.0, face < 0);
     }
 
@@ -83,8 +84,8 @@ partial class Pet
             f.At = f.At + (here - f.At) * Min(1, ms / 120);
             f.High = 1.5 + Sin(T / 160 + i * 2) * 1.2;
             f.Walks = false;
-            Companion(f.Id, f.At - X, -f.High, f.Face, I(T / 80) % 2);
-            Landing(f.At - X, -f.High - 4.5);
+            Companion(f.Id, f.At - X, -f.High, f.Face, f.Id == "skin" ? 3 : I(T / 80) % 2);
+            Landing(f.At - X, -f.High - (f.Id == "skin" ? 7.5 : 4.5));
             return;
         }
         if (T > f.Next)
@@ -106,6 +107,7 @@ partial class Pet
         if (f.Walks && (f.Id == "frog" || f.Id == "chick")) up = Abs(Sin(T / (f.Id == "frog" ? 110 : 75))) * (f.Id == "frog" ? 2.4 : 0.6);
         f.High = f.High > up + 0.3 && f.High > 0.3 ? Max(up, f.High - ms * 0.03) : up;
         int step = f.Walks ? I(T / (f.Id == "snail" || f.Id == "caterpillar" ? 240 : 120)) % 2 : f.Id == "mini" ? 2 : 0;
+        if (f.Id == "skin") step = f.Walks ? 1 + I(T / 150) % 2 : f.High > 0.3 ? 3 : 0;
         Companion(f.Id, f.At - X, -f.High, f.Face, step);
     }
 

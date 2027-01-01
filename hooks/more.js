@@ -74,6 +74,27 @@ function Art(rows, x, y, z, isMirrored) {
   })
 }
 
+/** The person's own Minecraft figure, as desktop/Steve.cs wrote it down. */
+let figure = { text: '', frames: [] }
+function Figure(x, y, face, frame) {
+  const text = S.props.figure ?? ''
+  if (text !== figure.text) figure = { text, frames: text.split('\n').map(one => one.split('/').map(row => row.match(/.{6}/g) ?? [])) }
+  const rows = figure.frames[frame]
+  if (!text || !rows) return
+  const z = 0.5
+  const isMirrored = face < 0 && (frame === 1 || frame === 2)
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] === '......') continue
+      let n = 1
+      while (row[i + n] === row[i]) n++
+      const at = (i - row.length / 2) * z
+      F(x + (isMirrored ? -at - n * z : at), y + (j - rows.length) * z, n * z, z, `#${row[i]}`)
+      i += n - 1
+    }
+  })
+}
+
 const Eyes = how => (pose.eyes = how)
 const LookAt = (x, y) => (pose.look = { x, y })
 const Mouth = size => (pose.mouth = size)
@@ -168,7 +189,7 @@ export function together(s, where, ids) {
   return s.friends.map((f, i) => {
     layer = []
     Follow(f, i, s.ms)
-    return { at: f.At, high: f.High, pixels: layer }
+    return { at: f.At, top: f.High + (f.Id === 'skin' ? 8.5 : 5), pixels: layer }
   })
 }
 
@@ -1443,6 +1464,7 @@ function Creature(id, step) {
 // One of them with his feet at `x` and `y`, looking to the right where `face` is 1.
 function Companion(id, x, y, face, step) {
     if (id === "mini") Mini(x, y, 0.5, BODY, "open", step % 2 === 0 ? 0 : 1, step > 1 ? 2 : step)
+    else if (id === "skin") Figure(x, y, face, step)
     else Art(Creature(id, step), x, y, 2 / 3, face < 0)
 }
 
@@ -1480,8 +1502,8 @@ function Follow(f, i, ms) {
         f.At = f.At + (here - f.At) * Min(1, ms / 120)
         f.High = 1.5 + Sin(T / 160 + i * 2) * 1.2
         f.Walks = false
-        Companion(f.Id, f.At - X, -f.High, f.Face, I(T / 80) % 2)
-        Landing(f.At - X, -f.High - 4.5)
+        Companion(f.Id, f.At - X, -f.High, f.Face, f.Id === "skin" ? 3 : I(T / 80) % 2)
+        Landing(f.At - X, -f.High - (f.Id === "skin" ? 7.5 : 4.5))
         return
     }
     if (T > f.Next) {
@@ -1501,6 +1523,7 @@ function Follow(f, i, ms) {
     if (f.Walks && (f.Id === "frog" || f.Id === "chick")) up = Abs(Sin(T / (f.Id === "frog" ? 110 : 75))) * (f.Id === "frog" ? 2.4 : 0.6)
     f.High = f.High > up + 0.3 && f.High > 0.3 ? Max(up, f.High - ms * 0.03) : up
     let step = f.Walks ? I(T / (f.Id === "snail" || f.Id === "caterpillar" ? 240 : 120)) % 2 : f.Id === "mini" ? 2 : 0
+    if (f.Id === "skin") step = f.Walks ? 1 + I(T / 150) % 2 : f.High > 0.3 ? 3 : 0
     Companion(f.Id, f.At - X, -f.High, f.Face, step)
 }
 

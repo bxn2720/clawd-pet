@@ -134,6 +134,9 @@ const congratulate = async ($: EngineInterface, today: ReturnType<typeof birthda
 
 let isPlacing = false
 /** Where the person wants him, in which colour and clothes, and what he shall not do: the desktop's window and `/clawd` write the same files. */
+/** Four pictures of the person's Minecraft figure, each its rows of colours. */
+const FIGURE = /^(?:(?:[0-9A-F]{6}|\.{6}|\/){1,400}(?:\n|$)){4}$/
+
 const place = async ($: EngineInterface) => {
   if (isPlacing) return
   isPlacing = true
@@ -145,6 +148,8 @@ const place = async ($: EngineInterface) => {
     const isOwn = (await note('gleich')) === 'off'
     const [muted, worn, along, pace, frames, days] = [await note('aus'), await note('kleidung'), await note('begleiter'), await note('lebhaft'), await note('fps'), await note('geburtstage')]
     const today = birthdays(days, new Date(await $.clock.now()))
+    const friends = along.split(' ').filter(id => id in FRIENDS).slice(0, 3).join(' ')
+    const drawn = friends.split(' ').includes('skin') ? (await note('skin')).replaceAll('\r', '') : ''
     await update($, show, s => {
       const now: Show = {
         ...s,
@@ -153,7 +158,8 @@ const place = async ($: EngineInterface) => {
         color: /^#[0-9A-F]{6}$/.test(left) ? left : (s.color ?? ORANGE),
         off: /^[a-z ]*$/.test(muted) ? muted : (s.off ?? ''),
         wear: /^[a-z ]*$/.test(worn) ? worn : (s.wear ?? ''),
-        friends: along.split(' ').filter(id => id in FRIENDS).slice(0, 3).join(' '),
+        friends,
+        figure: FIGURE.test(drawn) ? drawn : '',
         lively: /^\d{1,4} \d{1,4}$/.test(pace) ? pace : '',
         fps: Number(/^\d{2,3}$/.exec(frames)?.[0] ?? 60),
         isBirthday: today.some(day => day.who !== 'name'),
@@ -278,6 +284,7 @@ export const register: Register = (on, options) => {
     }
     const friend = emoteOf(FRIENDS, word)
     if (friend !== undefined && (await find($))) {
+      if (friend === 'skin' && !(await $.fs.exists(`${root}/skin.txt`))) return { text: say.noSkin }
       await place($)
       const now = joined(((await read($, show)).friends ?? '').split(' ').filter(Boolean), friend)
       await $.fs.write(`${root}/begleiter.txt`, now.join(' '))
@@ -444,7 +451,7 @@ export const register: Register = (on, options) => {
     if (columns < 20 || rows < 6) {
       return next(e)
     }
-    const { emote, nonce, activity, work, codeSince, isAway, isOwn, color, wear, off, friends, lively, fps, isBirthday } = await read($, show)
+    const { emote, nonce, activity, work, codeSince, isAway, isOwn, color, wear, off, friends, figure, lively, fps, isBirthday } = await read($, show)
     if (isAway) {
       return next(e)
     }
@@ -469,6 +476,7 @@ export const register: Register = (on, options) => {
               wear: wear ?? '',
               off: off ?? '',
               friends: friends ?? '',
+              figure: figure ?? '',
               lively: lively ?? '',
               fps: fps ?? 60,
               isBirthday: isBirthday ?? false,

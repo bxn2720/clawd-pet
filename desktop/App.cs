@@ -759,6 +759,7 @@ class PetWindow : Window
         panel.OnSent = delegate { pet.Play("happy"); };
         panel.OnAnswer = (id, a) => { link.Answer(id, a); pet.Play("happy"); };
         panel.Shown = () => Hertz.Of(HisScreen().DeviceName);
+        Panel.Receive(this, png => { if (!Steve.Take(png)) panel.TakeSkin(null); });
         panel.Perform = Perform; panel.Fall = LetFall;
         panel.OwnWindow = delegate { OpenOwn(dir); };
         panel.IsVisibleChanged += delegate { aside = false; };
@@ -1339,7 +1340,7 @@ class PetWindow : Window
         }
         m.Items.Add(clothes);
         var friends = new MenuItem { Header = L.T("companions") };
-        foreach (var one in Companions.All)
+        foreach (var one in Companions.All.Where(c => c != "skin" || Steve.Has))
         {
             string id = one;
             add(friends, L.T(id), delegate { Companions.Set(id); });

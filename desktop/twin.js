@@ -74,6 +74,27 @@ function Art(rows, x, y, z, isMirrored) {
   })
 }
 
+/** The person's own Minecraft figure, as desktop/Steve.cs wrote it down. */
+let figure = { text: '', frames: [] }
+function Figure(x, y, face, frame) {
+  const text = S.props.figure ?? ''
+  if (text !== figure.text) figure = { text, frames: text.split('\n').map(one => one.split('/').map(row => row.match(/.{6}/g) ?? [])) }
+  const rows = figure.frames[frame]
+  if (!text || !rows) return
+  const z = 0.5
+  const isMirrored = face < 0 && (frame === 1 || frame === 2)
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] === '......') continue
+      let n = 1
+      while (row[i + n] === row[i]) n++
+      const at = (i - row.length / 2) * z
+      F(x + (isMirrored ? -at - n * z : at), y + (j - rows.length) * z, n * z, z, `#${row[i]}`)
+      i += n - 1
+    }
+  })
+}
+
 const Eyes = how => (pose.eyes = how)
 const LookAt = (x, y) => (pose.look = { x, y })
 const Mouth = size => (pose.mouth = size)
@@ -168,7 +189,7 @@ export function together(s, where, ids) {
   return s.friends.map((f, i) => {
     layer = []
     Follow(f, i, s.ms)
-    return { at: f.At, high: f.High, pixels: layer }
+    return { at: f.At, top: f.High + (f.Id === 'skin' ? 8.5 : 5), pixels: layer }
   })
 }
 

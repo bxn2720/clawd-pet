@@ -20,6 +20,8 @@ export type Show = {
   off?: string
   /** Who comes along with him, as "ladybug bee". */
   friends?: string
+  /** The person's own Minecraft figure, as desktop/Steve.cs wrote it: four pictures, a line each. */
+  figure?: string
   /** How many seconds lie between two emotes of his own, as "60 295"; "0 0" is never. */
   lively?: string
   /** How many pictures a second he moves with. */

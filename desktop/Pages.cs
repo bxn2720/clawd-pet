@@ -26,7 +26,7 @@ partial class Panel
     public Func<int> Shown = () => 60; // pictures a second his screen can show
 
     /// That page, as its two tabs are called.
-    public void Go(string first, string second) { tab = first; if (second != "") under[first] = second; ShowList(); }
+    public void Go(string first, string second) { wrong = false; tab = first; if (second != "") under[first] = second; ShowList(); }
 
     /// The page he is on, drawn anew where it was scrolled to.
     void Again() { double at = scroll.VerticalOffset; ShowList(); scroll.UpdateLayout(); scroll.ScrollToVerticalOffset(at); }
@@ -113,7 +113,7 @@ partial class Panel
     {
         Hint(L.T("companionhint"));
         var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        foreach (var one in Companions.All)
+        foreach (var one in Companions.All.Where(c => c != "skin"))
         {
             string id = one;
             bool on = Companions.Is(id);
@@ -126,6 +126,7 @@ partial class Panel
             row.Children.Add(Tile(id, inside, 77, on, delegate { Companions.Set(id); Again(); }));
         }
         list.Children.Add(row);
+        Figure();
         if (Companions.Now.Length > 0) Under(Chip(L.T("nocompanion"), false, delegate { Companions.Clear(); Again(); }));
     }
 
@@ -136,6 +137,69 @@ partial class Panel
         tile.MouseLeave += delegate { if (!on) tile.Background = Brushes.Transparent; };
         tile.MouseLeftButtonUp += delegate { press(); };
         return tile;
+    }
+
+    // ---- the person's own Minecraft figure
+
+    bool wrong; // the last picture was none
+
+    /// The file the person chose, or null.
+    public static Func<Window, string> PickPng = over => {
+        using (var d = new System.Windows.Forms.OpenFileDialog { Filter = "PNG|*.png", Title = L.T("skinpick") })
+            return d.ShowDialog(new Handle(new System.Windows.Interop.WindowInteropHelper(over).Handle)) == System.Windows.Forms.DialogResult.OK ? d.FileName : null;
+    };
+
+    /// A PNG that was chosen, dropped or pasted: he comes along, or it says why not.
+    public void TakeSkin(byte[] png)
+    {
+        bool none = !Steve.Take(png);
+        if (!IsVisible) Open();
+        if (tab != "tablook" || under[tab] != "companions") Go("tablook", "companions");
+        wrong = none;
+        Again();
+    }
+
+    /// Pictures can be dropped on this window.
+    public static void Receive(Window on, Action<byte[]> take)
+    {
+        on.AllowDrop = true;
+        on.DragOver += (s, e) => {
+            e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("PNG") || e.Data.GetDataPresent(DataFormats.Bitmap) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
+        on.Drop += (s, e) => { e.Handled = true; take(Steve.From(e.Data)); };
+    }
+
+    void Figure()
+    {
+        Title_(L.T("skintitle"));
+        var row = new DockPanel();
+        Action pick = delegate { var file = PickPng(this); if (file != null) TakeSkin(Steve.Load(file)); };
+        bool on = Steve.Has && Companions.Is("skin");
+        var inside = new StackPanel();
+        if (Steve.Has)
+        {
+            var him = new Portrait { Of = Pet.Portrait("skin"), Scale = 4, Width = 66, Height = 36 };
+            RenderOptions.SetEdgeMode(him, EdgeMode.Aliased);
+            inside.Children.Add(him);
+        }
+        else inside.Children.Add(new TextBlock { Text = "+", FontSize = 24, Foreground = Ui.Dim, Height = 36, TextAlignment = TextAlignment.Center });
+        var name = Ui.Label(L.T("skin"), on ? Ui.Ink : Ui.Dim, 11, on); name.TextAlignment = TextAlignment.Center; name.Margin = new Thickness(0, 4, 0, 0);
+        inside.Children.Add(name);
+        var tile = Tile("skin", inside, 77, on, delegate { if (Steve.Has) { Companions.Set("skin"); Again(); } else pick(); });
+        tile.VerticalAlignment = VerticalAlignment.Top;
+        DockPanel.SetDock(tile, Dock.Left);
+        row.Children.Add(tile);
+        var beside = new StackPanel { Margin = new Thickness(7, 0, 0, 0) };
+        var hint = Ui.Label(L.T("skinhint"), Ui.Dim, 12.5, false); hint.Margin = new Thickness(0, 0, 6, 6);
+        beside.Children.Add(hint);
+        if (wrong) { var no = Ui.Label(L.T("noskin"), Ui.Title, 12.5, true); no.Margin = new Thickness(0, 0, 6, 6); beside.Children.Add(no); }
+        var chips = new WrapPanel();
+        chips.Children.Add(Chip(L.T(Steve.Has ? "skinother" : "skinpick"), !Steve.Has, pick));
+        if (Steve.Has) chips.Children.Add(Chip(L.T("skinforget"), false, delegate { Steve.Forget(); wrong = false; Again(); }));
+        beside.Children.Add(chips);
+        row.Children.Add(beside);
+        list.Children.Add(row);
     }
 
     void Under(UIElement what) { foot.Children.Add(new Border { Child = what, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) }); }

@@ -146,6 +146,26 @@ partial class Pet
 
     /// 1 or -1 on his way somewhere, else 0.
     int Heading() { return Going ? walkTo > X ? 1 : -1 : 0; }
+    /// The person's own figure out of Steve.cs: 0 stands, 1 and 2 walk, 3 has his arms up.
+    void Figure(double x, double y, int face, int frame)
+    {
+        if (!Steve.Has) return;
+        const double z = 0.5;
+        var rows = Steve.Frames[frame];
+        bool mirrored = face < 0 && (frame == 1 || frame == 2);
+        for (int j = 0; j < rows.Length; j++)
+            for (int i = 0; i < rows[j].Length; i++)
+            {
+                string c = rows[j][i];
+                if (c == null) continue;
+                int n = 1;
+                while (i + n < rows[j].Length && rows[j][i + n] == c) n++;
+                double at = (i - rows[j].Length / 2.0) * z;
+                F(x + (mirrored ? -at - n * z : at), y + (j - rows.Length) * z, n * z, z, c);
+                i += n - 1;
+            }
+    }
+
     /// He is in somebody's hand, or falls.
     bool Shaken() { return world.Held || world.Falling; }
     bool Performing() { return Act != "" && !Going && Act != "yawn" && Act != "watch" && Act != "game"; }

@@ -61,7 +61,11 @@ partial class Panel : Window
         Content = all;
         top.SizeChanged += delegate { Stretch(); }; foot.SizeChanged += delegate { Stretch(); }; SizeChanged += delegate { Stretch(); };
         IsVisibleChanged += delegate { if (!IsVisible) Hush(); };
-        PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Hide(); e.Handled = true; } };
+        PreviewKeyDown += (s, e) => {
+            if (e.Key == Key.Escape) { Hide(); e.Handled = true; }
+            if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && tab == "tablook" && under[tab] == "companions") { e.Handled = true; TakeSkin(Steve.From(Clipboard.GetDataObject())); }
+        };
+        Receive(this, TakeSkin);
     }
 
     public void Open()

@@ -37,7 +37,7 @@ class Note
 static class Companions
 {
     public const int Most = 3;
-    public static readonly string[] All = "ladybug beetle bee butterfly firefly snail caterpillar frog chick mini".Split(' ');
+    public static readonly string[] All = "ladybug beetle bee butterfly firefly snail caterpillar frog chick mini skin".Split(' ');
     public static string[] Now = { };
     public static Action Changed = delegate { };
     public static readonly Note Note = new Note("begleiter.txt", t => { Now = t.Split(' ').Where(All.Contains).Distinct().Take(Most).ToArray(); Changed(); });
@@ -152,7 +152,7 @@ static class Birthdays
 
 static class Wishes
 {
-    static readonly Note[] All = { Companions.Note, Chutes.Note, Lively.Note, Smooth.Note, Hops.Note, Sits.Note, Birthdays.Note };
+    static readonly Note[] All = { Steve.Note, Companions.Note, Chutes.Note, Lively.Note, Smooth.Note, Hops.Note, Sits.Note, Birthdays.Note };
     public static void Load(string dir) { foreach (var n in All) n.Load(dir); }
     public static void Look() { foreach (var n in All) n.Look(); }
 }

@@ -538,7 +538,7 @@ function step(s, world, ms) {
 
   animate(s, world)
   // Where something is written his companions make themselves scarce.
-  s.company = together(s, world, (p.friends ?? '').split(' ').filter(Boolean)).filter(f => isFree(s, f.at, world, [4, 4, f.high + 5]))
+  s.company = together(s, world, (p.friends ?? '').split(' ').filter(Boolean)).filter(f => isFree(s, f.at, world, [4, 4, f.top]))
 
   // Behind him, but never over what is written there.
   const since = wetSince(s)
