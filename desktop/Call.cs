@@ -2,9 +2,11 @@
 // "bye, Claude", closes it. The recogniser of Windows
 // that does it works on the PC alone: it needs no network, and nothing it hears is kept.
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Speech.Recognition;
 using System.Speech.Recognition.SrgsGrammar;
 using System.Threading;
@@ -29,6 +31,114 @@ static class Call
 
     public static void Set(bool on) { On = on; Why = ""; File.WriteAllText(file, on ? "on" : "off"); }
     public static void SetDictates(bool on) { Dictates = on; File.WriteAllText(dictate, on ? "on" : "off"); }
+}
+
+/// Whether the person talks with the Claude app. It starts when the app records, and it goes on
+/// while the app answers out loud, in case it closes the microphone for that.
+class Turns
+{
+    public const double After = 4000, Answer = 120000; // a breath between two turns; the longest answer
+    double heard, recorded;
+    public bool On { get; private set; }
+
+    public bool Next(bool records, bool sounds, double now)
+    {
+        if (records) heard = recorded = now;
+        else if (On && sounds && now - recorded < Answer) heard = now;
+        return On = records || On && now - heard < After;
+    }
+}
+
+/// The voice mode of the Claude app and its dictation: there "Claude" is said to the app and not
+/// to him. Windows knows which program records; what it records nobody asks here.
+static class AppTalk
+{
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Devices { }
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDevices { [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out IDeviceList all); }
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDeviceList { [PreserveSig] int GetCount(out int n); [PreserveSig] int Item(int i, out IDevice d); }
+    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDevice { [PreserveSig] int Activate(ref Guid id, int context, IntPtr with, [MarshalAs(UnmanagedType.IUnknown)] out object what); }
+    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISessions { [PreserveSig] int Control(); [PreserveSig] int Volume(); [PreserveSig] int GetSessionEnumerator(out ISessionList all); }
+    [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISessionList { [PreserveSig] int GetCount(out int n); [PreserveSig] int GetSession(int i, [MarshalAs(UnmanagedType.IUnknown)] out object s); }
+    [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISession
+    {
+        [PreserveSig] int GetState(out int state);
+        [PreserveSig] int a(); [PreserveSig] int b(); [PreserveSig] int c(); [PreserveSig] int d(); [PreserveSig] int e();
+        [PreserveSig] int f(); [PreserveSig] int g(); [PreserveSig] int h(); [PreserveSig] int i(); [PreserveSig] int j();
+        [PreserveSig] int GetProcessId(out uint id);
+    }
+    [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMeter { [PreserveSig] int GetPeakValue(out float peak); }
+
+    const int Plays = 0, Records = 1;
+    static volatile bool on;
+    public static bool On { get { return on; } }
+    public static Func<bool> Recording = delegate { return Uses(Records); }, Sounding = delegate { return Uses(Plays); };
+
+    static void Free(object o) { if (o != null) Marshal.ReleaseComObject(o); }
+
+    /// Whether the Claude app records right now, or can be heard.
+    static bool Uses(int flow)
+    {
+        object devices = new Devices();
+        IDeviceList all = null;
+        try
+        {
+            int n;
+            if (((IDevices)devices).EnumAudioEndpoints(flow, 1, out all) != 0 || all.GetCount(out n) != 0) return false;
+            for (int i = 0; i < n; i++)
+            {
+                IDevice device = null; object sessions = null; ISessionList list = null;
+                try
+                {
+                    var id = typeof(ISessions).GUID;
+                    int count;
+                    if (all.Item(i, out device) != 0 || device.Activate(ref id, 23, IntPtr.Zero, out sessions) != 0) continue;
+                    if (((ISessions)sessions).GetSessionEnumerator(out list) != 0 || list.GetCount(out count) != 0) continue;
+                    for (int k = 0; k < count; k++)
+                    {
+                        object session;
+                        if (list.GetSession(k, out session) != 0) continue;
+                        try { if (Is(session, flow)) return true; } finally { Free(session); }
+                    }
+                }
+                finally { Free(list); Free(sessions); Free(device); }
+            }
+            return false;
+        }
+        finally { Free(all); Free(devices); }
+    }
+
+    static bool Is(object session, int flow)
+    {
+        int state; uint id; float peak;
+        var s = (ISession)session;
+        if (s.GetState(out state) != 0 || state != 1 || s.GetProcessId(out id) < 0 || id == 0) return false;
+        // Its sound stays open for a while after the last word, so here the loudness counts.
+        if (flow == Plays && (((IMeter)session).GetPeakValue(out peak) != 0 || peak < 0.001f)) return false;
+        return Path.GetFileName(Games.PathOf((int)id)).Equals("claude.exe", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// Only while he listens for his name at all, and off the thread that draws him.
+    public static void Watch()
+    {
+        var t = new Thread(delegate () {
+            var talk = new Turns();
+            var clock = Stopwatch.StartNew();
+            while (true)
+            {
+                try { bool records = Call.On && Recording(); on = talk.Next(records, !records && talk.On && Sounding(), clock.ElapsedMilliseconds); }
+                catch (Exception) { on = talk.Next(false, false, clock.ElapsedMilliseconds); } // a device went away: looks again
+                Thread.Sleep(500);
+            }
+        }) { IsBackground = true };
+        t.Start();
+    }
 }
 
 interface ICaller

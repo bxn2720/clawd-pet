@@ -67,7 +67,7 @@ static class Games
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int how, StringBuilder s, ref int n);
 
     /// Only the name is asked for, nothing of the game is touched.
-    static string PathOf(int id)
+    public static string PathOf(int id)
     {
         var h = OpenProcess(0x1000, false, id);
         if (h == IntPtr.Zero) return "";

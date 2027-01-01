@@ -60,7 +60,7 @@ Call him by the name, "Claude", "Hey Claude" or "Hello Claude", and he waves and
 
 Say "Claude" once more, or "Bye Claude" (in German "Tschüss Claude"), and his window closes again, without a click. That works as well when you opened it with the mouse wheel. Where you have begun to write something in it, only the goodbye closes it, so that nothing you wrote is lost by mistake.
 
-This is off at first, because the microphone stays on for it. Switch on "Listens for 'Claude'" in his window; a second switch below it says whether the dictation starts by itself or the chat only opens. He listens on your PC alone, with the speech recognition that comes with Windows, and nothing he hears is kept or sent. He does not listen while you dictate or talk to him, nor while a game or a film fills the screen, except to close his window if it is still open there.
+This is off at first, because the microphone stays on for it. Switch on "Listens for 'Claude'" in his window; a second switch below it says whether the dictation starts by itself or the chat only opens. He listens on your PC alone, with the speech recognition that comes with Windows, and nothing he hears is kept or sent. He does not listen while you dictate or talk to him, nor while the Claude app itself records: in its voice mode you can say "Claude" without calling him as well, and a few seconds after that he listens again. For this he asks Windows only whether the Claude app is recording or can be heard, not what is said. Nor does he listen while a game or a film fills the screen, except to close his window if it is still open there.
 
 ## Talk to him
 

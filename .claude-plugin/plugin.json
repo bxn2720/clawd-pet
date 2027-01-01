@@ -1,6 +1,6 @@
 {
   "name": "clawd",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Clawd lives on the prompt box: he blinks, sleeps, does backflips, celebrates with confetti and brings you Claude's questions. / Clawd lebt auf dem Eingabefeld.",
   "types": "./types/index.d.ts",
   "userConfig": {
