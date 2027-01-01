@@ -64,6 +64,31 @@ pirate|Pirat|Pirate|Pirata|Pirate|Pirata|Pirata|Piraat|Pirat|Korsan
 viking|Wikinger|Viking|Vikingo|Viking|Vichingo|Viking|Viking|Wiking|Viking
 phones|Kopf­hörer|Head­phones|Cascos|Casque|Cuffie|Fones|Kop­telefoon|Słuchawki|Kulaklık
 halo|Heiligen­schein|Halo|Aureola|Auréole|Aureola|Auréola|Halo|Aureola|Hale
+helmet|Bauhelm|Hard hat|Casco|Casque|Casco|Capacete|Bouwhelm|Kask|Baret
+catears|Katze|Cat|Gato|Chat|Gatto|Gato|Kat|Kot|Kedi
+bobble|Bommel|Bobble|Pompón|Pompon|Pompon|Pompom|Pompon|Pompon|Ponpon
+chef|Koch|Chef|Chef|Toque|Chef|Chef|Kok|Kucharz|Aşçı
+bunny|Hase|Bunny|Conejo|Lapin|Coniglio|Coelho|Konijn|Królik|Tavşan
+cone|Pylon|Cone|Cono|Cône|Cono|Cone|Pylon|Pachołek|Koni
+egg|Spiegelei|Egg|Huevo|Œuf|Uovo|Ovo|Ei|Jajko|Yumurta
+beret|Barett|Beret|Boina|Béret|Basco|Boina|Alpino|Beret|Ressam
+flowers|Blumen|Flowers|Flores|Fleurs|Fiori|Flores|Bloemen|Kwiaty|Çiçek
+cheese|Käse|Cheese|Queso|Fromage|Formaggio|Queijo|Kaas|Ser|Peynir
+bucket|Eimer|Bucket|Cubo|Seau|Secchio|Balde|Emmer|Wiadro|Kova
+berry|Erdbeere|Straw­berry|Fresa|Fraise|Fragola|Morango|Aardbei|Truskawka|Çilek
+fez|Fez|Fez|Fez|Fez|Fez|Fez|Fez|Fez|Fes
+fishhat|Fisch|Fish|Pez|Poisson|Pesce|Peixe|Vis|Ryba|Balık
+pumpkin|Kürbis|Pumpkin|Calabaza|Citrouille|Zucca|Abóbora|Pompoen|Dynia|Balkabağı
+froghat|Frosch|Frog|Rana|Grenouille|Rana|Sapo|Kikker|Żaba|Kurbağa
+cupcake|Cupcake|Cupcake|Cupcake|Cupcake|Cupcake|Cupcake|Cupcake|Babeczka|Kapkek
+sombrero|Sombrero|Sombrero|Mexicano|Sombrero|Sombrero|Sombrero|Sombrero|Sombrero|Meksika
+cactus|Kaktus|Cactus|Cactus|Cactus|Cactus|Cacto|Cactus|Kaktus|Kaktüs
+avocado|Avocado|Avocado|Aguacate|Avocat|Avocado|Abacate|Avocado|Awokado|Avokado
+mushroom|Pilz|Mushroom|Seta|Cham­pignon|Fungo|Cogumelo|Padden­stoel|Grzyb|Mantar
+radish|Radies­chen|Radish|Rábano|Radis|Ravanello|Rabanete|Radijs|Rzodkiew|Turp
+feelers|Fühler|Feelers|Antenas|Antennes|Antenne|Antenas|Voelspriet|Czułki|Anten
+sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Suşi
+captain|Kapitän|Captain|Capitán|Capitaine|Capitano|Capitão|Kapitein|Kapitan|Kaptan
 shades|Sonnen­brille|Shades|Gafas de sol|Lunettes de soleil|Occhiali da sole|Óculos de sol|Zonnebril|Okulary słoneczne|Güneş gözlüğü
 glasses|Brille|Glasses|Gafas|Lunettes|Occhiali|Óculos|Bril|Okulary|Gözlük
 stache|Schnurr­bart|Mous­tache|Bigote|Mous­tache|Baffi|Bigode|Snor|Wąsy|Bıyık

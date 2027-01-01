@@ -391,7 +391,7 @@ partial class Pet
         { "startle", 900 }, { "yawn", 2200 }, { "love", 1500 }, { "look", 2200 }, { "land", 320 },
         { "stretch", 2000 }, { "hula", 4600 }, { "cocoa", 5200 }, { "cook", 6000 }, { "hat", 2600 },
         { "think", 4500 }, { "code", 4500 }, { "pc", 5000 }, { "search", 4500 },
-        { "train", 7400 }, { "watch", 7000 }, { "game", 9000 }, { "hello", 3400 }, { "type", 5800 }, { "touch", 900 }, { "matrix", 8000 },
+        { "train", 7400 }, { "watch", 7000 }, { "game", 9000 }, { "hello", 3400 }, { "type", 5800 }, { "touch", 480 }, { "matrix", 8000 },
         { "guitar", 6000 }, { "skate", 5600 }, { "pizza", 5600 }, { "juggle", 6200 }, { "magic", 6200 }, { "gum", 5400 }, { "jetpack", 6600 }, { "paint", 7000 },
     };
     readonly Random rnd = new Random();
@@ -867,7 +867,7 @@ partial class Pet
                 return;
             case "touch":
                 // Down softly: a little bend in the knees, and the parachute sinks behind him.
-                double sunk = Math.Min(1, ms / 650), gone = ms < 650 ? 1 : Math.Max(0, 1 - (ms - 650) / 250);
+                double sunk = Math.Min(1, ms / 260), gone = ms < 260 ? 1 : Math.Max(0, 1 - (ms - 260) / 140);
                 if (ms < 200) sy = 0.9 + 0.1 * ms / 200;
                 pose.Eyes = "happy";
                 if (gone > 0) Canopy(behind, 5 * sunk, -16 + 16 * sunk * sunk, gone, 1 - 0.75 * sunk);

@@ -1071,7 +1071,7 @@ class PetWindow : Window
     void Ride(Rect area)
     {
         var now = Sits.On ? Ledges.Again(perch, dpi) : null;
-        if (now == null || now.At.Top < area.Top + 12 || now.At.Width < 120) { perch = null; return; }
+        if (now == null || now.At.Top < area.Top + 12 || now.At.Top > area.Bottom - 30 || now.At.Width < 120) { perch = null; return; }
         double by = now.At.Left - perch.At.Left;
         // Made smaller from the left it only pushes him.
         if (Math.Abs(now.At.Width - perch.At.Width) < 1) pet.X += by / view.Scale;
@@ -1128,7 +1128,8 @@ class PetWindow : Window
             else
             {
                 if (!flung) { world.MinX = area.Left / s + 7; world.MaxX = area.Right / s - 7; }
-                if (footY < area.Bottom - 0.5 || flung)
+                // Also where he is down already: let go at the taskbar, or come over to a screen that ends higher up, he has to land.
+                if (footY < area.Bottom - 0.5 || flung || world.Falling)
                 {
                     world.Falling = true;
                     air += ms;

@@ -6,6 +6,7 @@ const EYE = '#17130F'
 const INKS = {
   K: '#2B2B33', R: '#D9534F', B: '#3C78D8', D: '#2C5AA8', W: '#F4EFE6', Y: '#F2C14E', G: '#C99A2E', T: '#A9713F', N: '#6B4226',
   P: '#6A4BC0', V: '#4B3391', M: '#E55381', C: '#2E8C8C', E: '#E9E4DA', S: '#9AA3AD', L: '#C7CDD5', A: '#C0392B',
+  O: '#FF9EC4', Q: '#F2A04E', b: '#5A8DEE', c: '#7FD6E8', d: '#44843A', g: '#69B45C', q: '#E07E2C', r: '#F0564A', t: '#DBB48C', v: '#9B7BE0', y: '#FFE8A8',
 }
 
 /** From his left edge; how far it reaches down beside his head; its rows. */
@@ -22,6 +23,31 @@ const HATS = {
   viking: [-2, 0, 'E..........E', 'EE........EE', '.EE.SSSS.EE.', '..ESSLLSSE..', '..GGGGGGGG..'],
   phones: [-2, 3, '..KKKKKKKK..', '.KK......KK.', 'MM........MM', 'MM........MM'],
   halo: [0, 0, '.YYYYYY.', 'Y......Y', '.GGGGGG.', '........'],
+  helmet: [-1, 0, '....GG....', '.YYYGGYYY.', '.YYYGGYYY.', 'YYYYYYYYYY'],
+  catears: [0, 0, 'KK....KK', 'KOK..KOK', 'KKK..KKK'],
+  bobble: [0, 0, '...WW...', '.MMMMMM.', 'MMMMMMMM', 'MOMOOMOM', 'WWWWWWWW'],
+  chef: [-1, 0, '.WW.WW.WW.', 'WWWWWWWWWW', 'WWWWWWWWWW', '.WWWWWWWW.', '.LLLLLLLL.'],
+  bunny: [0, 0, '.WW..WW.', '.WO..OW.', '.WO..OW.', '.WO..OW.', '.WW..WW.'],
+  cone: [-1, 0, '....QQ....', '...QQQQ...', '...WWWW...', '..QQQQQQ..', '..WWWWWW..', 'QQQQQQQQQQ'],
+  egg: [-1, 0, '....YY....', '...YYYy...', '.WWYYYYWW.', 'WWWWWWWWWW'],
+  beret: [0, 0, '...K.....', '.rrrrrrr.', 'rrrrrrrrr', '.AAAAAA..'],
+  flowers: [-1, 0, '.O..YY..v.', 'OYOYvvYvWv', 'gOggYYggvg'],
+  cheese: [0, 0, '......YY', '....YYYY', '..YYyYYY', 'YYYYYYyY', 'YyYYYYYY'],
+  bucket: [-1, 0, '..LLLLLL..', '.LLLLLLLL.', '.LSSSSSSL.', '.LLLLLLLL.', 'SLLLLLLLLS'],
+  berry: [0, 0, '..gddg..', '.gggggg.', 'rryrryrr', 'rrrrrrrr', '.ryrrrr.', '..rrrr..'],
+  fez: [0, 0, '..rrrrY.', '.rrrrrY.', '.rrrrrrY', '.rrrrrr.'],
+  fishhat: [-1, 0, '...bbbb..b', '.bbbbbbbbb', 'bKbbcbbbb.', '.bbbbbb.bb', '...bb....b'],
+  pumpkin: [-1, 0, '....gg....', '..QQQQQQ..', 'qqQKQQKQqq', 'qqQQQQQQqq', 'qqQKKKKQqq', '.qQQQQQQq.'],
+  froghat: [-1, 0, '.WW....WW.', '.WK....KW.', 'gggggggggg', 'gddddddddg', 'gggggggggg'],
+  cupcake: [0, 0, '...rr...', '..OOOO..', '.OOOOOO.', 'OOyOObOO', 'NTNTTNTN', '.TNTTNT.'],
+  sombrero: [-3, 0, '.....tttt.....', '....tttttt....', '....rgYrgY....', 'tttttttttttttt', '.TTTTTTTTTTTT.'],
+  cactus: [0, 0, '...MM...', '...gg...', 'g..gg..g', 'g..gg..g', 'gggggggg', '...gg...', '.TTTTTT.'],
+  avocado: [1, 0, '..dd..', '.dggd.', 'dggggd', 'dgTTgd', 'dgTTgd', '.dddd.'],
+  mushroom: [-1, 0, '...rrrr...', '.rrWWrrrr.', 'rrrWWrrWWr', 'rWrrrrrWWr', '..yyyyyy..'],
+  radish: [0, 0, '.g....g.', 'ggg..ggg', '.gg..gg.', '...gg...', '.rrrrrr.', '..rrrr..'],
+  feelers: [0, 0, 'gg....gg', 'gg....gg', '.g....g.', '.g....g.', '..g..g..'],
+  sushi: [-1, 0, '.QQQQQQQQ.', 'QQyQQyQQyQ', 'WWWWWWWWWW', '.WWWKKWWW.'],
+  captain: [-2, 0, '....KKKK....', '..KKKWWKKK..', '.KKKKWWKKKK.', 'KKKKKKKKKKKK', 'YYYYYYYYYYYY'],
 }
 
 const hatIn = worn => worn.find(id => HATS[id])

@@ -73,7 +73,7 @@ static class Ledges
     public static bool Holds(List<Ledge> all, Ledge one, double x, Rect area)
     {
         var r = one.At;
-        if (r.Width < 160 || r.Height < 60 || IsZoomed(one.Window) || r.Top < area.Top + 40 || r.Top > area.Bottom - 30 || x < r.Left + 14 || x > r.Right - 14) return false;
+        if (r.Width < 160 || r.Height < 60 || IsZoomed(one.Window) || r.Top < area.Top + 40 || r.Top > area.Bottom - 80 || x < r.Left + 14 || x > r.Right - 14) return false;
         return !all.TakeWhile(o => o != one).Any(o => o.At.Contains(x, r.Top + 3));
     }
 

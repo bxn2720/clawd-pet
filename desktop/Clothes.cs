@@ -10,7 +10,7 @@ using System.Linq;
 static class Wear
 {
     public static readonly string[][] Kinds = {
-        new[] { "hats", "tophat cap crown cowboy wizard partyhat beanie santa pirate viking phones halo" },
+        new[] { "hats", "tophat cap crown cowboy wizard partyhat beanie santa pirate viking phones halo helmet catears bobble chef bunny cone egg beret flowers cheese bucket berry fez fishhat pumpkin froghat cupcake sombrero cactus avocado mushroom radish feelers sushi captain" },
         new[] { "face", "shades glasses stache" },
         new[] { "neck", "bowtie scarf" } };
     static string file, was = "";
@@ -76,7 +76,8 @@ static class Clothes
     static readonly Dictionary<char, string> Inks = new Dictionary<char, string> {
         { 'K', "#2B2B33" }, { 'R', "#D9534F" }, { 'B', "#3C78D8" }, { 'D', "#2C5AA8" }, { 'W', "#F4EFE6" }, { 'Y', "#F2C14E" }, { 'G', "#C99A2E" },
         { 'T', "#A9713F" }, { 'N', "#6B4226" }, { 'P', "#6A4BC0" }, { 'V', "#4B3391" }, { 'M', "#E55381" }, { 'C', "#2E8C8C" }, { 'E', "#E9E4DA" },
-        { 'S', "#9AA3AD" }, { 'L', "#C7CDD5" }, { 'A', "#C0392B" } };
+        { 'S', "#9AA3AD" }, { 'L', "#C7CDD5" }, { 'A', "#C0392B" },
+        { 'O', "#FF9EC4" }, { 'Q', "#F2A04E" }, { 'b', "#5A8DEE" }, { 'c', "#7FD6E8" }, { 'd', "#44843A" }, { 'g', "#69B45C" }, { 'q', "#E07E2C" }, { 'r', "#F0564A" }, { 't', "#DBB48C" }, { 'v', "#9B7BE0" }, { 'y', "#FFE8A8" } };
 
     static readonly Dictionary<string, Hat> Hats = new Dictionary<string, Hat> {
         { "tophat", new Hat(-1, 0, "..KKKKKK..", "..KKKKKK..", "..KKKKKK..", "..RRRRRR..", "KKKKKKKKKK") },
@@ -91,6 +92,31 @@ static class Clothes
         { "viking", new Hat(-2, 0, "E..........E", "EE........EE", ".EE.SSSS.EE.", "..ESSLLSSE..", "..GGGGGGGG..") },
         { "phones", new Hat(-2, 3, "..KKKKKKKK..", ".KK......KK.", "MM........MM", "MM........MM") },
         { "halo", new Hat(0, 0, ".YYYYYY.", "Y......Y", ".GGGGGG.", "........") },
+        { "helmet", new Hat(-1, 0, "....GG....", ".YYYGGYYY.", ".YYYGGYYY.", "YYYYYYYYYY") },
+        { "catears", new Hat(0, 0, "KK....KK", "KOK..KOK", "KKK..KKK") },
+        { "bobble", new Hat(0, 0, "...WW...", ".MMMMMM.", "MMMMMMMM", "MOMOOMOM", "WWWWWWWW") },
+        { "chef", new Hat(-1, 0, ".WW.WW.WW.", "WWWWWWWWWW", "WWWWWWWWWW", ".WWWWWWWW.", ".LLLLLLLL.") },
+        { "bunny", new Hat(0, 0, ".WW..WW.", ".WO..OW.", ".WO..OW.", ".WO..OW.", ".WW..WW.") },
+        { "cone", new Hat(-1, 0, "....QQ....", "...QQQQ...", "...WWWW...", "..QQQQQQ..", "..WWWWWW..", "QQQQQQQQQQ") },
+        { "egg", new Hat(-1, 0, "....YY....", "...YYYy...", ".WWYYYYWW.", "WWWWWWWWWW") },
+        { "beret", new Hat(0, 0, "...K.....", ".rrrrrrr.", "rrrrrrrrr", ".AAAAAA..") },
+        { "flowers", new Hat(-1, 0, ".O..YY..v.", "OYOYvvYvWv", "gOggYYggvg") },
+        { "cheese", new Hat(0, 0, "......YY", "....YYYY", "..YYyYYY", "YYYYYYyY", "YyYYYYYY") },
+        { "bucket", new Hat(-1, 0, "..LLLLLL..", ".LLLLLLLL.", ".LSSSSSSL.", ".LLLLLLLL.", "SLLLLLLLLS") },
+        { "berry", new Hat(0, 0, "..gddg..", ".gggggg.", "rryrryrr", "rrrrrrrr", ".ryrrrr.", "..rrrr..") },
+        { "fez", new Hat(0, 0, "..rrrrY.", ".rrrrrY.", ".rrrrrrY", ".rrrrrr.") },
+        { "fishhat", new Hat(-1, 0, "...bbbb..b", ".bbbbbbbbb", "bKbbcbbbb.", ".bbbbbb.bb", "...bb....b") },
+        { "pumpkin", new Hat(-1, 0, "....gg....", "..QQQQQQ..", "qqQKQQKQqq", "qqQQQQQQqq", "qqQKKKKQqq", ".qQQQQQQq.") },
+        { "froghat", new Hat(-1, 0, ".WW....WW.", ".WK....KW.", "gggggggggg", "gddddddddg", "gggggggggg") },
+        { "cupcake", new Hat(0, 0, "...rr...", "..OOOO..", ".OOOOOO.", "OOyOObOO", "NTNTTNTN", ".TNTTNT.") },
+        { "sombrero", new Hat(-3, 0, ".....tttt.....", "....tttttt....", "....rgYrgY....", "tttttttttttttt", ".TTTTTTTTTTTT.") },
+        { "cactus", new Hat(0, 0, "...MM...", "...gg...", "g..gg..g", "g..gg..g", "gggggggg", "...gg...", ".TTTTTT.") },
+        { "avocado", new Hat(1, 0, "..dd..", ".dggd.", "dggggd", "dgTTgd", "dgTTgd", ".dddd.") },
+        { "mushroom", new Hat(-1, 0, "...rrrr...", ".rrWWrrrr.", "rrrWWrrWWr", "rWrrrrrWWr", "..yyyyyy..") },
+        { "radish", new Hat(0, 0, ".g....g.", "ggg..ggg", ".gg..gg.", "...gg...", ".rrrrrr.", "..rrrr..") },
+        { "feelers", new Hat(0, 0, "gg....gg", "gg....gg", ".g....g.", ".g....g.", "..g..g..") },
+        { "sushi", new Hat(-1, 0, ".QQQQQQQQ.", "QQyQQyQQyQ", "WWWWWWWWWW", ".WWWKKWWW.") },
+        { "captain", new Hat(-2, 0, "....KKKK....", "..KKKWWKKK..", ".KKKKWWKKKK.", "KKKKKKKKKKKK", "YYYYYYYYYYYY") },
     };
 
     /// How far what is on his head rises above it.
