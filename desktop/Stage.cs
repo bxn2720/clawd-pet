@@ -262,5 +262,26 @@ partial class Pet
         { "icecream", new Show(6900, (p, ms) => p.Icecream(ms)) },     // 13 7 15
         { "read", new Show(7000, (p, ms) => p.Read(ms)) },             // 8 8 14
         { "stars", new Show(7300, (p, ms) => p.Stars(ms)) },           // 32 11 30
+        { "sax", new Show(6800, (p, ms) => p.Sax(ms)) },                // 17 9 16
+        { "disco", new Show(7000, (p, ms) => p.Disco(ms)) },            // 15 15 32
+        { "charmer", new Show(6800, (p, ms) => p.Charmer(ms)) },        // 18 8 21
+        { "bowling", new Show(5900, (p, ms) => p.Bowling(ms)) },        // 38 9 17
+        { "golf", new Show(6400, (p, ms) => p.Golf(ms)) },              // 36 9 20
+        { "ski", new Show(6700, (p, ms) => p.Ski(ms)) },                // 30 18 24
+        { "archer", new Show(6000, (p, ms) => p.Archer(ms)) },          // 32 9 15
+        { "unicycle", new Show(6500, (p, ms) => p.Unicycle(ms)) },      // 19 9 20
+        { "pogo", new Show(6200, (p, ms) => p.Pogo(ms)) },              // 11 9 32
+        { "mine", new Show(6900, (p, ms) => p.Mine(ms)) },              // 21 8 20
+        { "carpet", new Show(6800, (p, ms) => p.Carpet(ms)) },          // 20 10 28
+        { "submarine", new Show(7200, (p, ms) => p.Submarine(ms)) },    // 30 18 22
+        { "portal", new Show(6400, (p, ms) => p.Portal(ms)) },          // 9 9 32
+        { "dino", new Show(7100, (p, ms) => p.Dino(ms)) },              // 28 12 20
+        { "bath", new Show(7000, (p, ms) => p.Bath(ms)) },              // 11 11 18
+        { "hammock", new Show(7000, (p, ms) => p.Hammock(ms)) },        // 16 16 20
+        { "sandcastle", new Show(7000, (p, ms) => p.Sandcastle(ms)) },  // 22 8 18
+        { "popcorn", new Show(7000, (p, ms) => p.Popcorn(ms)) },        // 20 8 22
+        { "banana", new Show(5700, (p, ms) => p.Banana(ms)) },          // 24 8 22
+        { "pie", new Show(6000, (p, ms) => p.Pie(ms)) },                // 32 9 15
+        { "melt", new Show(6300, (p, ms) => p.Melt(ms)) },              // 20 12 30
     };
 }

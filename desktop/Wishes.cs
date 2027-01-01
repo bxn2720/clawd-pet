@@ -37,7 +37,7 @@ class Note
 static class Companions
 {
     public const int Most = 3;
-    public static readonly string[] All = "ladybug beetle bee butterfly firefly snail caterpillar frog chick mini skin".Split(' ');
+    public static readonly string[] All = "ladybug beetle bee butterfly firefly snail caterpillar frog chick cat hedgehog penguin mouse slime bat mini skin".Split(' ');
     public static string[] Now = { };
     public static Action Changed = delegate { };
     public static readonly Note Note = new Note("begleiter.txt", t => { Now = t.Split(' ').Where(All.Contains).Distinct().Take(Most).ToArray(); Changed(); });

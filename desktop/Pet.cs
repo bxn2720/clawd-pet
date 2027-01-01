@@ -1175,7 +1175,7 @@ partial class Pet
         props.Add(new Px(-5.5, -0.6, 11, 0.6, "#8E2F35"));
         for (int i = -1; i <= 1; i += 2) props.Add(new Px(i < 0 ? -7.2 : 5.2, -4, 2, 4, "#8E2F35"));
         for (int i = -1; i <= 1; i += 2) props.Add(new Px(i < 0 ? -7.2 : 5.2, -4, 2, 0.6, "#C9545B"));
-        pose.Sink = 2; pose.Without = "shades glasses";
+        pose.Sink = 2; pose.Without = "shades glasses hearts threed eyepatch monocle";
         double jump = Math.Min(1, ms / 380);
         lift = 2 + Math.Sin(Math.PI * jump) * 3;
         // Glasses: a white frame, one red eye and one blue.

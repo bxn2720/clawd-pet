@@ -89,11 +89,38 @@ radish|Radies­chen|Radish|Rábano|Radis|Ravanello|Rabanete|Radijs|Rzodkiew|Turp
 feelers|Fühler|Feelers|Antenas|Antennes|Antenne|Antenas|Voelspriet|Czułki|Anten
 sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Sushi|Suşi
 captain|Kapitän|Captain|Capitán|Capitaine|Capitano|Capitão|Kapitein|Kapitan|Kaptan
+graduate|Doktor­hut|Gra­duate|Birrete|Diplômé|Laurea|Formando|Afstu­deerhoed|Absol­went|Kep
+propeller|Propeller|Propeller|Hélice|Hélice|Elica|Hélice|Propeller|Śmigło|Pervane
+unicorn|Einhorn|Unicorn|Unicornio|Licorne|Unicorno|Unicórnio|Een­hoorn|Jedno­rożec|Tek boynuz
+sprout|Keimling|Sprout|Brote|Pousse|Germo­glio|Broto|Kiem­plant|Kiełek|Filiz
+duckhat|Ente|Duck|Pato|Canard|Papera|Pato|Eend|Kaczka|Ördek
+burger|Burger|Burger|Hambur­guesa|Burger|Burger|Hambúr­guer|Burger|Burger|Burger
+donut|Donut|Donut|Dónut|Donut|Ciam­bella|Rosqui­nha|Donut|Pączek|Donut
+jester|Narr|Jester|Bufón|Bouffon|Giullare|Bobo|Nar|Błazen|Soytarı
+bearears|Bär|Bear|Oso|Ours|Orso|Urso|Beer|Miś|Ayı
+sharkfin|Hai|Shark|Tiburón|Requin|Squalo|Tubarão|Haai|Rekin|Köpek­balığı
+antlers|Geweih|Antlers|Cuernos|Bois|Corna|Chifres|Gewei|Poroże|Boynuz
+grassblock|Gras­block|Grass block|Bloque de hierba|Bloc d'herbe|Blocco d'erba|Bloco de grama|Gras­blok|Blok trawy|Çimen blok
+pineapple|Ananas|Pine­apple|Piña|Ananas|Ananas|Abacaxi|Ananas|Ananas|Ananas
+octopus|Krake|Octopus|Pulpo|Pieuvre|Polpo|Polvo|Octopus|Ośmior­nica|Ahtapot
+ribbon|Schleife|Bow|Lazo|Nœud|Fiocco|Laço|Strik|Kokarda|Kurdele
+candle|Kerze|Candle|Vela|Bougie|Candela|Vela|Kaars|Świeca|Mum
 shades|Sonnen­brille|Shades|Gafas de sol|Lunettes de soleil|Occhiali da sole|Óculos de sol|Zonnebril|Okulary słoneczne|Güneş gözlüğü
 glasses|Brille|Glasses|Gafas|Lunettes|Occhiali|Óculos|Bril|Okulary|Gözlük
 stache|Schnurr­bart|Mous­tache|Bigote|Mous­tache|Baffi|Bigode|Snor|Wąsy|Bıyık
+eyepatch|Augen­klappe|Eye patch|Parche|Cache-œil|Benda|Tapa-olho|Ooglap|Opaska|Göz bandı
+monocle|Monokel|Monocle|Monóculo|Monocle|Monocolo|Monóculo|Monocle|Monokl|Monokl
+clownnose|Clowns­nase|Clown nose|Nariz de payaso|Nez de clown|Naso da clown|Nariz de palhaço|Clowns­neus|Nos klauna|Palyaço burnu
+beard|Vollbart|Beard|Barba|Barbe|Barba|Barba|Baard|Broda|Sakal
+hearts|Herz­brille|Heart glasses|Gafas corazón|Lunettes cœur|Occhiali a cuore|Óculos coração|Hartjes­bril|Okulary serca|Kalp gözlük
+threed|3D-Brille|3D glasses|Gafas 3D|Lunettes 3D|Occhiali 3D|Óculos 3D|3D-bril|Okulary 3D|3B gözlük
 bowtie|Fliege|Bow tie|Pajarita|Nœud papillon|Papillon|Gravata-borboleta|Strikje|Muszka|Papyon
 scarf|Schal|Scarf|Bufanda|Écharpe|Sciarpa|Cachecol|Sjaal|Szalik|Atkı
+necktie|Krawatte|Necktie|Corbata|Cravate|Cravatta|Gravata|Strop­das|Krawat|Kravat
+medal|Medaille|Medal|Medalla|Médaille|Medaglia|Medalha|Medaille|Medal|Madalya
+bell|Glöck­chen|Bell|Cascabel|Grelot|Campa­nella|Guizo|Belletje|Dzwo­neczek|Çan
+lei|Blumen­kette|Flower garland|Collar de flores|Collier de fleurs|Collana di fiori|Colar de flores|Bloemen­slinger|Naszyjnik z kwiatów|Çiçek kolye
+bandana|Hals­tuch|Bandana|Pañuelo|Bandana|Bandana|Bandana|Hals­doek|Bandana|Bandana
 menucolors|Menüfarben|Menu colours|Colores del menú|Couleurs du menu|Colori del menu|Cores do menu|Menukleuren|Kolory menu|Menü renkleri
 buttons|Knöpfe und Rand|Buttons and edge|Botones y borde|Boutons et bord|Pulsanti e bordo|Botões e borda|Knoppen en rand|Przyciski i ramka|Düğmeler ve kenar
 ground|Hintergrund|Background|Fondo|Fond|Sfondo|Fundo|Achtergrond|Tło|Arka plan
@@ -151,6 +178,27 @@ giant|Riese|Giant|Gigante|Géant|Gigante|Gigante|Reus|Olbrzym|Dev
 laugh|Lachen|Laugh|Reír|Rire|Ridere|Rir|Lachen|Śmiech|Kahkaha
 sneeze|Niesen|Sneeze|Estornudar|Éternuer|Starnutire|Espirrar|Niezen|Kichnąć|Hapşır
 dizzy|Schwindlig|Dizzy|Mareado|Étourdi|Stordito|Tonto|Duizelig|Zawroty głowy|Başı dönüyor
+sax|Saxofon|Saxophone|Saxofón|Saxophone|Sassofono|Saxofone|Saxofoon|Saksofon|Saksofon
+disco|Discokugel|Disco|Discoteca|Disco|Discoteca|Discoteca|Disco|Dyskoteka|Disko
+charmer|Schlange beschwören|Charm a snake|Encantar serpientes|Charmer un serpent|Incantare un serpente|Encantar serpentes|Slangen bezweren|Zaklinacz węży|Yılan oynat
+bowling|Bowling|Bowling|Bolos|Bowling|Bowling|Boliche|Bowlen|Kręgle|Bowling
+golf|Golf|Golf|Golf|Golf|Golf|Golfe|Golfen|Golf|Golf
+ski|Skifahren|Skiing|Esquiar|Skier|Sciare|Esquiar|Skiën|Narty|Kayak
+archer|Bogenschießen|Archery|Tiro con arco|Tir à l'arc|Tiro con l'arco|Arco e flecha|Boogschieten|Łucznictwo|Okçuluk
+unicycle|Einrad|Unicycle|Monociclo|Monocycle|Monociclo|Monociclo|Eenwieler|Monocykl|Tek teker
+pogo|Pogo-Stick|Pogo stick|Saltador pogo|Bâton sauteur|Pogo stick|Pula-pula|Pogostick|Pogo|Zıpzıp
+mine|Diamanten abbauen|Mine diamonds|Picar diamantes|Miner des diamants|Scavare diamanti|Minerar diamantes|Diamanten hakken|Kopać diamenty|Elmas kaz
+carpet|Fliegender Teppich|Magic carpet|Alfombra mágica|Tapis volant|Tappeto volante|Tapete voador|Vliegend tapijt|Latający dywan|Uçan halı
+submarine|U-Boot|Submarine|Submarino|Sous-marin|Sottomarino|Submarino|Duikboot|Łódź podwodna|Denizaltı
+portal|Portal|Portal|Portal|Portail|Portale|Portal|Portaal|Portal|Portal
+dino|Dino reiten|Ride a dino|Montar un dino|Monter un dino|Cavalcare un dino|Montar num dino|Op een dino rijden|Jazda na dinozaurze|Dinozora bin
+bath|Baden|Take a bath|Bañarse|Prendre un bain|Fare il bagno|Tomar banho|In bad gaan|Kąpiel|Banyo yap
+hammock|Hängematte|Hammock|Hamaca|Hamac|Amaca|Rede|Hangmat|Hamak|Hamak
+sandcastle|Sandburg bauen|Sandcastle|Castillo de arena|Château de sable|Castello di sabbia|Castelo de areia|Zandkasteel|Zamek z piasku|Kumdan kale
+popcorn|Popcorn|Popcorn|Palomitas|Pop-corn|Popcorn|Pipoca|Popcorn|Popcorn|Patlamış mısır
+banana|Bananenschale|Banana peel|Piel de plátano|Peau de banane|Buccia di banana|Casca de banana|Bananenschil|Skórka od banana|Muz kabuğu
+pie|Torte ins Gesicht|Pie in the face|Tartazo en la cara|Tarte à la crème|Torta in faccia|Torta na cara|Taart in het gezicht|Tort w twarz|Yüze pasta
+melt|Schmelzen|Melt|Derretirse|Fondre|Sciogliersi|Derreter|Smelten|Topnieć|Eri
 companions|Begleiter|Companions|Compañeros|Compagnons|Compagni|Companheiros|Metgezellen|Towarzysze|Yoldaşlar
 ladybug|Marienkäfer|Ladybug|Mariquita|Coccinelle|Coccinella|Joaninha|Lieveheersbeestje|Biedronka|Uğur böceği
 beetle|Käfer|Beetle|Escarabajo|Scarabée|Scarabeo|Besouro|Kever|Żuk|Böcek
@@ -161,6 +209,12 @@ snail|Schnecke|Snail|Caracol|Escargot|Lumaca|Caracol|Slak|Ślimak|Salyangoz
 caterpillar|Raupe|Caterpillar|Oruga|Chenille|Bruco|Lagarta|Rups|Gąsienica|Tırtıl
 frog|Frosch|Frog|Rana|Grenouille|Rana|Sapo|Kikker|Żaba|Kurbağa
 chick|Küken|Chick|Pollito|Poussin|Pulcino|Pintinho|Kuiken|Kurczaczek|Civciv
+cat|Katze|Cat|Gato|Chat|Gatto|Gato|Kat|Kot|Kedi
+hedgehog|Igel|Hedgehog|Erizo|Hérisson|Riccio|Ouriço|Egel|Jeż|Kirpi
+penguin|Pinguin|Penguin|Pingüino|Pingouin|Pinguino|Pinguim|Pinguïn|Pingwin|Penguen
+mouse|Maus|Mouse|Ratón|Souris|Topo|Rato|Muis|Mysz|Fare
+slime|Schleim|Slime|Slime|Slime|Slime|Slime|Slijm|Szlam|Balçık
+bat|Fleder­maus|Bat|Murcié­lago|Chauve-souris|Pipi­strello|Morcego|Vleer­muis|Nietoperz|Yarasa
 mini|Mini-Clawd|Mini Clawd|Mini-Clawd|Mini-Clawd|Mini Clawd|Mini-Clawd|Mini-Clawd|Mini-Clawd|Mini Clawd
 companionhint|Bis zu drei kommen mit. Sie laufen ihm nach, auf dem Desktop und in der App.|Up to three come along. They follow him, on the desktop and in the app.|Hasta tres lo acompañan. Lo siguen en el escritorio y en la app.|Jusqu'à trois l'accompagnent. Ils le suivent, sur le bureau et dans l'app.|Fino a tre lo accompagnano. Lo seguono sul desktop e nell'app.|Até três vão junto. Eles o seguem na área de trabalho e no app.|Er kunnen er drie mee. Ze volgen hem, op het bureaublad en in de app.|Może ich być troje. Idą za nim na pulpicie i w aplikacji.|En fazla üçü gelir. Onu masaüstünde ve uygulamada izlerler.
 skin|Mein Skin|My skin|Mi skin|Mon skin|La mia skin|Minha skin|Mijn skin|Mój skin|Skinim

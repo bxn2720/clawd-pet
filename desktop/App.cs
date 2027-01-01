@@ -650,11 +650,11 @@ static class Muted
     public static readonly string[][] Groups = {
         new[] { "emotes", "flip party wave dance breakdance hula happy love sad startle" },
         new[] { "hobby", "guitar skate jetpack magic juggle paint gum pizza cocoa train watch game hat" },
-        new[] { "music", "sing drums dj piano conga robot" },
-        new[] { "sport", "soccer basket boxing rope hoop trampoline surf yoga swing fish race" },
-        new[] { "adventure", "coaster firework rocket moon ufo balloon cannon hero treasure ninja saber tornado" },
-        new[] { "cosy", "campfire rain snowman garden kite bubbles selfie gift cake icecream read stars" },
-        new[] { "silly", "stack twins ghost giant laugh sneeze dizzy" },
+        new[] { "music", "sing drums dj piano conga robot sax disco charmer" },
+        new[] { "sport", "soccer basket boxing rope hoop trampoline surf yoga swing fish race bowling golf ski archer unicycle pogo" },
+        new[] { "adventure", "coaster firework rocket moon ufo balloon cannon hero treasure ninja saber tornado mine carpet submarine portal dino" },
+        new[] { "cosy", "campfire rain snowman garden kite bubbles selfie gift cake icecream read stars bath hammock sandcastle popcorn" },
+        new[] { "silly", "stack twins ghost giant laugh sneeze dizzy banana pie melt" },
         new[] { "move", "walk crab stretch look yawn sleep" },
         new[] { "work", "type code pc matrix think search cook carry" } };
     static string file, was = "";

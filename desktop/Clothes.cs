@@ -10,9 +10,9 @@ using System.Linq;
 static class Wear
 {
     public static readonly string[][] Kinds = {
-        new[] { "hats", "tophat cap crown cowboy wizard partyhat beanie santa pirate viking phones halo helmet catears bobble chef bunny cone egg beret flowers cheese bucket berry fez fishhat pumpkin froghat cupcake sombrero cactus avocado mushroom radish feelers sushi captain" },
-        new[] { "face", "shades glasses stache" },
-        new[] { "neck", "bowtie scarf" } };
+        new[] { "hats", "tophat cap crown cowboy wizard partyhat beanie santa pirate viking phones halo helmet catears bobble chef bunny cone egg beret flowers cheese bucket berry fez fishhat pumpkin froghat cupcake sombrero cactus avocado mushroom radish feelers sushi captain graduate propeller unicorn sprout duckhat burger donut jester bearears sharkfin antlers grassblock pineapple octopus ribbon candle" },
+        new[] { "face", "shades glasses stache eyepatch monocle clownnose beard hearts threed" },
+        new[] { "neck", "bowtie scarf necktie medal bell lei bandana" } };
     static string file, was = "";
     public static string[] Now = { };
     public static Action Changed = delegate { };
@@ -117,6 +117,22 @@ static class Clothes
         { "feelers", new Hat(0, 0, "gg....gg", "gg....gg", ".g....g.", ".g....g.", "..g..g..") },
         { "sushi", new Hat(-1, 0, ".QQQQQQQQ.", "QQyQQyQQyQ", "WWWWWWWWWW", ".WWWKKWWW.") },
         { "captain", new Hat(-2, 0, "....KKKK....", "..KKKWWKKK..", ".KKKKWWKKKK.", "KKKKKKKKKKKK", "YYYYYYYYYYYY") },
+        { "graduate", new Hat(-2, 0, "...KKKKKK...", "KKKKKKKKKKKK", ".YKKKKKKKK..", ".Y.KKKKKK...") },
+        { "propeller", new Hat(-1, 0, "rrrr..bbbb", "....KK....", "...YYYY...", "..rYYbbr..", ".rrYYbbrr.", "rrrYYbbrrr") },
+        { "unicorn", new Hat(0, 0, "....y...", "...YY...", "...yY...", "..YYyY..", "W.OvbO.W", "WWOvbOWW") },
+        { "sprout", new Hat(0, 0, ".gg...dd.", "gggg.dddd", ".ggggddd.", "....gd...", "...gd....", "..TTTTT..") },
+        { "duckhat", new Hat(-1, 0, "....YYY...", "...YYKYQQ.", "...YYYYQQ.", "Y..YYYY...", "YYYyyyYYY.", ".YYYYYYY..") },
+        { "burger", new Hat(-1, 0, "..tttttt..", ".tytttytt.", "tttytttytt", "gggggggggg", "NNNNNNNNNN", "YYrrYYrrYY", ".tttttttt.") },
+        { "donut", new Hat(-1, 0, "..OOOOOO..", ".ObOOYOOO.", "OOOONNOgOO", "OvOONNOOOO", "tOOOOOObOt", ".tttttttt.") },
+        { "jester", new Hat(-2, 0, "YY........YY", "PPP......rrr", ".PPPP..rrrr.", "..PPPPrrrr..", "..PPPPrrrr..", "..YYYYYYYY..") },
+        { "bearears", new Hat(-1, 0, ".NN....NN.", "NttN..NttN", "NNNN..NNNN") },
+        { "sharkfin", new Hat(0, 0, "...SS...", "..SSL...", ".SSSL...", ".SSSSL..", "SSSSSSSS", "W.WWWW.W") },
+        { "antlers", new Hat(-2, 0, "N..N....N..N", "NN.N....N.NN", ".NNN....NNN.", "..NN....NN..", "...NN..NN...") },
+        { "grassblock", new Hat(0, 0, "gggggggg", "gdggdggg", "dNgdNdgN", "NNTNNNNN", "NTNNNTNN", "NNNNTNNN") },
+        { "pineapple", new Hat(0, 0, "..d..d..", "d.dddd.d", ".dddddd.", "..QYYQ..", ".YQYYQY.", ".QYYQYY.", ".YYQYYQ.", "..YQYY..") },
+        { "octopus", new Hat(-1, 0, "..vvvvvv..", ".vvvvvvvv.", ".vWKvvWKv.", "vvvvvvvvvv", "vPvPvvPvPv", "v.v.vv.v.v") },
+        { "ribbon", new Hat(0, 0, "MM....MM", "MMM..MMM", "MMMAAMMM", "MMM..MMM", "MM....MM") },
+        { "candle", new Hat(0, 0, "...Q....", "...QY...", "...yy...", "...WE...", "...WE...", "...WE...", ".GGGGGG.") },
     };
 
     /// How far what is on his head rises above it.
@@ -176,8 +192,73 @@ static class Clothes
                     put(Sprite.BL - 0.3, top + 3.9, 8.6, 1.3, Blue); put(Sprite.BL + 5.2, top + 5, 1.9, 2.3, Blue);
                     put(Sprite.BL + 5.2, top + 6.3, 1.9, 0.5, Cream); put(Sprite.BL + 1.2, top + 3.9, 0.7, 1.3, Cream); put(Sprite.BL + 3.6, top + 3.9, 0.7, 1.3, Cream);
                     break;
+                case "eyepatch":
+                    put(mid - 4, eye - 1.1, 8, 0.5, "#1B1B22"); put(a - 0.8, eye - 0.6, 2.6, 1.9, "#1B1B22"); put(a - 0.3, eye + 1.3, 1.6, 0.4, "#1B1B22");
+                    break;
+                case "monocle":
+                    put(b - 0.9, eye - 0.8, 2.8, 0.4, "#C99A2E"); put(b - 0.9, eye + 1.4, 2.8, 0.4, "#C99A2E"); put(b - 0.9, eye - 0.8, 0.4, 2.6, "#C99A2E");
+                    put(b + 1.5, eye - 0.8, 0.4, 2.6, "#C99A2E"); put(b + 1.6, eye + 1.8, 0.3, 2.4, "#C99A2E");
+                    break;
+                case "clownnose":
+                    put(mid - 0.7, top + 1.9, 1.4, 2, "#E23B3B"); put(mid - 1, top + 2.2, 2, 1.4, "#E23B3B"); put(mid - 0.5, top + 2.2, 0.6, 0.5, "#FFA3A3");
+                    break;
+                case "beard":
+                    put(mid - 3.6, top + 2.9, 7.2, 1.3, "#7A4A2B"); put(mid - 3, top + 4.2, 6, 0.9, "#7A4A2B"); put(mid - 2, top + 5.1, 4, 0.9, "#7A4A2B");
+                    put(mid - 0.9, top + 3.4, 1.8, 0.45, "#2B1A10");
+                    break;
+                case "hearts":
+                    put(mid - 1, eye - 0.1, 2, 0.5, "#E55381"); put(a - 1.1, eye - 0.5, 1.3, 1.1, "#E55381"); put(a + 0.8, eye - 0.5, 1.3, 1.1, "#E55381");
+                    put(a - 1.1, eye + 0.1, 3.2, 0.8, "#E55381"); put(a - 0.5, eye + 0.9, 2, 0.6, "#E55381"); put(a + 0.1, eye + 1.5, 0.8, 0.4, "#E55381");
+                    put(a - 0.7, eye - 0.2, 0.6, 0.5, "#FFC2D6"); put(b - 1.1, eye - 0.5, 1.3, 1.1, "#E55381"); put(b + 0.8, eye - 0.5, 1.3, 1.1, "#E55381");
+                    put(b - 1.1, eye + 0.1, 3.2, 0.8, "#E55381"); put(b - 0.5, eye + 0.9, 2, 0.6, "#E55381"); put(b + 0.1, eye + 1.5, 0.8, 0.4, "#E55381");
+                    put(b - 0.7, eye - 0.2, 0.6, 0.5, "#FFC2D6");
+                    break;
+                case "threed":
+                    put(a - 1.1, eye - 0.6, b - a + 3.2, 0.7, "#F4EFE6"); put(a - 1.1, eye - 0.6, 3.2, 2.3, "#F4EFE6"); put(b - 1.1, eye - 0.6, 3.2, 2.3, "#F4EFE6");
+                    put(a - 0.6, eye - 0.1, 2.2, 1.3, "#E23B3B"); put(b - 0.6, eye - 0.1, 2.2, 1.3, "#39C6E0");
+                    break;
+                case "necktie":
+                    put(mid - 0.9, top + 3.8, 1.8, 0.9, "#2C5AA8"); put(mid - 0.6, top + 4.7, 1.2, 0.5, "#3C78D8"); put(mid - 0.9, top + 5.2, 1.8, 1.5, "#3C78D8");
+                    put(mid - 0.5, top + 6.7, 1, 0.6, "#3C78D8"); put(mid - 0.9, top + 5.6, 1.8, 0.4, "#F4EFE6");
+                    break;
+                case "medal":
+                    put(mid - 2.4, top + 3.6, 1, 0.9, "#D9534F"); put(mid - 1.7, top + 4.2, 1, 0.9, "#D9534F"); put(mid + 1.4, top + 3.6, 1, 0.9, "#3C78D8");
+                    put(mid + 0.7, top + 4.2, 1, 0.9, "#3C78D8"); put(mid - 1.1, top + 4.8, 2.2, 2.3, "#F2C14E"); put(mid - 1.4, top + 5.2, 2.8, 1.5, "#F2C14E");
+                    put(mid - 0.5, top + 5.4, 1, 1.1, "#C99A2E");
+                    break;
+                case "bell":
+                    put(Sprite.BL - 0.2, top + 3.9, 8.4, 0.9, "#C2303A"); put(mid - 0.8, top + 4.4, 1.6, 0.6, "#F2C14E"); put(mid - 1.1, top + 4.9, 2.2, 1.5, "#F2C14E");
+                    put(mid - 0.3, top + 5.8, 0.6, 0.6, "#6B4226");
+                    break;
+                case "lei":
+                    put(Sprite.BL - 0.1, top + 3.8, 1.4, 1.4, "#FF9EC4"); put(Sprite.BL + 0.4, top + 4.2, 0.5, 0.5, "#F4EFE6"); put(Sprite.BL + 1.4 - 0.1, top + 4.3, 1.4, 1.4, "#F2C14E");
+                    put(Sprite.BL + 1.8, top + 4.7, 0.5, 0.5, "#F4EFE6"); put(Sprite.BL + 2.8 - 0.1, top + 4.7, 1.4, 1.4, "#9B7BE0"); put(Sprite.BL + 3.2, top + 5.1, 0.5, 0.5, "#F4EFE6");
+                    put(Sprite.BL + 4.2 - 0.1, top + 4.7, 1.4, 1.4, "#FF9EC4"); put(Sprite.BL + 4.6, top + 5.1, 0.5, 0.5, "#F4EFE6"); put(Sprite.BL + 5.6 - 0.1, top + 4.3, 1.4, 1.4, "#F2C14E");
+                    put(Sprite.BL + 6, top + 4.7, 0.5, 0.5, "#F4EFE6"); put(Sprite.BL + 7 - 0.1, top + 3.8, 1.4, 1.4, "#9B7BE0"); put(Sprite.BL + 7.4, top + 4.2, 0.5, 0.5, "#F4EFE6");
+                    break;
+                case "bandana":
+                    put(Sprite.BL - 0.2, top + 3.7, 8.4, 1, "#D9434B"); put(mid - 2.7, top + 4.7, 5.4, 0.8, "#D9434B"); put(mid - 1.8, top + 5.5, 3.6, 0.8, "#D9434B");
+                    put(mid - 0.8, top + 6.3, 1.6, 0.7, "#D9434B"); put(mid - 1.5, top + 4.5, 0.6, 0.5, "#F4EFE6"); put(mid + 0.9, top + 4.5, 0.6, 0.5, "#F4EFE6");
+                    put(mid - 0.3, top + 5.5, 0.6, 0.5, "#F4EFE6");
+                    break;
             }
     }
+
+    class Flat { public int Row, Wide; public string Ink; public Flat(int row, int wide, string ink) { Row = row; Wide = wide; Ink = ink; } }
+
+    /// What the later things are in whole pixels: their row from the top, how wide, and the colour.
+    static readonly Dictionary<string, Flat> Flats = new Dictionary<string, Flat> {
+        { "eyepatch", new Flat(1, 8, "#1B1B22") },
+        { "clownnose", new Flat(2, 2, "#E23B3B") },
+        { "beard", new Flat(3, 6, "#7A4A2B") },
+        { "hearts", new Flat(1, 8, "#E55381") },
+        { "threed", new Flat(1, 8, "#F4EFE6") },
+        { "necktie", new Flat(4, 2, "#3C78D8") },
+        { "medal", new Flat(4, 2, "#F2C14E") },
+        { "bell", new Flat(4, 8, "#C2303A") },
+        { "lei", new Flat(4, 8, "#FF9EC4") },
+        { "bandana", new Flat(4, 8, "#D9434B") },
+    };
 
     /// The same in whole pixels, for when he turns head over heels.
     public static void Turning(string[] g, string[] worn, int top)
@@ -189,6 +270,7 @@ static class Clothes
                 case "stache": Sprite.Fill(g, Sprite.BL + 2, top + 3, 4, 1, Fur); break;
                 case "bowtie": Sprite.Fill(g, Sprite.BL + 2, top + 4, 4, 1, Red); break;
                 case "scarf": Sprite.Fill(g, Sprite.BL, top + 4, 8, 1, Blue); Sprite.Fill(g, Sprite.BL + 5, top + 5, 2, 2, Blue); break;
+                default: if (Flats.ContainsKey(one)) { var f = Flats[one]; Sprite.Fill(g, Sprite.BL + (8 - f.Wide) / 2, top + f.Row, f.Wide, 1, f.Ink); } break;
             }
     }
 
@@ -199,9 +281,11 @@ static class Clothes
         int face = (int)Math.Floor(8 * Math.Abs(c) + 0.5), part = Math.Max(1, (int)Math.Floor(4 * Math.Abs(c) + 0.5)), mid = at + (face - part) / 2;
         foreach (string one in worn)
             if (one == "scarf") Sprite.Fill(g, x, top + 4, wide, 1, Blue);
+            else if (Flats.ContainsKey(one) && Flats[one].Row == 4 && Flats[one].Wide == 8) Sprite.Fill(g, x, top + 4, wide, 1, Flats[one].Ink);
             else if (c < 0.3) continue;
             else if (one == "shades") Sprite.Fill(g, at, top + 1, face, 1, Dark);
             else if (one == "stache") Sprite.Fill(g, mid, top + 3, part, 1, Fur);
             else if (one == "bowtie") Sprite.Fill(g, mid, top + 4, part, 1, Red);
+            else if (Flats.ContainsKey(one)) Sprite.Fill(g, Flats[one].Wide == 8 ? at : mid, top + Flats[one].Row, Flats[one].Wide == 8 ? face : part, 1, Flats[one].Ink);
     }
 }

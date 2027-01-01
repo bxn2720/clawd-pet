@@ -28,7 +28,7 @@ const disk = (on: never) => {
 const names = Object.keys(LENGTHS)
 for (const part of [0, 1, 2, 3, 4, 5, 6, 7]) {
   test(`the big bag of emotes runs to its end, part ${part + 1} of 8`, async ($) => {
-    expect(names.length).toBe(48)
+    expect(names.length).toBe(69)
     expect(Object.keys(ROOMS)).toEqual(names)
     for (const [columns, rows] of [[100, 30], [20, 6]] as const) {
       const ui = (await $.ui.mount(beside(columns, rows))) as unknown as Ui

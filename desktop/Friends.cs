@@ -1,4 +1,4 @@
-// Who comes along with him: ten small companions and the person's own Minecraft figure, up to three at a time. They walk or fly
+// Who comes along with him: sixteen small companions and the person's own Minecraft figure, up to three at a time. They walk or fly
 // after him, sit down when nothing goes on, and hop when he shows something. Written in the
 // words of Stage.cs, because twin.pl makes the app's hooks/more.js out of this file, too.
 using System;
@@ -34,6 +34,24 @@ partial class Pet
         if (id == "frog") return one
             ? new[] { "..WK.WK.", ".GGGGGGG", "GGGGGGGG", "GgGRRRRG", "GGgGGGG.", "GGG..GG." }
             : new[] { "..WK.WK.", ".GGGGGGG", "GGGGGGGG", "GgGRRRRG", ".GGGGGG.", "GG....G." };
+        if (id == "cat") return one
+            ? new[] { "s.....S.S.", "S.....SSS.", ".SSsSsSKSP", ".SSSSSSSS.", ".S.S..S.S." }
+            : new[] { "......S.S.", "s.....SSS.", "SSSsSsSKSP", ".SSSSSSSS.", "..S.S.S.S." };
+        if (id == "hedgehog") return one
+            ? new[] { "..nNnNn...", ".nNnNnNn..", "nNnNnNnTT.", "NnNnNnTKTT", ".TTTTTTTTK", "..T.T.T..." }
+            : new[] { "..nNnNn...", ".nNnNnNn..", "nNnNnNnTT.", "NnNnNnTKTT", ".TTTTTTTTK", "...T.T.T.." };
+        if (id == "penguin") return one
+            ? new[] { "..bbbb.", "..bWKWO", ".bbWWW.", "bbWWWWb", ".bWWWW.", "..O.O.." }
+            : new[] { "..bbbb.", "..bWKWO", "bbbWWWb", ".bWWWW.", ".bWWWW.", "...O.O." };
+        if (id == "mouse") return one
+            ? new[] { "......PP..", "..LLLLPP..", ".LLLLLLKL.", "PLLLLLLLLP", "..P.P.P..." }
+            : new[] { "......PP..", "P.LLLLPP..", "PLLLLLLKL.", ".LLLLLLLLP", "...P.P.P.." };
+        if (id == "slime") return one
+            ? new[] { "..GGGG..", ".GWGGGG.", ".GGKGKG.", "GGGGGGGG", "gGGGGGGg" }
+            : new[] { "........", ".GGGGGG.", "GWGGKGKG", "GGGGGGGG", "gGGGGGGg" };
+        if (id == "bat") return one
+            ? new[] { "V..v.v..V", "VV.vvv.VV", "VVvWvWvVV", ".VvvvvvV.", "...v.v..." }
+            : new[] { "...v.v...", "...vvv...", ".VvWvWvV.", "VVvvvvvVV", "VV.v.v.VV" };
         return one
             ? new[] { "..YYYY.", "..YYKYO", "Y.YYYYO", "YYyyYY.", ".YYYYY.", "..O.O.." }
             : new[] { "..YYYY.", "..YYKYO", "Y.YYYYO", "YYyyYY.", ".YYYYY.", "...O.O." };
@@ -47,7 +65,7 @@ partial class Pet
         else Art(Creature(id, step), x, y, 2 / 3.0, face < 0);
     }
 
-    bool Winged(string id) { return id == "bee" || id == "butterfly" || id == "firefly"; }
+    bool Winged(string id) { return id == "bee" || id == "butterfly" || id == "firefly" || id == "bat"; }
 
     /// Where companion number `i` is by now, and what it does there.
     void Follow(Friend f, int i, double ms)
@@ -104,7 +122,8 @@ partial class Pet
             if (Abs(left) <= pace) { f.Walks = false; f.Face = f.At < X ? 1 : -1; }
         }
         double up = Arc((T - f.Jump) / 320) * 2.2;
-        if (f.Walks && (f.Id == "frog" || f.Id == "chick")) up = Abs(Sin(T / (f.Id == "frog" ? 110 : 75))) * (f.Id == "frog" ? 2.4 : 0.6);
+        bool leaps = f.Id == "frog" || f.Id == "slime";
+        if (f.Walks && (leaps || f.Id == "chick" || f.Id == "penguin")) up = Abs(Sin(T / (leaps ? 110 : 75))) * (leaps ? 2.4 : 0.6);
         f.High = f.High > up + 0.3 && f.High > 0.3 ? Max(up, f.High - ms * 0.03) : up;
         int step = f.Walks ? I(T / (f.Id == "snail" || f.Id == "caterpillar" ? 240 : 120)) % 2 : f.Id == "mini" ? 2 : 0;
         if (f.Id == "skin") step = f.Walks ? 1 + I(T / 150) % 2 : f.High > 0.3 ? 3 : 0;

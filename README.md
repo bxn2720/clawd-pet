@@ -17,19 +17,19 @@ A small pixel crab that keeps you company while you use Claude Code: in the Clau
 - **Listens, if you want:** say "Claude", pick a chat and speak
 - **Updates himself** and speaks nine languages
 
-## More than 80 emotes
+## More than 100 emotes
 
 ![Clawd's first 33 animations](docs/clawd.gif)
 
-![Sixteen of the newer animations, among them a rollercoaster, a rocket launcher, fireworks, a UFO, drums, a lightsaber, surfing and a birthday cake](docs/emotes.gif)
+![Sixteen of the newer animations, among them a disco, a rollercoaster, a dino ride, a submarine, skiing, a magic carpet, a portal, diamonds and a melting Clawd](docs/emotes.gif)
 
 ## Dress him up
 
 ![Clawd in twelve hats, with glasses, a moustache, a bow tie and a scarf](docs/clothes.gif)
 
-![25 more hats, among them a hard hat, cat ears, a pumpkin, a cactus, a cupcake and sushi](docs/hats.png)
+![41 more hats, from a hard hat to a burger, and a beard, 3D glasses, a tie and more](docs/hats.png)
 
-37 hats, glasses, a scarf and more, and any colour you like:
+53 hats, glasses, ties, a beard and more, and any colour you like:
 
 ![Clawd in ten colours](docs/colors.gif)
 
@@ -37,7 +37,7 @@ A small pixel crab that keeps you company while you use Claude Code: in the Clau
 
 ![Clawd with a small Minecraft figure that stands, walks and throws up its arms](docs/skin.png)
 
-Ten little companions can follow him, up to three at a time. One of them can be **you**: drop the PNG of your Minecraft skin on Clawd.
+Sixteen little companions can follow him, up to three at a time. One of them can be **you**: drop the PNG of your Minecraft skin on Clawd.
 
 ## Throw him
 

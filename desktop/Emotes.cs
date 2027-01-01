@@ -1369,4 +1369,625 @@ partial class Pet
         else if (ms < 4800) { Eyes("wide"); LookAt(0, -1); Left(0, true); Right(0, true); }
         else { Eyes("closed"); LookAt(0, 0); sy = 1 + 0.03 * Sin(ms / 300); if (Once(1, 5300)) Sign("heart", -1.5, 11, 0, 5, 1600, 0.6, "#E55381"); }
     }
+
+    // ---- and twenty-one more
+
+    /// A golden saxophone: he leans into it, and for the solo it goes up.
+    void Sax(double ms)
+    {
+        bool solo = ms > 3000 && ms < 5300;
+        double up = solo ? 2 + 0.6 * Sin(ms / 110) : 0, sway = Sin(ms / 260) * 0.5;
+        int key = I(ms / 160) % 3;
+        slide = sway; sy = 1 + 0.04 * Sin(ms / 130);
+        Eyes(ms > 5700 ? "happy" : "closed"); LookAt(side, solo ? -1 : 0);
+        Hold(solo ? -1 : 1, solo); Other(solo ? 0 : 1, solo);
+        double x = side * sway;
+        PLine(x + 3.4, -4.6 - up * 0.3, x + 6.8, -6.6 - up, 0.8, "#C99A2E");
+        PLine(x + 7, -6.6 - up, x + 8.4, -1.9 - up, 1.5, "#F2C14E");
+        PBall(x + 9.6, -2 - up, 1.7, "#F2C14E"); P(x + 9.2, -3.4 - up, 1, 1.2, "#C99A2E");
+        PLine(x + 11, -2.6 - up, x + 11.8, -6.2 - up, 1.7, "#F2C14E"); P(x + 10.2, -7.8 - up, 4.2, 1.1, "#FBE08A"); P(x + 10.8, -7.8 - up, 3, 0.5, "#8A5A1C");
+        for (int i = 0; i < 3; i++) P(x + 7.1 + i * 0.4, -5.6 - up + i * 1.3, 0.7, 0.7, i == key ? "#FFFFFF" : "#C99A2E");
+        if (ms < 5700 && Each(ms, solo ? 230 : 480, 200)) Sign("note", side * 12.5, 9 + up, side * Rand(-1, 4), Rand(5, 9), 1300, Rand(0.5, 0.75), Pick(Confetti));
+        if (Once(1, 5720)) Sign("heart", -1.5, 11, 0, 7, 1100, 0.5, "#E55381");
+    }
+
+    /// The mirror ball comes out, the floor lights up, and he shows what he can do.
+    void Disco(double ms)
+    {
+        double on = Ease(ms / 600) * (1 - Ease((ms - 6400) / 500)), high = Min(25, Ceiling() - 5);
+        int beat = I(ms / 260);
+        string[] c = new[] { "#E55381", "#5BC0EB", "#F2C14E", "#9BC53D", "#B388EB" };
+        Back();
+        F(-0.2, -Ceiling(), 0.4, Ceiling() - high, "#5F6B7A");
+        for (int i = 0; i < 5; i++)
+        {
+            double to = Sin(ms / 900 + i * 1.257) * Min(13, Aside() + 3);
+            if (on > 0.9) for (int j = 2; j < 11; j++) F(to * j / 11 - 0.3, -high + j * high / 11, 0.6, 0.6, c[i]);
+            F((to - 1.5) * on, -0.6, 3 * on, 0.6, c[i]);
+        }
+        Ball(0, -high, 3.4 * on, "#9AA3AD"); Ball(-0.4, -high - 0.4, 2.5 * on, "#C7CDD5");
+        if (on > 0.9) for (int i = 0; i < 7; i++) F(-2.4 + (i * 2 + beat) % 5, -high - 2.2 + i * 1.7 % 4.4, 0.8, 0.8, (i + beat) % 3 == 0 ? "#FFFFFF" : c[(i + beat) % 5]);
+        Fore();
+        if (ms < 700) { LookAt(0, -1); Eyes("wide"); return; }
+        bool left = beat % 2 == 0, point = ms > 2800 && ms < 4900;
+        Feet(beat); Eyes("happy");
+        if (point) { Hold(left ? -2 : 2, left); Other(left ? 2 : 1, false); slide = side * (left ? 1 : -0.4); }
+        else { Left(left ? -1 : 1, left); Right(left ? 1 : -1, !left); slide = left ? 0.8 : -0.8; }
+        lift = Arc(ms % 260 / 260) * 1.2; sy = left ? 0.96 : 1.03;
+        if (Each(ms, 780, 900)) Sign("note", beat % 4 < 2 ? 8 : -10, 9, beat % 4 < 2 ? 3 : -3, 6, 1100, 0.55, c[beat % 5]);
+    }
+
+    /// He plays his flute, and out of the basket comes who likes it.
+    void Charmer(double ms)
+    {
+        double tall = 12 * Ease((ms - 1100) / 2400) * (1 - Ease((ms - 6100) / 500)), x = 13.5, hx = x, hy = -4;
+        bool plays = ms > 400 && ms < 5300;
+        slide = plays ? Sin(ms / 420) * 0.6 : 0;
+        int n = I(tall / 0.8);
+        for (int i = 0; i < n; i++)
+        {
+            double wave = Sin(i * 0.42 + ms / 330) * Min(1.9, i * 0.3);
+            hx = x + wave; hy = -4.2 - i * 0.8;
+            P(hx - 0.8, hy, 1.6, 0.9, i % 4 < 2 ? "#6BB35A" : "#4A8A3F"); P(hx - 0.8, hy, 0.5, 0.9, "#F2E3A0");
+        }
+        if (n > 1)
+        {
+            P(hx - 1.9, hy - 2.2, 3.4, 2.4, "#6BB35A"); P(hx - 2.3, hy - 1.4, 0.8, 1.2, "#6BB35A"); P(hx - 1.5, hy - 1.8, 0.7, 0.8, "#23232B"); P(hx + 0.3, hy - 1.8, 0.7, 0.8, "#23232B");
+            if (I(ms / 420) % 2 == 0) P(hx - 3.6, hy - 0.8, 1.4, 0.4, "#D9434B");
+        }
+        // The basket stands before it.
+        P(x - 3.6, -4.4, 7.2, 4.4, "#B97F45"); P(x - 4, -4.8, 8, 0.9, "#D9A066");
+        for (int i = 0; i < 3; i++) P(x - 3 + i * 2.4, -3.3, 1.2, 0.8, "#8A5A3C");
+        for (int i = 0; i < 2; i++) P(x - 1.8 + i * 2.4, -1.8, 1.2, 0.8, "#8A5A3C");
+        if (plays)
+        {
+            Eyes("closed"); Hold(1, false); Other(1, false); LookAt(side, 0);
+            PLine(3 + side * slide, -4.2, 9 + side * slide, -3.2, 0.8, "#8A5A3C"); P(8.6 + side * slide, -3.9, 1, 1.5, "#D9A066");
+            if (Each(ms, 520, 500)) Sign("note", side * 8.5, 5, side * Rand(0, 2), Rand(5, 8), 1200, 0.5, "#B388EB");
+        }
+        else if (ms >= 5300) { Eyes("happy"); LookAt(side, -0.5); Hold(I(ms / 170) % 2 - 1, true); }
+        if (Once(1, 5350)) Sign("heart", side * 12, 17, 0, 6, 1100, 0.55, "#E55381");
+    }
+
+    /// A long run-up, a longer look, and all of them fall.
+    void Bowling(double ms)
+    {
+        double far = Min(28, Reach() - 7), hit = 2700;
+        P(5, -0.5, far, 0.5, "#D9A066"); P(5, -0.5, far, 0.2, "#F0C48A");
+        for (int i = 0; i < 4; i++)
+        {
+            double px = far - 2.6 + i * 1.9, t = (ms - hit - i * 55) / 900;
+            if (t <= 0)
+            {
+                P(px - 0.8, -3, 1.6, 2.6, "#F4EFE6"); P(px - 0.5, -4.2, 1, 1.3, "#F4EFE6"); P(px - 0.6, -5.4, 1.2, 1.3, "#F4EFE6"); P(px - 0.5, -4.1, 1, 0.5, "#D9434B");
+            }
+            else if (t < 1)
+            {
+                double y = -2.5 - Arc(t) * (6 + i * 2.2) + 1.4 * t, a = side * (90 + 360 * t * (i % 2 == 0 ? 1 : -1));
+                Slab(side * (px + (i - 1) * 1.6 * t), y, 5, 1.5, a * t, "#F4EFE6");
+            }
+            else { P(px + (i - 1) * 1.6 - 2.3, -1.9 - i % 2 * 0.8, 4.4, 1.4, "#F4EFE6"); P(px + (i - 1) * 1.6 + 0.6, -1.9 - i % 2 * 0.8, 0.5, 1.4, "#D9434B"); }
+        }
+        double x, by;
+        if (ms < 1300)
+        {
+            double back = Sin(Unit((ms - 400) / 900) * 6.283);
+            x = 7 - back * 3.2; by = -2.6 - Abs(back) * 1.6;
+            Hold(1, false); Eyes("open"); LookAt(side, 0.3); sy = 1 - 0.06 * Unit(ms / 400);
+        }
+        else { double k = (ms - 1300) / (hit - 1300); x = 7 + (far - 10) * k; by = -2; if (k > 1) x = far - 3 + (k - 1) * 14; LookAt(side, 0); }
+        if (x < Reach() - 2)
+        {
+            PBall(x, by, 2, "#3C5FB0");
+            double a = ms / 130;
+            P(x + Cos(a) * 1.1 - 0.3, by + Sin(a) * 1.1 - 0.3, 0.6, 0.6, "#23232B"); P(x + Cos(a + 0.8) * 1.1 - 0.3, by + Sin(a + 0.8) * 1.1 - 0.3, 0.6, 0.6, "#23232B");
+        }
+        if (ms > 1300 && ms < hit) { Hold(-1, true); Eyes(ms > 2100 ? "wide" : "open"); slide = side * Sin(ms / 90) * 0.3; }
+        if (ms > hit + 250) { Eyes("happy"); Left(0, true); Right(0, true); Hop(ms - hit, 3.6); }
+        if (Once(1, hit)) for (int i = 0; i < 10; i++) Bit(side * far, 4, Rand(-14, 12), Rand(4, 20), 32, 700, 0.8, i % 2 == 0 ? "#F2C14E" : "#FFFFFF");
+    }
+
+    /// One swing, and the ball takes its time at the edge of the hole.
+    void Golf(double ms)
+    {
+        double far = Min(30, Reach() - 6), x = 9, y = -1.5;
+        P(5, -0.5, far + 1, 0.5, "#6BB35A"); P(far - 1.2, -0.5, 2.6, 0.5, "#23232B");
+        P(far, -11, 0.5, 11, "#F4EFE6"); double wind = Sin(ms / 170) * 0.4;
+        P(far + 0.5, -11, 2.2, 2.6, "#D9434B"); P(far + 2.7, -10.6 + wind * 0.5, 1.6, 1.8, "#D9434B");
+        double a = ms < 700 ? 75 : ms < 1500 ? 75 + 130 * Ease((ms - 700) / 700) : ms < 1750 ? 205 - 250 * Unit((ms - 1500) / 200) : -45;
+        if (ms < 3000)
+        {
+            double r = a * 0.01745, gx = 5.4, gy = -4.6;
+            PLine(gx, gy, gx + Cos(r) * 5, gy + Sin(r) * 4.2, 0.6, "#9AA3AD"); P(gx + Cos(r) * 5 - 0.3, gy + Sin(r) * 4.2 - 0.5, 1.5, 1, "#5F6B7A");
+        }
+        bool away = ms > 1590;
+        if (away)
+        {
+            double k = (ms - 1590) / 1300;
+            if (k < 1) { x = 9 + (far - 5 - 9) * k; y = -1.1 - Arc(k) * Min(17, Ceiling() - 4); }
+            else if (ms < 3600) { x = far - 5 + 3.2 * Ease((ms - 2890) / 700); y = -1.1 - Abs(Sin((ms - 2890) / 130)) * 1.6 * (1 - Unit((ms - 2890) / 600)); }
+            else { x = far - 1.8 + 0.25 * Sin(ms / 60) * Unit((ms - 3900) / 300) + 1.9 * Unit((ms - 4600) / 200); y = -1.1 + 1.2 * Unit((ms - 4700) / 150); }
+        }
+        else P(8.8, -0.9, 0.5, 0.9, "#D9434B");
+        if (ms < 4850) PBall(x, y, 0.75, "#FFFFFF");
+        if (ms < 1500) { Hold(a > 150 ? -1 : 1, a > 150); LookAt(side, 1); sy = 1 - 0.05 * Unit((ms - 700) / 500); }
+        else if (ms < 3000) { Hold(-1, true); LookAt(side, -0.8); }
+        else if (ms < 3700) LookAt(side, 0.4);
+        else if (ms < 4750) { Eyes("wide"); LookAt(side, 0.6); Left(1, false); Right(1, false); slide = Sin(ms / 40) * 0.25; }
+        else { Eyes("happy"); Left(0, true); Right(0, true); Hop(ms - 4750, 4); }
+        if (Once(1, 1600)) for (int i = 0; i < 6; i++) Bit(side * 9, 1, side * Rand(2, 12), Rand(6, 14), 40, 500, 0.7, "#4A8A3F");
+        if (Once(2, 4800)) for (int i = 0; i < 9; i++) Bit(side * far, 2, Rand(-9, 9), Rand(10, 22), 36, 800, 0.8, "#F2C14E");
+    }
+
+    /// Downhill between the firs, and over a jump.
+    void Ski(double ms)
+    {
+        double on = Ease(ms / 500) * (1 - Ease((ms - 6200) / 400)), fast = ms / 26, from = -Min(18, Aside() - 1), wide = Min(28, Reach() - 2) - from;
+        double k = (ms - 3000) / 1300, air = Arc(k) * 10;
+        Back();
+        for (int i = 0; i < 4; i++)
+        {
+            double go = (1000 - fast * 0.55 + i * wide / 4) % wide, x = from + go, z = Min(1, Min(go, wide - go) / 4) * on * (i % 2 == 0 ? 1 : 0.75);
+            if (z < 0.1) continue;
+            P(x - 0.5 * z, -3.4 * z, z, 3.4 * z, "#6B4226");
+            for (int j = 0; j < 3; j++) { double w = (6.4 - j * 1.7) * z; P(x - w / 2, -(5.4 + j * 2.5) * z, w, 2.6 * z, j % 2 == 0 ? "#3F7A4A" : "#4A8A56"); P(x - w / 2 + 0.3 * z, -(5.4 + j * 2.5) * z, w * 0.45, 0.6 * z, "#F4F8FC"); }
+        }
+        // The jump comes towards him.
+        double ramp = (3150 - ms) / 26;
+        if (ramp > from && ramp < wide + from - 6) for (int i = 0; i < 6; i++) P(ramp + i, -1.4 - i * 0.6, 1.05, 1.4 + i * 0.6, "#DDEBF6");
+        Fore();
+        P(from, -1.4 * on, wide, 1.4 * on, "#F4F8FC"); for (int i = 0; i < 6; i++) { double go = (1000 - fast + i * wide / 6) % wide; P(from + go, -0.8 * on, Min(1.8, wide - go), 0.4 * on, "#CFE0EE"); }
+        lift = 1.9 * on + air;
+        bool flies = k > 0 && k < 1;
+        double nose = flies ? 1.2 * Cos(k * 3.14) : 0;
+        PLine(-6, -lift + 0.1 + nose, 8, -lift + 0.1 - nose, 0.7, "#D9434B"); P(8, -lift - 0.9 - nose, 0.9, 1, "#D9434B");
+        if (!Wear.Is("glasses") && !Wear.Is("shades")) { F(-4, -lift - 7.3, 8, 0.5, "#23232B"); F(-4, -lift - 5.4, 8, 0.4, "#23232B"); }
+        if (flies) { Eyes("happy"); Left(-1, true); Right(-1, true); PLine(6, -lift - 9, 10, -lift - 12, 0.4, "#9AA3AD"); PLine(-6, -lift - 9, -10, -lift - 12, 0.4, "#9AA3AD"); }
+        else
+        {
+            double push = Sin(ms / 190);
+            Left(push > 0 ? 1 : 0, false); Right(push > 0 ? 1 : 0, false); Sink(ms > 2300 && ms < 3000 ? 1 : 0); sy = 1 - 0.04 * push;
+            PLine(5.6, -lift - 4, 3.6 - push * 2, -lift + 0.6, 0.4, "#9AA3AD"); LookAt(side, 0.4); Eyes(ms > 4300 ? "happy" : ms > 2500 ? "wide" : "open");
+        }
+        if (!flies && on > 0.9 && Each(ms, 120, 0)) Bit(-side * 6, 1.5, -side * Rand(6, 18), Rand(4, 11), 34, 550, Rand(0.6, 1.1), "#FFFFFF");
+        if (Once(1, 4310)) for (int i = 0; i < 14; i++) Bit(Rand(-7, 7), 2, Rand(-18, 18), Rand(6, 18), 38, 700, 0.9, "#FFFFFF");
+    }
+
+    /// The first arrow is nearly right, and the next one is.
+    void Archer(double ms)
+    {
+        double far = Min(28, Reach() - 5);
+        bool second = ms > 2500;
+        double at = second ? ms - 2500 : ms, pull = Ease((at - 300) / 900), fly = (at - 1400) / 260;
+        PLine(far + 1, -7, far + 3.4, 0, 0.7, "#8A5A3C"); PLine(far, -7, far - 1.6, 0, 0.7, "#8A5A3C");
+        string[] ring = new[] { "#F4EFE6", "#5B8DEF", "#D9434B", "#F2C14E" };
+        for (int i = 0; i < 4; i++) P(far - 0.6 - i * 0.12, -11.6 + i * 1.3, 1.5, 9.2 - i * 2.6, ring[i]);
+        for (int i = 0; i < 2; i++) if (ms > (i == 0 ? 1660 : 4160)) { double y = i == 0 ? -10.3 : -7; P(far - 5, y - 0.2, 4.6, 0.5, "#D9A066"); P(far - 5.6, y - 0.6, 1.2, 1.3, i == 0 ? "#5BC0EB" : "#E55381"); }
+        if (fly > 1) pull = 0;
+        bool aims = ms < 4300 && fly < 1;
+        if (ms < 4500)
+        {
+            double tx = fly > 0 ? 7.6 : 7.6 - pull * 3.2;
+            PLine(7.6, -11.4, 9.4, -9, 0.8, "#8A5A3C"); PLine(9.4, -9, 9.4, -4.6, 0.9, "#A9713F"); PLine(9.4, -4.6, 7.6, -2.2, 0.8, "#8A5A3C");
+            PLine(7.6, -11.4, tx, -6.8, 0.3, "#E3E6EA"); PLine(tx, -6.8, 7.6, -2.2, 0.3, "#E3E6EA");
+            if (at > 200 && aims)
+            {
+                double ax = fly > 0 ? tx + (far - 12) * Unit(fly) : tx, ay = -6.8 + (fly > 0 ? (second ? -0.2 : -3.5) * Unit(fly) : 0);
+                P(ax, ay - 0.2, 5.4, 0.5, "#D9A066"); P(ax + 5.4, ay - 0.5, 1, 1, "#C7CDD5"); P(ax - 0.4, ay - 0.6, 1.2, 1.3, second ? "#E55381" : "#5BC0EB");
+            }
+            Hold(0, true); Other(0, false); LookAt(side, 0);
+            if (aims && pull > 0.3) Wink(-side); else if (!second && ms > 1700) { Eyes("half"); LookAt(side, -0.5); }
+        }
+        else { Eyes("happy"); Left(0, true); Right(0, true); Hop(ms - 4500, 3.5); }
+        if (Once(1, 1670)) for (int i = 0; i < 4; i++) Bit(side * (far - 1), 10, -side * Rand(3, 9), Rand(0, 9), 30, 450, 0.6, "#F4EFE6");
+        if (Once(2, 4170)) { Sign("bang", -0.6, 12, 0, 1, 800, 0.6, "#F2C14E"); for (int i = 0; i < 10; i++) Bit(side * (far - 1), 7, -side * Rand(0, 16), Rand(-4, 16), 30, 700, 0.8, "#F2C14E"); }
+    }
+
+    /// One wheel, two arms to balance, and no brakes.
+    void Unicycle(double ms)
+    {
+        double on = Ease(ms / 500) * (1 - Ease((ms - 6000) / 450)), go = Min(5, (Reach() - 7) / 2), t = Max(0, ms - 500) / 875, d = go * (1 - Cos(Min(t, 6.283))) ;
+        slide = side * d; lift = 7.6 * on + Arc(ms / 500) * 2;
+        double wob = Sin(ms / 170), a = d / 2.9, cx = slide;
+        Legs(Sin(a) > 0 ? 1 : 0, 0, 0, Sin(a) > 0 ? 0 : 1);
+        Left(I(wob + 0.5), wob < 0); Right(I(0.5 - wob), wob > 0);
+        if (ms > 500 && ms < 6000) Tilt(wob * 9);
+        LookAt(Sin(Min(t, 6.283)) * side > 0 ? 1 : -1, 0); Eyes(ms > 4800 ? "happy" : ms < 1500 ? "wide" : "open");
+        if (on > 0.3)
+        {
+            Ball(cx, -3.1, 3.1, "#23232B"); Ball(cx, -3.1, 2.3, "#DCE6EE");
+            for (int i = 0; i < 3; i++) Line(cx + Cos(a + i * 1.047) * 2.1, -3.1 + Sin(a + i * 1.047) * 2.1, cx - Cos(a + i * 1.047) * 2.1, -3.1 - Sin(a + i * 1.047) * 2.1, 0.3, "#9AA3AD");
+            F(cx - 0.4, -7.2, 0.8, 4.3, "#D9434B"); F(cx - 2, -7.9, 4, 0.9, "#23232B"); F(cx - 0.6, -3.7, 1.2, 1.2, "#D9434B");
+        }
+        if (Once(1, 5000)) Sign("heart", slide - 1.5, 19, 0, 6, 1100, 0.5, "#E55381");
+    }
+
+    /// Higher, and higher, and then without the stick.
+    void Pogo(double ms)
+    {
+        int n = I(ms / 620);
+        double k = ms % 620 / 620, top = Min(3 + n * 1.9, Ceiling() - 19), stick = 0, up = 0;
+        bool last = ms > 4340;
+        if (!last)
+        {
+            up = Arc(k) * top; double press = k < 0.12 ? 1 - k / 0.12 : k > 0.9 ? (k - 0.9) / 0.1 : 0;
+            lift = 3.4 - press * 1.3 + up; stick = up; sy = 1 - press * 0.1;
+            Left(1, false); Right(1, false); Legs(1, 0, 0, 1); Eyes(n > 3 ? "happy" : "open"); LookAt(0, k > 0.5 ? 1 : -0.5);
+            if (Each(ms, 620, 620)) for (int i = 0; i < 6; i++) Puff(Rand(-3, 3), 1, Rand(-9, 9), Rand(0, 4), 450, 1.2, "#C9C4BA");
+        }
+        else
+        {
+            double f = (ms - 4340) / 1000;
+            if (f < 1) { lift = 3.4 * (1 - f) + Arc(f) * Min(17, Ceiling() - 14); Tilt(-side * 360 * Ease(f)); Left(0, true); Right(0, true); Eyes("happy"); }
+            else { double l = (ms - 5340) / 250; sy = 1 - 0.25 * Arc(l); sx = 1 + 0.2 * Arc(l); Eyes("happy"); Left(-1, true); Right(-1, true); }
+        }
+        double fall = last ? Ease((ms - 4400) / 600) * 85 : 0, r = fall * 0.01745;
+        if (!last)
+        {
+            F(-0.5, -lift - 2.7, 1, lift - stick + 2.3, "#9AA3AD"); F(-5.2, -lift - 3.2, 10.4, 0.9, "#D9434B"); F(-3.4, -lift - 0.1, 6.8, 0.8, "#23232B");
+            for (int i = 0; i < 3; i++) F(-1, -stick - 2.4 + i * 0.8, 2, 0.4, "#5F6B7A"); F(-0.7, -stick - 0.6, 1.4, 0.6, "#23232B");
+        }
+        else if (ms < 5900)
+        {
+            PLine(0, -0.6, 9 * Sin(r), -0.6 - 9 * Cos(r), 1, "#9AA3AD"); PLine(9 * Sin(r) - 3 * Cos(r), -0.6 - 9 * Cos(r) - Min(2.4, 3 * Sin(r)), 9 * Sin(r) + 2 * Cos(r), -0.6 - 9 * Cos(r), 0.9, "#D9434B");
+        }
+        if (Once(1, 5350)) Poof(0, 1, 9);
+    }
+
+    /// He knocks on a stone until it gives him what is inside.
+    void Mine(double ms)
+    {
+        int n = I(ms / 700);
+        double k = ms % 700 / 700, x = 9;
+        bool digs = ms < 4200;
+        // A torch, for the light.
+        P(x + 10, -6, 0.9, 6, "#8A5A3C"); P(x + 9.7, -7.6 - I(ms / 120) % 2 * 0.4, 1.5, 1.7, "#F59E0B"); P(x + 10, -7.2, 0.9, 0.9, "#FDE047");
+        if (digs)
+        {
+            double knock = k > 0.55 && k < 0.68 ? 0.35 : 0;
+            P(x + knock, -8, 8, 8, "#8B9099");
+            for (int i = 0; i < 11; i++) P(x + knock + i * 5 % 8, -8 + i * 3 % 8, i % 3 == 0 ? 2 : 1, 1, i % 2 == 0 ? "#767B85" : "#A3A8B0");
+            for (int i = 0; i < 5; i++) P(x + knock + (i * 3 + 1) % 7, -7 + i * 5 % 6, 1, 1, i % 2 == 0 ? "#6FE3E1" : "#B8F5F3");
+            // Cracks, more of them with each knock.
+            for (int i = 0; i < n * 3; i++) P(x + knock + (i * 5 + 2) % 8, -7.6 + i * 7 % 15 * 0.5, 1.2, 0.5, "#3A3D45");
+            double a = k < 0.5 ? -100 - 20 * Ease(k * 2) : k < 0.6 ? -120 + 115 * (k - 0.5) * 10 : -5 - 95 * Ease((k - 0.6) / 0.4), r = a * 0.01745;
+            double gx = 5.4, gy = k < 0.5 ? -8.6 : -6, ex = gx + Cos(r) * 6, ey = gy + Sin(r) * 6;
+            Hold(k < 0.5 ? -1 : 0, true); LookAt(side, 0.3); sy = k > 0.55 && k < 0.7 ? 0.93 : 1;
+            PLine(gx, gy, ex, ey, 0.8, "#8A5A3C"); PLine(ex - Sin(r) * -2.8, ey - Cos(r) * 2.8, ex + Sin(r) * -2.8, ey + Cos(r) * 2.8, 1.1, "#C7CDD5");
+            if (Each(ms, 700, 400)) for (int i = 0; i < 7; i++) Bit(side * x, 6, -side * Rand(2, 13), Rand(3, 15), 42, 600, Rand(0.6, 1.1), i % 3 == 0 ? "#B8F5F3" : "#8B9099");
+            return;
+        }
+        double t = ms - 4200, away = Ease((t - 500) / 700), gem = x + 4 + (0 - x - 4) * away, high = 4 + Sin(ms / 260) * 0.5 + (Head() + 3) * away + Arc(Unit(t / 450)) * 4;
+        string[] stone = new[] { "..CCCC..", ".CWWCCC.", "CWWCCCCB", ".CCCCCB.", "..CCCB..", "...CB..." };
+        Art(stone, side * gem, -high, 0.75, side < 0);
+        Eyes(t < 500 ? "wide" : "happy"); LookAt(side * (1 - away), t < 500 ? 0 : -1);
+        if (t > 500) { Left(0, true); Right(0, true); lift = Abs(Sin((t - 500) / 200)) * 1.6 * Unit((t - 900) / 300); }
+        if (Once(1, 4210)) { Poof(side * (x + 4), 4, 10); for (int i = 0; i < 12; i++) Bit(side * (x + 4), 4, Rand(-16, 16), Rand(6, 22), 44, 800, Rand(0.8, 1.5), i % 3 == 0 ? "#6FE3E1" : "#8B9099"); }
+        if (t > 900 && Each(ms, 260, 5100)) Bit(Rand(-5, 5), Head() + Rand(4, 10), 0, 2, 0, 500, 0.7, "#FFFFFF");
+    }
+
+    /// A rug with fringes, and it has been waiting for him.
+    void Carpet(double ms)
+    {
+        double on = Ease((ms - 500) / 1100) * (1 - Ease((ms - 5900) / 800)), go = Min(9, Reach() - 12), d = go * (0.5 - 0.5 * Cos(Unit((ms - 900) / 5100) * 6.283 * 2)) * on;
+        double high = (Min(14, Ceiling() - 15) + 2 * Sin(ms / 480)) * on;
+        lift = high + 0.9; slide = side * d; Sink(1); Legs(1, 1, 1, 1);
+        for (int i = -8; i < 8; i++)
+        {
+            double y = -high - 0.9 + Sin(i * 0.55 - ms / 150) * 0.9 * on, x = slide + i;
+            F(x, y, 1.05, 1, i % 4 == 0 ? "#F2C14E" : i % 2 == 0 ? "#8E3BB0" : "#A94FCB"); F(x, y + 0.9, 1.05, 0.4, "#F2C14E");
+            if (i == -8 || i == 7) { F(x + (i < 0 ? -1 : 1), y, 1, 0.3, "#F2C14E"); F(x + (i < 0 ? -1 : 1), y + 0.7, 1, 0.3, "#F2C14E"); }
+        }
+        bool fast = on > 0.9;
+        Eyes(fast ? "happy" : ms < 1500 ? "wide" : "open"); LookAt(side, ms < 900 ? 1 : 0);
+        if (fast) { Hold(0, true); Other(I(ms / 300) % 2, false); } else { Left(1, false); Right(1, false); }
+        if (ms > 900 && ms < 6000 && Each(ms, 110, 900)) Bit(slide + Rand(-8, 8), high, Rand(-2, 2), Rand(-7, -2), 0, 750, Rand(0.5, 0.9), I(ms / 110) % 3 == 0 ? "#FFFFFF" : "#F2C14E");
+    }
+
+    /// Down he goes, and a fish looks in at the window.
+    void Submarine(double ms)
+    {
+        double wet = Ease(ms / 700) * (1 - Ease((ms - 6500) / 600)), from = -Min(18, Aside() - 1), wide = Min(30, Reach() - 2) - from, deep = Min(19, Ceiling() - 9) * wet;
+        bool inside = ms > 800 && ms < 6400;
+        Back();
+        P(from, -deep, wide, deep, "#2F6FA8"); P(from, -deep * 0.5, wide, deep * 0.5, "#285F92"); P(from, -1 * wet, wide, 1 * wet, "#D9C38A");
+        for (int i = 0; i < 12; i++) P(from + i * wide / 12, -deep - 0.5 - 0.5 * Sin(i * 0.9 + ms / 240), wide / 12 + 0.05, 1, "#7CC6F2");
+        for (int i = 0; i < 3; i++) { double wx = from + 3 + i * wide / 3; PLine(wx, 0, wx + Sin(ms / 500 + i) * 1.2, -4 * wet - i % 2 * 2, 0.7, "#4A8A3F"); }
+        Fore();
+        if (!inside) { lift = Abs(Sin(ms / 200)) * 2; Eyes(ms < 800 ? "wide" : "happy"); Left(0, true); Right(0, true); }
+        else
+        {
+            Vanish();
+            double x = 3 + Max(0, Min(8, Reach() - 16)) * (0.5 - 0.5 * Cos((ms - 800) / 5600 * 6.283)), y = -7 + Sin(ms / 420) * 1.1;
+            P(x + 0.6, y - 8.6, 1, 4, "#C99A2E"); P(x + 0.6, y - 9, 3, 1.3, "#C99A2E"); P(x + 3.2, y - 8.8, 0.6, 0.9, "#9AD8EE");
+            P(x - 1.8, y - 5.8, 5, 2, "#E0AE38"); P(x - 6.5, y - 4, 13, 8, "#F2C14E"); P(x - 8, y - 2.8, 16, 5.6, "#F2C14E"); P(x - 6.5, y + 2.8, 13, 1.2, "#C99A2E");
+            double turn = Abs(Sin(ms / 70)) * 2.4; P(x - 9, y - 0.4, 1.2, 0.8, "#5F6B7A"); P(x - 9.6, y - turn, 0.8, turn * 2, "#9AA3AD");
+            PBall(x + 1, y - 0.2, 3.4, "#8A5A1C"); PBall(x + 1, y - 0.2, 2.8, "#BFE6FA");
+            bool meets = ms > 3000 && ms < 4600;
+            P(x - 0.9, y - 1.4, 3.8, 3.4, Sprite.Body); P(x - 0.4, y - 0.8, 0.7, meets ? 1.2 : 0.8, Sprite.Eye); P(x + 1.7, y - 0.8, 0.7, meets ? 1.2 : 0.8, Sprite.Eye);
+            P(x - 5, y - 1, 1.4, 1.4, "#9AD8EE"); P(x + 5, y - 1, 1.4, 1.4, "#9AD8EE");
+            // The fish swims by, stops, and goes its way.
+            double f = ms < 3200 ? 1 - Ease((ms - 2000) / 1200) : 0, off = ms > 4500 ? Ease((ms - 4500) / 1200) : 0, fx = x + 5 + (from + wide - x - 8) * (f + off), fy = y + 0.6 + Sin(ms / 210) * 0.6;
+            if (ms > 2000 && off < 1) { int way = off > 0 ? 1 : -1; P(fx - 1.5, fy - 1, 3, 2, "#F08A3C"); P(fx - 0.4, fy - 1, 0.7, 2, "#F4EFE6"); P(fx - way * 2.4 - 0.5, fy - 1.1, 1, 2.2, "#E0702A"); P(fx + way * 0.9 - 0.25, fy - 0.6, 0.5, 0.5, "#23232B"); }
+            if (Each(ms, 330, 800)) Bit(side * (x - 9), -y, -side * Rand(0, 3), Rand(5, 9), 0, 700, Rand(0.6, 1.2), "#CDEBFA");
+        }
+        if (Once(1, 800) || Once(2, 6400)) for (int i = 0; i < 12; i++) Bit(Rand(-6, 6), 7, Rand(-14, 14), Rand(6, 18), 36, 700, 1, "#BFE6FA");
+    }
+
+    /// A hole in the floor, and above him the other end of it.
+    void Portal(double ms)
+    {
+        double[] at = new[] { 1000, 1850, 2550, 3130, 3620, 4300.0 };
+        double high = Min(26, Ceiling() - 11), open = Ease((ms - 250) / 400) * (1 - Ease((ms - 3650) / 250)), above = Ease((ms - 700) / 300) * (1 - Ease((ms - 4000) / 300));
+        for (int i = 0; i < 2; i++)
+        {
+            double w = (i == 0 ? open : above) * 7, y = i == 0 ? -0.5 : -high - 9;
+            string c = i == 0 ? "#5B8DEF" : "#F08A3C";
+            Back(); F(-w, y - 0.5, 2 * w, 1.1, c); F(-w * 0.82, y - 0.2, 1.64 * w, 0.6, "#1B1B2A"); Fore();
+            F(-w, y + 0.2, 2 * w, 0.45, c);
+            if (w > 6) for (int j = 0; j < 4; j++) F(Cos(ms / 180 + j * 1.571) * 7 - 0.4, y - 0.1 + Sin(ms / 180 + j * 1.571) * 0.8 - 0.4, 0.8, 0.8, "#FFFFFF");
+        }
+        if (ms < 1000) { LookAt(0, 1); Eyes(ms > 300 ? "wide" : "open"); if (ms > 850) { sy = 1 + 0.3 * (ms - 850) / 150; sx = 1 - 0.3 * (ms - 850) / 150; Left(0, true); Right(0, true); } return; }
+        if (ms < 4300)
+        {
+            int n = ms < at[1] ? 0 : ms < at[2] ? 1 : ms < at[3] ? 2 : ms < at[4] ? 3 : 4;
+            double k = (ms - at[n]) / (at[n + 1] - at[n]);
+            if (n < 4 && (k < 0.05 || k > 0.96)) { Vanish(); return; }
+            lift = high * (1 - k * k); Left(0, true); Right(0, true); Feet(I(ms / 90)); Eyes(n < 2 ? "wide" : n < 4 ? "happy" : "wide");
+            sy = 1 + 0.14 * k; sx = 2 - sy; LookAt(0, 1);
+            return;
+        }
+        double l = ms - 4300;
+        if (l < 350) { sy = 0.6 + 0.4 * Ease(l / 350); sx = 1.35 - 0.35 * Ease(l / 350); Eyes("closed"); }
+        else if (l < 1200) { Eyes("half"); slide = Sin(l / 150) * 0.8; LookAt(I(l / 200) % 2 == 0 ? 1 : -1, 0); }
+        else { Eyes("happy"); Left(0, true); Right(0, true); Hop(l - 1200, 2.5); }
+        if (Once(1, 4310)) Poof(0, 1, 12);
+    }
+
+    /// Big feet, a long tail, and he has the best seat.
+    void Dino(double ms)
+    {
+        double on = Ease(ms / 600) * (1 - Ease((ms - 6500) / 500)), go = Max(0, Min(7, Reach() - 20)), d = go * (0.5 - 0.5 * Cos(Unit((ms - 700) / 5700) * 6.283)) * on;
+        bool roar = ms > 2900 && ms < 4300, walks = ms > 700 && ms < 6400 && !roar;
+        int step = I(ms / 200) % 2;
+        double bob = walks ? Abs(Sin(ms / 128)) * 0.7 : roar ? Sin(ms / 30) * 0.2 : 0, y = -bob, tail = Sin(ms / 230) * 0.8;
+        slide = side * d; lift = (8.2 + bob) * on + Arc(ms / 600) * 4; Legs(1, 1, 1, 1);
+        if (on < 0.25) return;
+        string g = "#6BB35A", dark = "#4A8A3F";
+        Back();
+        P(d - 10.5, y - 6.6 - tail, 2.6, 1.3, g); P(d - 8.4, y - 6.4 - tail * 0.5, 3, 2, g); P(d - 6, y - 7.4, 3, 3.6, g);
+        P(d - 2.9, y - 2.6 - (walks && step == 0 ? 0.9 : 0), 2.2, 2.6 + bob, dark); P(d + 3.6, y - 2.6 - (walks && step == 1 ? 0.9 : 0), 2.2, 2.6 + bob, dark);
+        Fore();
+        P(d - 4.6, y - 8.2, 10, 6, g); P(d - 3.4, y - 4, 7.6, 1.8, "#CFE8B8");
+        P(d - 4.4, y - 2.6 - (walks && step == 1 ? 0.9 : 0), 2.4, 2.6 + bob, g); P(d + 2, y - 2.6 - (walks && step == 0 ? 0.9 : 0), 2.4, 2.6 + bob, g);
+        P(d + 4.4, y - 13, 3.2, 8, g); P(d + 4.4, y - 16.4, 7.4, 3.2, g); P(d + 5.2, y - 15.6, 1.1, 1.2, "#FFFFFF"); P(d + 5.7, y - 15.4, 0.6, 0.9, "#23232B"); P(d + 10.6, y - 15.9, 0.5, 0.5, dark);
+        double jaw = roar ? 1.8 : 0.2; if (roar) P(d + 7, y - 13.2, 4, jaw, "#A52F38"); P(d + 6.4, y - 13.3 + jaw, 4.8, 1.1, g); P(d + 10.4, y - 13.2, 0.6, 0.6, "#FFFFFF"); P(d + 8.8, y - 13.2, 0.6, 0.6, "#FFFFFF");
+        for (int i = 0; i < 3; i++) P(d + 3.6, y - 14.6 + i * 2, 0.9, 1.1, "#F2C14E");
+        P(d + 6.2, y - 8, 1.8, 0.8, dark);
+        if (roar) { Eyes("wide"); Left(0, true); Right(0, true); lift = lift + Sin(ms / 30) * 0.2; }
+        else { Eyes(ms > 4300 ? "happy" : "open"); LookAt(side, 0); Hold(0, false); Other(ms > 4300 ? I(ms / 160) % 2 - 1 : 0, ms > 4300); }
+        if (roar && Each(ms, 90, 2950)) Puff(side * (d + 12), 13, side * Rand(8, 16), Rand(-3, 3), 420, Rand(0.8, 1.6), "#DDE3EA");
+        if (Once(1, 2920)) Sign("bang", side * (d + 8), 18, 0, 1, 900, 0.7, "#F2C14E");
+    }
+
+    /// Warm water, a lot of foam, and a duck.
+    void Bath(double ms)
+    {
+        double on = Ease(ms / 400) * (1 - Ease((ms - 6500) / 400)), splash = Sin(ms / 300) * 0.3;
+        bool beard = ms > 3300 && ms < 5900;
+        lift = 3.4 * on + Arc((ms - 100) / 500) * 4 + Arc((ms - 6400) / 500) * 4;
+        Eyes(ms < 700 ? "open" : beard ? "happy" : "closed");
+        if (on < 0.05) return;
+        string[] f = new[] { "#FFFFFF", "#EAF4FC", "#DCEBF8" };
+        if (beard)
+        {
+            F(-3, -4.2 - lift, 6, 1.4, f[0]); F(-2, -3 - lift, 4, 1.2, f[1]); F(-0.6, -4.6 - lift, 1.2, 0.5, f[1]);
+            if (!Hatted()) { Ball(-1.6, -8.4 - lift, 1.5, f[1]); Ball(1.4, -8.6 - lift, 1.7, f[0]); Ball(0, -10 - lift, 1.4, f[0]); }
+        }
+        for (int i = 0; i < 9; i++) Ball(-7.2 + i * 1.8, -5.4 * on + Sin(ms / 400 + i * 1.3) * 0.3, (1.2 + i * 7 % 4 * 0.2) * on, f[i % 3]);
+        F(-9 * on, -5.2 * on, 18 * on, 1, "#FFFFFF"); F(-8.2 * on, -4.3 * on, 16.4 * on, 3.3 * on, "#E4EAF0"); F(-7.4 * on, -1.4 * on, 14.8 * on, 0.6, "#C7CDD5"); F(-6.8 * on, -0.9, 1.6, 0.9, "#C99A2E"); F(5.2 * on, -0.9, 1.6, 0.9, "#C99A2E");
+        if (on > 0.95)
+        {
+            double dx = 6.4 + Sin(ms / 700) * 0.6, dy = -6.4 + splash;
+            P(dx - 1.6, dy - 1.2, 3, 1.5, "#F2C14E"); P(dx - 0.2, dy - 2.6, 1.7, 1.6, "#F2C14E"); P(dx + 1.5, dy - 1.9, 0.8, 0.6, "#F08A3C"); P(dx + 0.7, dy - 2.2, 0.4, 0.5, "#23232B");
+            bool scrub = ms > 1500 && ms < 3300;
+            if (scrub) { Hold(I(ms / 130) % 2 - 1, true); Eyes("happy"); } else if (beard) { Left(0, true); Right(0, true); }
+            if (Each(ms, 300, 700)) Puff(Rand(-7, 7), Rand(7, 9), Rand(-2, 2), Rand(4, 8), 1300, Rand(0.7, 1.5), I(ms / 300) % 2 == 0 ? "#DCEBF8" : "#FFFFFF");
+        }
+        if (Once(1, 560) || Once(2, 6450)) for (int i = 0; i < 10; i++) Bit(Rand(-7, 7), 6, Rand(-13, 13), Rand(8, 18), 40, 650, 0.9, "#9AD8EE");
+    }
+
+    /// Two palms, one nap, and a coconut with bad timing.
+    void Hammock(double ms)
+    {
+        double c = side * Max(0, Min(13 - Aside(), Reach() - 13)), there = Ease(ms / 500) * (1 - Ease((ms - 6500) / 450)), a = Sin(ms / 620) * there;
+        bool bonk = ms > 4700;
+        slide = c * there + a * 1.6; lift = 3.4 * there + Arc(ms / 500) * 3 - Abs(a) * 0.3 + Arc((ms - 6500) / 450) * 2; Sink(1);
+        Back();
+        for (int i = -1; i <= 1; i += 2)
+        {
+            double x = c + i * 11;
+            for (int j = 0; j < 8; j++) F(x - 0.8 + i * (7 - j) * -0.12, -2 - j * 2, 1.7, 2, j % 2 == 0 ? "#A9713F" : "#8A5A3C");
+            for (int j = 0; j < 4; j++) { double w = j < 2 ? -1 : 1, s = Sin(ms / 500 + j) * 0.3; Line(x, -16, x + w * (j % 2 == 0 ? 3.6 : 2.6), -16.4 + (j % 2 == 0 ? 1.6 : -1.8) + s, 1.2, j % 2 == 0 ? "#4A8A3F" : "#6BB35A"); }
+            F(x - 1, -15.8, 1.1, 1.1, "#6B4226"); if (i < 0 || !bonk) F(x + 0.2, -15.4, 1.1, 1.1, "#5E3B26");
+        }
+        Fore();
+        double hx = c + a * 1.6, hy = -3.4 + Abs(a) * 0.3;
+        if (there > 0.5)
+        {
+            Line(c - 10.2, -9, hx - 6, hy - 1.4, 0.4, "#D8D2C6"); Line(c + 10.2, -9, hx + 6, hy - 1.4, 0.4, "#D8D2C6");
+            for (int i = -6; i < 6; i++) { double sag = 1.5 - (i + 0.5) * (i + 0.5) * 0.045; F(hx + i, hy - 1.6 + sag, 1.05, 2, i % 2 == 0 ? "#D9434B" : "#F4EFE6"); }
+        }
+        if (!bonk)
+        {
+            Eyes(ms < 1100 ? "happy" : "closed"); Left(1, false); Right(1, false);
+            if (ms > 1500 && Each(ms, 900, 1500)) Sign("z", slide + 3, 12, 2, 5, 1500, 0.5, "#9AD8EE");
+        }
+        else
+        {
+            // From the palm to his head, and off again.
+            double k = (ms - 4700) / 420, sideways = side * 11, hit = Head() + lift;
+            if (k < 1) { Eyes("closed"); double y = 15 - (15 - hit) * k * k; Ball(c + sideways + (slide - c - sideways) * k, -y, 1.1, "#5E3B26"); }
+            else { double t = (ms - 5120) / 600; if (t < 1) Ball(slide - side * 6 * t, -hit * (1 - t * t) - Arc(t) * 3, 1.1, "#5E3B26"); Eyes(ms < 5800 ? "wide" : "half"); sy = 1 - 0.2 * Arc((ms - 5120) / 240); }
+        }
+        if (Once(1, 5130)) for (int i = 0; i < 8; i++) Bit(slide, 15, Rand(-12, 12), Rand(2, 13), 28, 650, 0.8, "#F2C14E");
+    }
+
+    /// Bucket by bucket; and when the flag is up, somebody has moved in.
+    void Sandcastle(double ms)
+    {
+        double x = 13.5;
+        int n = I(ms / 1000);
+        double k = ms % 1000 / 1000;
+        bool builds = ms < 4000;
+        string a = "#EBCB8B", b = "#D9B46C", dark = "#A9834A";
+        P(5.5, -0.8, 16, 0.8, b); P(7, -1.3, 13, 0.6, a);
+        for (int i = 0; i < 4; i++)
+        {
+            double up = builds && i == n ? Ease((k - 0.55) / 0.2) : i < n ? 1 : 0;
+            if (up <= 0) continue;
+            if (i == 0 || i == 1)
+            {
+                double at = x + (i == 0 ? -5.6 : 2.4); P(at, -1.2 - 5.4 * up, 3.4, 5.4 * up, a); P(at, -1.2 - 5.4 * up, 0.8, 5.4 * up, b);
+                for (int j = 0; j < 2; j++) P(at + j * 2.2, -7.4 * up, 1.2, 1, a);
+                P(at + 1.3, -5 * up, 0.8, 1.2 * up, dark);
+            }
+            if (i == 2) { P(x - 2.4, -1.2 - 4 * up, 5, 4 * up, b); P(x - 0.9, -1.2 - 2.4 * up, 1.9, 2.4 * up, dark); }
+            if (i == 3) { P(x - 2, -5 - 4 * up, 4.2, 4 * up, a); for (int j = 0; j < 3; j++) P(x - 2 + j * 1.6, -5 - 5 * up, 1, 1, a); }
+        }
+        if (builds)
+        {
+            // The bucket goes up, over, and down on its head.
+            double over = Ease(k / 0.45), goal = n == 0 ? x - 3.9 : n == 1 ? x + 4.1 : x, bx = 7.4 + (goal - 7.4) * over, by = n == 3 ? -9 : -6.4;
+            if (k < 0.6 || k > 0.85) { bool down = k > 0.4 && k < 0.6; double y = (down ? by : -5.6) - Arc(over) * 6; double w = down ? 3.4 : 2.6; if (k > 0.85) { bx = 7.4; y = -5.6; } P(bx - w / 2, y - 1.6, w, 1.6, "#D9434B"); P(bx - (6 - w) / 2, y, 6 - w, 1.5, "#D9434B"); P(bx - 1.7, y - (down ? -1 : 2), 3.4, 0.5, "#F4EFE6"); }
+            Hold(k < 0.45 ? -1 : 0, k < 0.45 || k > 0.85); LookAt(side, k < 0.45 ? -0.3 : 0.5); sy = k > 0.5 && k < 0.65 ? 0.93 : 1;
+            if (Each(ms, 1000, 620)) for (int i = 0; i < 6; i++) Bit(side * (x + Rand(-4, 4)), 2, Rand(-9, 9), Rand(3, 11), 36, 500, 0.7, a);
+            return;
+        }
+        double flag = Ease((ms - 4100) / 400), peek = Ease((ms - 5000) / 350);
+        Back(); if (peek > 0) Mini(side * (x - 1.2), -5.6 - 4.2 * peek, 0.55, Sprite.Near, "happy", I(ms / 170) % 2 == 0 ? 1 : 2, 2); Fore();
+        P(x + 1.6, -10 - 4.4 * flag, 0.4, 4.4 * flag + 0.4, "#8A5A3C"); if (flag > 0.5) P(x + 2, -14.4 * flag, 2.8 + Sin(ms / 130) * 0.4, 1.9, "#D9434B");
+        Eyes("happy"); LookAt(side, 0);
+        if (ms < 5000) { Left(1, false); Right(1, false); }
+        else { Hold(I(ms / 170) % 2 - 1, true); Hop(ms - 5000, 2); }
+        if (Once(1, 5300)) Sign("heart", side * 6, 12, 0, 6, 1200, 0.5, "#E55381");
+    }
+
+    /// It pops, and it pops, and he catches what he can.
+    void Popcorn(double ms)
+    {
+        double x = 12.5, shake = ms > 700 && ms < 4300 ? Sin(ms / 35) * (ms > 3300 ? 0.5 : 0.2) : 0;
+        bool full = ms > 1800, open = ms < 5200;
+        P(x - 3.6 + shake, -7.4, 7.2, 7.4, "#F4EFE6");
+        for (int i = 0; i < 3; i++) P(x - 3.6 + i * 2.6 + shake, -7.4, 1.4, 7.4, "#D9434B");
+        P(x - 3.9 + shake, -7.9, 7.8, 0.7, "#FFFFFF");
+        double heap = Ease((ms - 700) / 2500);
+        for (int i = 0; i < 7; i++) if (heap * 7 > i) PBall(x - 2.9 + i * 0.97 + shake, -8.3 - (i % 2 == 0 ? 0 : 1.1) - (i == 3 ? 0.7 : 0), 1, i % 3 == 0 ? "#FBE9B0" : "#FFF8E0");
+        if (open && Each(ms, ms > 3300 ? 70 : full ? 170 : 340, 700)) Bit(side * (x + Rand(-2.5, 2.5)), 9, Rand(-7, 7), Rand(12, ms > 3300 ? 30 : 21), 38, 1000, Rand(1, 1.5), I(ms / 70) % 3 == 0 ? "#FBE9B0" : "#FFF8E0");
+        // Every now and then one is for him.
+        double t = ms % 850 / 600;
+        bool eats = ms > 2000 && ms < 6200;
+        if (eats && t < 1)
+        {
+            double y = 9 + (5 - 9) * t + Arc(t) * 7;
+            PBall(x - 2 + (2.5 - x) * t, -y, 0.9, "#FFF8E0"); LookAt(side, t < 0.6 ? -1 : 0); Mouth(t > 0.45 ? 1.4 : 0.4); Eyes("open");
+        }
+        else if (eats) { Eyes("closed"); Mouth(I(ms / 70) % 2 == 0 ? 0.8 : 0.4); }
+        else { Eyes(ms > 6200 ? "happy" : ms > 700 ? "wide" : "open"); LookAt(side, 0.3); if (ms > 6200) Hold(-1, true); }
+        if (Once(1, 6220)) Sign("heart", -1.5, 11, 0, 7, 900, 0.5, "#E55381");
+    }
+
+    /// He did not see it. Everybody else did.
+    void Banana(double ms)
+    {
+        double far = Min(9, Reach() - 9), px = far + 2.5;
+        bool gone = ms > 1350;
+        double f = (ms - 1350) / 750;
+        if (gone) { double t = Unit((ms - 1350) / 900); px = far + 2.5 + Min(9, Reach() - far - 5) * t; }
+        double py = gone ? -Arc((ms - 1350) / 900) * 12 : 0;
+        P(px - 0.6, py - 2.6, 1.2, 1.6, "#F2C14E"); P(px - 0.4, py - 3.2, 0.8, 0.7, "#8A5A1C"); P(px - 2.4, py - 1.2, 4.8, 0.8, "#F2C14E"); P(px - 3, py - 0.6, 1.5, 0.6, "#F2C14E"); P(px + 1.5, py - 0.6, 1.5, 0.6, "#F2C14E"); P(px - 0.5, py - 0.9, 1, 0.9, "#FBE9B0");
+        if (!gone)
+        {
+            slide = side * far * ms / 1350; Feet(I(ms / 120)); lift = Abs(Sin(ms / 120)) * 0.6; Eyes("happy"); LookAt(side, -0.5);
+            if (Each(ms, 420, 100)) Sign("note", slide, 11, side * 2, 5, 800, 0.5, "#5BC0EB");
+        }
+        else if (f < 1) { slide = side * far; lift = Arc(f) * Min(11, Ceiling() - 12); Tilt(-side * 450 * f); Eyes("wide"); Left(0, true); Right(0, true); }
+        else if (ms < 3600)
+        {
+            slide = side * far; Lie(-side * 90); Eyes(ms < 2400 ? "closed" : "half");
+            for (int i = 0; i < 4; i++) { double a = ms / 260 + i * 1.571; if (Sin(a) < 0) Back(); else Fore(); F(slide - side * 4 + Cos(a) * 4 - 0.5, -10.5 + Sin(a) * 1.2, 1, 1, i % 2 == 0 ? "#F2C14E" : "#FFFFFF"); }
+            Fore();
+        }
+        else
+        {
+            double up = (ms - 3600) / 350, back = Ease((ms - 4100) / 900);
+            slide = side * far * (1 - back); lift = Arc(up) * 4; if (up < 1) Tilt(-side * 90 * (1 - Ease(up)));
+            if (ms > 4100 && ms < 5000) { Feet(I(ms / 110)); LookAt(-side, 0); Eyes("half"); } else if (ms >= 5000) { Eyes("happy"); Hold(0, true); LookAt(side, 0); }
+        }
+        if (Once(1, 1360)) Sign("bang", slide - 0.6, 12, 0, 1, 600, 0.6, "#F2C14E");
+        if (Once(2, 2110)) Poof(slide, 1, 12);
+    }
+
+    /// It was meant for somebody else. It tastes good all the same.
+    void Pie(double ms)
+    {
+        double far = Min(32, Reach() - 4), k = (ms - 900) / 600;
+        bool hit = ms > 1500;
+        if (ms < 900) { LookAt(I(ms / 300) % 2 == 0 ? -side : side, 0); return; }
+        if (!hit)
+        {
+            double x = far + (4.5 - far) * k, y = -6 - Arc(k) * 5;
+            P(x + 0.4, y - 2.6, 1.3, 5.2, "#D9A066"); P(x + 1.7, y - 2, 0.6, 4, "#9AA3AD"); P(x - 1.2, y - 2.2, 1.7, 4.4, "#FFF8E8"); P(x - 1.8, y - 0.5, 0.9, 1, "#D9434B");
+            LookAt(side, -0.3); Eyes(k > 0.3 ? "wide" : "open");
+            return;
+        }
+        double t = ms - 1500, clean = Ease((t - 1900) / 1100);
+        sy = 1 - 0.18 * Arc(t / 300); slide = -side * 2.2 * (1 - Ease((t - 150) / 500));
+        bool tastes = t > 1500;
+        // The cream, less of it with every lick.
+        double left = 1 - clean;
+        Without("face");
+        if (left > 0.02)
+        {
+            string w = "#FFF8E8", s = "#F2E3C6";
+            F(slide - 4.3 * left, -7.6, 8.6 * left, 4.6 * left, w); F(slide - 3.4 * left, -8.4, 6.6 * left, 1, w); F(slide - 2.6 * left, -3.4 - (1 - left) * 4, 1.4 * left, 1.2 + Min(1.6, t / 700), w); F(slide + 1.6 * left, -3.4 - (1 - left) * 4, 1.2 * left, 0.7 + Min(1.2, t / 900), s); F(slide - 2 * left, -6.6, 3 * left, 0.7, s);
+            if (t > 700) for (int i = 0; i < 2; i++) F(slide + (i == 0 ? -3.2 : 1.8), -7.2, 1.4, t % 1300 < 140 ? 0.4 : 1.4, Sprite.Eye);
+            if (!tastes) P(side * slide - 0.4, -4.4, 1.1, 1.1, "#D9434B");
+        }
+        if (!tastes) { Eyes("open"); Left(t < 600 ? 0 : 1, t < 600); Right(t < 600 ? 0 : 1, t < 600); if (t < 700) Eyes("closed"); }
+        else if (t < 3000) { Eyes("happy"); Hold(I(ms / 150) % 2 - 1, true); P(side * slide + 2 + Sin(ms / 110), -3.2, 1.6, 0.8, "#E87FB0"); }
+        else { Eyes("happy"); Left(0, true); Right(0, true); Hop(t - 3000, 2.6); }
+        // The tin slides down.
+        if (t < 700) { double y = -6 + 5 * (t / 700) * (t / 700); P(5 + t / 350, y - 2.4, 0.9, 4.6, "#9AA3AD"); }
+        if (Once(1, 1510)) for (int i = 0; i < 16; i++) Bit(side * 4, 6, Rand(-14, 18), Rand(-3, 16), 34, 800, Rand(0.8, 1.7), i % 4 == 0 ? "#D9434B" : "#FFF8E8");
+        if (Once(2, 4500)) Sign("heart", -1.5, 11, 0, 7, 1000, 0.5, "#E55381");
+    }
+
+    /// Too much sun for one small crab.
+    void Melt(double ms)
+    {
+        double hot = Ease((ms - 300) / 700) * (1 - Ease((ms - 4300) / 400)), down = Ease((ms - 1300) / 2300) * (1 - Unit((ms - 4700) / 180)), high = Min(23, Ceiling() - 7), x = Min(13, Reach() - 5);
+        Back();
+        if (hot > 0.05)
+        {
+            for (int i = 0; i < 8; i++) { double a = ms / 900 + i * 0.785, r = 5.2 + Sin(ms / 160 + i * 2) * 0.5; PBall(x + Cos(a) * r * hot, -high + Sin(a) * r * hot, 0.8 * hot, "#F59E0B"); }
+            PBall(x, -high, 3.4 * hot, "#F2C14E"); PBall(x - 0.3, -high - 0.3, 2.5 * hot, "#FDE58A");
+        }
+        Fore();
+        sy = 1 - 0.68 * down; sx = 1 + 0.42 * down;
+        if (down > 0.15) { Ball(0, -0.2, 0.3, Sprite.Near); F(-7.2 * sx * down - 1, -0.9 * down, 14.4 * sx * down + 2, 0.9 * down, Sprite.Near); }
+        if (ms < 1300) { Eyes(ms < 700 ? "open" : "half"); LookAt(side, -1); }
+        else if (ms < 4700) { Eyes(down > 0.7 ? "sad" : "half"); Left(1, false); Right(1, false); if (ms < 3900 && Each(ms, 260, 1300)) Bit(Rand(-4, 4), 8 * sy, Rand(-2, 2), 0, 26, 700, 0.9, "#7CC6F2"); }
+        else if (ms < 5300) { double b = (ms - 4880) / 420; sy = 1 + 0.25 * Arc(b); sx = 2 - sy; lift = Arc(b) * 4; Eyes("wide"); Left(0, true); Right(0, true); }
+        else { Eyes("happy"); Hold(-1, true); }
+        // A small cloud takes care of it.
+        double cloud = Ease((ms - 3700) / 600) * (1 - Ease((ms - 5300) / 400));
+        if (cloud > 0.05)
+        {
+            double cy = -Min(17, Ceiling() - 5);
+            Ball(-3, cy, 2 * cloud, "#DDE6EE"); Ball(0, cy - 1, 2.8 * cloud, "#EEF4F8"); Ball(3, cy, 2.1 * cloud, "#DDE6EE"); F(-4.6 * cloud, cy + 0.6, 9.2 * cloud, 1.4 * cloud, "#DDE6EE");
+            if (cloud > 0.9 && ms < 5200) for (int i = 0; i < 6; i++) { double k = (ms / 480 + i * 0.37) % 1; F(-4 + i * 1.5, cy + 2.4 + k * (-cy - 4), 0.5, 1.2, "#7CC6F2"); }
+        }
+        if (Once(1, 4880)) for (int i = 0; i < 10; i++) Bit(Rand(-6, 6), 2, Rand(-15, 15), Rand(6, 18), 36, 650, 0.9, i % 2 == 0 ? "#9AD8EE" : "#FFFFFF");
+    }
 }

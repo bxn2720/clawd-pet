@@ -97,7 +97,7 @@ test('every hat is drawn on his head and not beside it', () => {
     const add = (...one: number[]) => px.push(one)
     head(add, [id], 20, false)
     head(add, [id], 20, true)
-    if (['shades', 'glasses', 'stache', 'bowtie', 'scarf', 'undress'].includes(id)) expect(px.length).toBe(0)
+    if (['shades', 'glasses', 'stache', 'eyepatch', 'monocle', 'clownnose', 'beard', 'hearts', 'threed', 'bowtie', 'scarf', 'necktie', 'medal', 'bell', 'lei', 'bandana', 'undress'].includes(id)) expect(px.length).toBe(0)
     else {
       expect(px.length > 12).toBe(true)
       expect(Math.min(...px.map(p => p[0]!)) >= 8 && Math.max(...px.map(p => p[0]!)) <= 21).toBe(true)
