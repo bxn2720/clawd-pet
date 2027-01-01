@@ -740,12 +740,18 @@ class PetWindow : Window
         panel.OnSent = delegate { pet.Play("happy"); };
         panel.OnAnswer = (id, a) => { link.Answer(id, a); pet.Play("happy"); };
 
+        // Called with his window open: away with it, as with the wheel. But not with what is
+        // written in it, unless he is told goodbye.
         caller.Called = delegate {
-            if (panel.IsVisible || hidden || held) return;
-            caller.Stop(); listening = false;
+            double now = clock.ElapsedMilliseconds;
+            if (hidden || held || now - calledAt < 1500 || (panel.IsVisible ? panel.Written : behind)) return;
+            calledAt = now;
+            if (panel.IsVisible) { panel.Hide(); return; }
             if (pet.Asleep) pet.Wake(); else if (!Busy) pet.Play("wave");
             panel.OpenCalled(); PlaceAbove(panel);
         };
+        caller.Parted = delegate { if (panel.IsVisible) { calledAt = clock.ElapsedMilliseconds; panel.Hide(); } };
+        panel.Speaking = delegate { caller.Stop(); listening = false; };
 
         bubble.OnAnswer = a => { link.Answer(bubble.Key, a); HideBubble(); pet.Play("happy"); };
         bubble.OnDismiss = delegate { if (bubble.Key == "permission") permissionSeen = true; else link.Dismiss(bubble.Key); HideBubble(); };
@@ -798,14 +804,16 @@ class PetWindow : Window
     ICaller caller = new WindowsCaller();
     bool listening;
     string tongue;
-    double listenAt;
+    double listenAt, calledAt = -9999; // the latter so that "Claude, Claude!" does not open and close
+    bool behind; // a game or a film fills his screen
 
-    /// Not while his window is open: there the microphone belongs to the dictation, as while
-    /// the person dictates in the Claude app. And not
-    /// during games and films in full screen, which a window opening by itself would disturb.
+    /// Not while the person dictates or talks, in his window or in the Claude app: there the
+    /// microphone belongs to that. And not during games and films in full screen, which a
+    /// window opening by itself would disturb; one that is open can still be sent away.
     void Listen(bool covered)
     {
-        bool want = Call.On && !hidden && !covered && !panel.IsVisible && !AppDictation.Busy;
+        behind = covered;
+        bool want = Call.On && !hidden && (!covered || panel.IsVisible) && !panel.Speaks && !AppDictation.Busy;
         double now = clock.ElapsedMilliseconds;
         if (!want) { if (listening) { caller.Stop(); listening = false; } return; }
         // Without a microphone he tries again now and then.

@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-[assembly: AssemblyVersion("0.5.10")]
+[assembly: AssemblyVersion("0.6.0")]
 [assembly: AssemblyTitle("Clawd")]
 [assembly: AssemblyProduct("Clawd")]
 

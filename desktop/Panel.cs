@@ -26,6 +26,13 @@ class Panel : Window
     public Func<IEar> Ear = () => new WindowsEar();
     public Func<IMouth> Mouth = () => new WindowsMouth();
     Talk talk;
+    bool typing; // the dictation of Windows was started on this page
+    /// Told before a dictation or a talk takes the microphone.
+    public Action Speaking = delegate { };
+    public bool Speaks { get { return typing || talk != null && talk.On; } }
+    /// Something is written here that has not been sent.
+    public bool Written { get { return Boxes(this).Any(b => b.Text.Trim() != ""); } }
+    static IEnumerable<TextBox> Boxes(DependencyObject o) { return LogicalTreeHelper.GetChildren(o).OfType<DependencyObject>().SelectMany(c => c is TextBox ? new[] { (TextBox)c } : Boxes(c)); }
     List<Session> recent = new List<Session>();
     bool byProject;
     int view; // counts the views, so that what loads late for an old one is dropped
@@ -420,7 +427,7 @@ class Panel : Window
     }
 
     /// The chat opens in the Claude app, and the dictation there begins, if the person wants it.
-    void InApp(Session s) { Launch(Sessions.LinkTo(s)); Hide(); if (Call.Dictates) AppDictate(s.Title); }
+    void InApp(Session s) { Launch(Sessions.LinkTo(s)); Hide(); if (Call.Dictates) { Speaking(); AppDictate(s.Title); } }
 
     void Rows(bool speak)
     {
@@ -588,7 +595,7 @@ class Panel : Window
     void Paste(Session s, string text) { Clipboard.SetText(text); Launch(Sessions.LinkTo(s)); Hide(); }
 
     /// Nobody listens or speaks behind a page that is left or a window that is closed.
-    void Hush() { var t = talk; talk = null; if (t != null) t.Stop(); }
+    void Hush() { typing = false; var t = talk; talk = null; if (t != null) t.Stop(); }
 
     /// The talk of this page: `box` shows the words, `note` what happens, `help` a way out.
     Talk Speak(Session s, TextBox box, TextBlock note, Border help, Action<bool> lit)
@@ -630,6 +637,7 @@ class Panel : Window
             string text = box.Text.Trim();
             if (text == "") return;
             if (talk != null && talk.On) { talk.Submit(text); return; }
+            typing = false;
             try { send(text, t => { note.Text = t; box.Clear(); }); } catch (Exception e) { note.Text = L.T("failed", e.Message); }
         };
         // Enter sends, Shift+Enter starts a new line.
@@ -645,6 +653,7 @@ class Panel : Window
                 if (talk != null && talk.On) { talk.Stop(); return; }
                 if (!sessions.IsLive(with)) { note.Text = L.T("needlive"); return; }
                 wave.Background = Ui.Accent;
+                Speaking();
                 talk = Speak(with, box, note, help, on => { wave.Background = on ? Ui.Accent : Brushes.Transparent; });
                 talk.Start(box.Text);
             });
@@ -653,6 +662,7 @@ class Panel : Window
         icons.Children.Add(Tool("mic", L.T("dictate"), "M9,1 A3,3 0 0 1 12,4 L12,8 A3,3 0 0 1 6,8 L6,4 A3,3 0 0 1 9,1 Z M3,8 A6,6 0 0 0 15,8 M9,14 L9,17 M6,17 L12,17", delegate {
             // Two at one microphone get in each other's way.
             if (talk != null && talk.On) talk.Stop();
+            typing = true; Speaking();
             Activate(); box.Focus(); Keyboard.Focus(box);
             Dispatcher.BeginInvoke(new Action(delegate { Dictate(); }), DispatcherPriority.Input);
         }));

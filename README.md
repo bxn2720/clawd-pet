@@ -58,7 +58,9 @@ When Claude has a question there, you answer it in the same place. With several 
 
 Call him by the name, "Claude", "Hey Claude" or "Hello Claude", and he waves and asks which chat it is for. Pick one: it opens in the Claude app, and the dictation of the app starts at once, so you can simply speak.
 
-This is off at first, because the microphone stays on for it. Switch on "Listens for 'Claude'" in his window; a second switch below it says whether the dictation starts by itself or the chat only opens. He listens on your PC alone, with the speech recognition that comes with Windows, and nothing he hears is kept or sent. He does not listen while a game or a film fills the screen, or while you dictate.
+Say "Claude" once more, or "Bye Claude" (in German "Tschüss Claude"), and his window closes again, without a click. That works as well when you opened it with the mouse wheel. Where you have begun to write something in it, only the goodbye closes it, so that nothing you wrote is lost by mistake.
+
+This is off at first, because the microphone stays on for it. Switch on "Listens for 'Claude'" in his window; a second switch below it says whether the dictation starts by itself or the chat only opens. He listens on your PC alone, with the speech recognition that comes with Windows, and nothing he hears is kept or sent. He does not listen while you dictate or talk to him, nor while a game or a film fills the screen, except to close his window if it is still open there.
 
 ## Talk to him
 
@@ -84,7 +86,7 @@ The desktop Clawd updates himself. You choose how often he looks for a new versi
 - **Dances** most of the time while music plays, in Spotify and other players, and now and then it is a breakdance.
 - **Opens your recent sessions:** press the mouse wheel on him to look into them, to see how far Claude is, and to write a prompt.
 - **Listens and talks:** two buttons in that prompt box. The microphone opens the voice typing of Windows and writes down what you say. The waves start a talk in a connected session: you speak, he sends it after a short pause, waits for Claude, reads the answer aloud and listens again, until you press the button once more or say nothing. Of a long answer he reads the beginning, and he leaves out code. The talk needs "Online speech recognition" in the privacy settings of Windows; he shows you where.
-- **Comes when you call:** say "Claude", pick a chat, and dictate in the Claude app. Off until you switch it on in his window.
+- **Comes when you call:** say "Claude", pick a chat, and dictate in the Claude app. "Bye Claude" sends his window away again. Off until you switch it on in his window.
 - **Says hello** when he starts.
 - **Keeps you company in games:** he stays in view over games in full screen, too. If you would rather have him behind games and films, switch that in his window, and choose whether a question brings him forward there. Otherwise he only hides while you give a presentation, and from games in exclusive full screen, which a window above them would disturb. Minecraft for Java is no such case: older versions take the whole screen for themselves, so he makes their window one pixel taller, below the edge where you do not see it, and stays in view.
 - **Wears your colour:** ten to choose from or any other, in his window or with `/clawd blue` and `/clawd #12ab9f`. The app and the desktop share it.
