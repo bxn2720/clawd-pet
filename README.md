@@ -172,9 +172,9 @@ Thanks to everyone who helps with Clawd:
 claude plugin test .
 ```
 
-## Copyright
+## License
 
-© 2026–2027 bxn2720. All rights reserved. You may download Clawd and use him for yourself. Copying, changing or publishing the code needs my permission. Clawd and Claude themselves belong to Anthropic.
+[MIT](LICENSE) for the code of this project. Clawd and Claude themselves belong to Anthropic.
 
 ---
 
