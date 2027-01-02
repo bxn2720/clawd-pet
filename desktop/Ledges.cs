@@ -98,6 +98,9 @@ static class Ledges
         return null;
     }
 
+    /// Made as large as the screen, and not shut or put away.
+    public static bool Filled(Ledge one) { return Real(one.Window) && IsZoomed(one.Window); }
+
     /// Where it is by now, or null when it is gone, shut away or as large as the screen.
     public static Ledge Again(Ledge one, double dpi)
     {

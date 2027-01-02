@@ -1072,7 +1072,15 @@ class PetWindow : Window
     void Ride(Rect area)
     {
         var now = Sits.On ? Ledges.Again(perch, dpi) : null;
-        if (now == null || now.At.Top < area.Top + 12 || now.At.Top > area.Bottom - 30 || now.At.Width < 120) { perch = null; return; }
+        if (now == null || now.At.Top < area.Top + 12 || now.At.Top > area.Bottom - 30 || now.At.Width < 120)
+        {
+            // Made larger until there is no room left on top of it: down he goes by parachute, if it is worth it.
+            bool grown = Sits.On && (now == null ? Ledges.Filled(perch) : now.At.Top < area.Top + 12);
+            perch = null;
+            high = grown && area.Bottom - footY > 150;
+            fall = air = ledgesAt = 0;
+            return;
+        }
         double by = now.At.Left - perch.At.Left;
         // Made smaller from the left it only pushes him.
         if (Math.Abs(now.At.Width - perch.At.Width) < 1) pet.X += by / view.Scale;
