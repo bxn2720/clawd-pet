@@ -218,6 +218,8 @@ const hear = async ($: EngineInterface) => {
 }
 
 let moodAt = 0
+/** The work that goes on now was asked for with blame: no confetti at its end. */
+let isScolded = false
 /** Sent by a program or another session. Whatever else there is counts as the person: the
  *  Claude app calls them "human", the terminal "composer", and a new name must not deafen him. */
 const FOREIGN = new Set(['task-notification', 'scheduled-trigger', 'peer', 'peer-send-message', 'projects-relay', 'channel', 'coordinator', 'observer', 'observer-activity', 'auto-continuation'])
@@ -330,9 +332,10 @@ export const register: Register = (on, options) => {
     if (!isForeign(e.origin) && e.command === undefined && e.isMeta !== true) {
       try {
         const mood = moodOf(e.text)
+        isScolded = mood === 'bad'
         if (mood !== undefined) {
           const off = ` ${(await read($, show)).off ?? ''} `
-          const can = (mood === 'good' ? ['flip', 'dance', 'party'] : ['sad']).filter(name => !off.includes(` ${name} `))
+          const can = { good: ['flip', 'dance', 'party'], bad: ['sad'], joke: ['happy'] }[mood].filter(name => !off.includes(` ${name} `))
           const emote = can[Math.floor(Math.random() * can.length)]
           if (emote !== undefined) {
             moodAt = await $.clock.now()
@@ -428,9 +431,12 @@ export const register: Register = (on, options) => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       const isTask = tools > 0 || e.durationMs > 60_000
-      const emote = { answer: isTask ? 'party' : 'happy', aborted: 'startle', refusal: 'sad', error: 'sad' }[e.reason]
+      // Blamed, he is glad once it is put right, and a mere answer changes nothing.
+      const glad = isTask && !isScolded ? 'party' : 'happy'
+      const emote = { answer: glad, aborted: 'startle', refusal: 'sad', error: 'sad' }[e.reason]
       // A quick answer does not dry his tears at once.
-      const isStill = e.reason === 'answer' && (await isMoved($))
+      const isStill = e.reason === 'answer' && ((isScolded && !isTask) || (await isMoved($)))
+      isScolded = false
       if (!isStill) await play($, emote)
       await rested($)
       const text = e.reason === 'answer' ? questionIn(e.answer) : ''

@@ -145,6 +145,222 @@ test('work to do and talk of other things leave him calm', () => {
   expect(moodOf(`Das hast du super gemacht! Jetzt weiter:${task}`)).toBe('good')
 })
 
+const missed = (text: string, mood: string | undefined) => lines(text).filter(line => moodOf(line) !== mood).map(line => `${line} -> ${moodOf(line)}`)
+
+test('blame, whatever it is about', () => {
+  expect(missed(`
+    Nee, das war jetzt falsch, Claude.
+    Nein die Uhrzeit war falsch.
+    Das ist Falsch
+    DAS IST FALSCH!!!
+    das is falsch
+    das ist faaalsch
+    das ist flasch
+    Uhrzeit ist falsch
+    die Farben sind falsch
+    die Farbe vom Hut sieht schlecht aus
+    dein Ergebnis ist leider komplett falsch
+    schon wieder falsch
+    immer noch falsch
+    leider falsch
+    falsch claude
+    Claude das ist falsch
+    das ist nicht richtig
+    das war nicht korrekt
+    nicht richtig
+    das ist inkorrekt
+    das hast du nicht richtig gemacht
+    das stimmt nicht
+    das stimmt so nicht ganz
+    die Uhrzeit stimmt nicht
+    das funktioniert nicht richtig
+    falsche Uhrzeit
+    das ist die falsche Uhrzeit
+    du hast die falsche Farbe genommen
+    du hast mich falsch verstanden
+    du liegst falsch
+    du irrst dich
+    du hast dich vertan
+    du hast den Hut vergessen
+    das ist ein Fehler
+    das ist nicht das, was ich wollte
+    das ist nicht was ich meinte
+    so war das nicht gemeint
+    das ist richtig schlecht
+    das ist richtig falsch
+    wieder kaputt
+    find ich nicht gut
+    no that is wrong
+    No, the time was wrong
+    that's not right
+    that is incorrect
+    the colors are wrong
+    still wrong
+    wrong color
+    that's not what I wanted
+    you forgot the hat
+    no eso está mal
+    la hora es incorrecta
+    eso no es correcto
+    non c'est faux
+    l'heure est fausse
+    ce n'est pas correct
+    l'ora è sbagliata
+    non è giusto
+    a hora está errada
+    não está certo
+    de tijd is fout
+    dat klopt niet
+    godzina jest błędna
+    to nie jest poprawne
+    saat yanlış
+    bu doğru değil
+    nein falsch das ist 13 uhr
+    das ist doch falsch man
+    die Antwort war leider nicht richtig
+    die antwort ist falsch, es sind 12
+    ne die uhrzeit is falsch
+    das stimmt doch gar nicht
+    Falsch. Es ist 13 Uhr.
+    das war nichts
+    du hast das falsche gemacht
+    das hast du falsch gemacht
+    du hast es nicht verstanden
+    das ist Quatsch
+    dein Code ist kaputt
+    es ist immer noch kaputt
+    das passt nicht
+    nope wrong
+    it's still broken
+    that was wrong
+    it still doesn't work
+    `, 'bad')).toEqual([])
+})
+
+test('praise, whatever it is about', () => {
+  expect(missed(`
+    das ist richtig
+    richtig!
+    genau richtig
+    richtig gemacht
+    Jetzt ist die Uhrzeit richtig
+    die Uhrzeit stimmt jetzt
+    das stimmt
+    der Hut sieht cool aus
+    die neuen Emotes sind mega
+    du hast recht
+    suuuper
+    das ist jetzt nicht mehr falsch
+    that's right
+    that is correct
+    you're right
+    the hat looks great
+    eso es correcto
+    c'est correct
+    l'heure est parfaite
+    è corretto
+    está certo
+    dat klopt
+    to jest poprawne
+    bu doğru
+    ja das ist richtig
+    ja genau richtig so
+    das war richtig
+    das war richtig gut
+    alles richtig gemacht
+    die Antwort war richtig
+    Die Uhrzeit ist jetzt richtig, danke
+    12 Uhr stimmt
+    jetzt stimmt es
+    jetzt geht es, super
+    das hat funktioniert, danke
+    perfect thanks
+    yes that's correct
+    `, 'good')).toEqual([])
+})
+
+test('only joking: all is well again', () => {
+  expect(missed(`
+    Nein Spaß, 12 Uhr passt
+    Nein, Spaß, wirklich. Läuft wirklich um 12.
+    war nur Spaß
+    das ist falsch, nein Spaß
+    war ein Witz
+    just kidding
+    no es broma
+    je rigole
+    `, 'joke')).toEqual([])
+})
+
+test('no judgement of Claude', () => {
+  expect(missed(`
+    was ist falsch
+    was ist daran falsch
+    welche Farbe ist gut
+    ist das richtig?
+    viel Spaß
+    mein Freund ist dumm
+    meine Uhr war falsch
+    wenn die Antwort falsch ist zeig rot
+    zeig an das Passwort ist falsch
+    schreib hin die Antwort ist richtig
+    das ist richtig schwer
+    it is right now at the top
+    ich hab das falsch gemacht
+    das war mein Fehler
+    mach das richtig
+    das geht nicht ohne Internet
+    stimmt
+    nein
+    12 Uhr
+    mach die falschen Antworten rot
+    wie funktioniert das mit den falsch und richtig emotes system
+    Claude
+    ok
+    mach mehr emotes ca 20 und mehr kleidung für clawd etc
+    als 0.7.4
+    ja mach das
+    Alles klar, dabei bleibt es
+    die App ist offen
+    wo ist die datei
+    der Server ist jetzt an
+    es war einmal eine Krabbe
+    mach ein Quiz mit richtig und falsch
+    richtig oder falsch
+    die Schrift ist zu klein
+    kannst du das richtig machen
+    das Spiel ist für den PC
+    is right click supported
+    the right side is empty
+    set it to the right
+    put the button right there
+    this is the right side panel
+    it is correct to say so?
+    passt
+    die Tür geht nicht auf
+    ich hab vergessen wie das heißt
+    hast du das vergessen
+    du hast noch 5 Minuten
+    es gibt ein Problem mit dem Internet
+    geh auf die falsche Seite
+    trage die richtige Uhrzeit ein
+    prüfe ob die Uhrzeit richtig ist
+    ich glaube nicht
+    das war es
+    so war das
+    ein Witz erzählen
+    erzähl mir einen Witz
+    mach einen Witz
+    nur das
+    ich war es nicht
+    das war ich nicht
+    nein das ist eine andere Datei
+    les couleurs sont dans le fichier
+    la hora es a las 3
+    il file è in Downloads
+    `, undefined)).toEqual([])
+})
+
 const FILE = 'C:/Users/x/.claude/clawd/sessions/s1.json'
 const setting = (on: any) => {
   const files = new Map<string, string>()
@@ -231,4 +447,38 @@ test('he listens to the person, whatever the app calls them, and to nobody else'
   for (const kind of ['task-notification', 'scheduled-trigger', 'coordinator', 'channel']) expect(`${kind} ${await hears({ kind })}`).toBe(`${kind} false`)
   expect(await hears({ kind: 'plugin', name: 'clawd', asUser: true })).toBe(true)
   expect(await hears({ kind: 'plugin', name: 'other' })).toBe(false)
+})
+
+test('after blame no confetti: a mere answer leaves him sad, work put right makes him glad', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const { told } = setting(on)
+  const say = async (text: string) => {
+    await $.prompt.submit({ text } as never)
+    await $.turn.start({ text, turnId: 't' })
+    await clock.advance(50)
+  }
+  const done = async (durationMs: number) => {
+    await clock.advance(durationMs)
+    await $.turn.complete({ answer: 'ok', durationMs, isAborted: false, turnId: 't', reason: 'answer' } as never)
+    await clock.advance(50)
+  }
+  await say('Nein die Uhrzeit war falsch.')
+  const { nonce } = told()
+  expect(told().emote).toBe('sad')
+  await done(12_000)
+  expect(told().emote).toBe('sad')
+  expect(told().nonce).toBe(nonce)
+  expect(told().working).toBe(false)
+  await say('Das ist Falsch')
+  expect(told().emote).toBe('sad')
+  await done(70_000)
+  expect(told().emote).toBe('happy')
+  // The next piece of work is a new one.
+  await say('bau eine Seite')
+  await done(70_000)
+  expect(told().emote).toBe('party')
+  await say('das ist falsch')
+  await say('Nein Spaß, 12 Uhr stimmt')
+  await done(1000)
+  expect(['happy', 'flip', 'dance', 'party']).toContain(told().emote)
 })
